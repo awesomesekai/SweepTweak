@@ -4,18 +4,17 @@
 
 # LocalCleaner
 
-**Удобная локальная утилита для очистки Windows от мусора — только через браузер, без установки и без облака.**
+**Удобная локальная утилита для очистки Windows от мусора — только через браузер, и без облака.**
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
-[![Version](https://img.shields.io/badge/version-1.0-7c5cff)](https://github.com/bestgamer122/LocalCleaner/releases)
+[![Version](https://img.shields.io/badge/version-1.1-7c5cff)](https://github.com/bestgamer122/LocalCleaner/releases)
 [![Web UI](https://img.shields.io/badge/interface-web%20%2F%20local-38bdf8)](https://github.com/bestgamer122/LocalCleaner)
 [![No dependencies](https://img.shields.io/badge/dependencies-none-34d399)](https://github.com/bestgamer122/LocalCleaner)
 
 [Скачать последнюю версию](https://github.com/bestgamer122/LocalCleaner/releases) · [Сообщить о проблеме](https://github.com/bestgamer122/LocalCleaner/issues) · [Исходники](https://github.com/bestgamer122/LocalCleaner)
 
 </div>
-# LocalCleaner
 
 Локальная утилита для очистки Windows. `LocalCleaner.bat` запускает PowerShell-сервер на `127.0.0.1` и открывает браузер с веб-интерфейсом. Наружу уходят только запросы к GitHub для проверки обновлений.
 
