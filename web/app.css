@@ -835,15 +835,23 @@ ul, ol { padding: 0; list-style: none; }
 
 /* Disk card */
 .disk-card { padding: var(--sp-5); gap: var(--sp-4); align-items: stretch; }
-.ring { position: relative; width: 120px; height: 120px; margin-inline: auto; flex: none; }
-.ring svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+.ring { position: relative; width: 120px; height: 120px; margin-inline: auto; flex: none; isolation: isolate; }
+.ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, transparent 54%, color-mix(in srgb, var(--accent) 14%, transparent) 70%, transparent 92%);
+  pointer-events: none;
+}
+.ring svg { position: relative; z-index: 1; width: 120px; height: 120px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
 .ring-track { stroke: var(--surface-3); }
 .ring-fill {
   stroke: var(--accent);
   stroke-dasharray: 326.73;
   stroke-dashoffset: 326.73;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
   transition: stroke-dashoffset 800ms var(--ease-out), stroke var(--dur) var(--ease);
 }
 .ring-fill.is-low { stroke: var(--warn); }
@@ -851,6 +859,7 @@ ul, ol { padding: 0; list-style: none; }
 .ring-label {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -8,7 +8,7 @@
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
-[![Version](https://img.shields.io/badge/version-1.0-7c5cff)](https://github.com/bestgamer122/LocalCleaner/releases)
+[![Version](https://img.shields.io/badge/version-1.1-7c5cff)](https://github.com/bestgamer122/LocalCleaner/releases)
 [![Web UI](https://img.shields.io/badge/interface-web%20%2F%20local-38bdf8)](https://github.com/bestgamer122/LocalCleaner)
 [![No dependencies](https://img.shields.io/badge/dependencies-none-34d399)](https://github.com/bestgamer122/LocalCleaner)
 
@@ -23,7 +23,7 @@
 **LocalCleaner** — это современный веб-интерфейс для безопасной очистки Windows: временные файлы, кэши браузеров, кэши приложений, игр, GPU и разработчиков. Всё работает **локально** на вашем компьютере: небольшой PowerShell-сервер поднимается на `127.0.0.1`, открывает страницу в браузере и не отправляет ваши файлы никуда наружу.
 
 - 🖥️ **Только веб-версия** — никаких WPF-окон и консольных меню.
-- 🎨 **4 стиля оформления** — Аврора, Графит, Океан, Закат; светлая/тёмная тема; лёгкий режим для слабых ПК.
+- 🎨 **4 стиля оформления** — Обычный, Матовый, Голубой, Оранжевый; светлая/тёмная тема; лёгкий режим для слабых ПК.
 - 🛡️ **Безопасная очистка** — предварительный подсчёт, подтверждение опасных действий, тест-режим (dry-run), список «что будет удалено».
 - 📊 **Понятные отчёты** — история очисток, график, детали каждого запуска, HTML-отчёты и экспорт CSV размеров.
 - 📜 **Журнал** — поиск, фильтры по уровню, копирование строк.
@@ -44,9 +44,9 @@
 |:---:|:---:|
 | ![Настройки](docs/screenshots/settings-dark.png) | ![Отчёты](docs/screenshots/reports-dark.png) |
 
-| Журнал | Стиль «Океан» |
+| Журнал | Стиль «Голубой» |
 |:---:|:---:|
-| ![Журнал](docs/screenshots/logs-dark.png) | ![Стиль Океан](docs/screenshots/settings-ocean.png) |
+| ![Журнал](docs/screenshots/logs-dark.png) | ![Стиль Голубой](docs/screenshots/settings-ocean.png) |
 
 ---
 
@@ -104,7 +104,7 @@ cd LocalCleaner
 
 | Тема | Стиль | Режим |
 | --- | --- | --- |
-| Авто / Светлая / Тёмная | Аврора / Графит / Океан / Закат | Обычный / Лёгкий |
+| Авто / Светлая / Тёмная | Обычный / Матовый / Голубой / Оранжевый | Обычный / Лёгкий |
 
 - **Стили** меняют акцент и оттенок фона. Тема, стиль, лёгкий режим и язык сохраняются в `settings.json` и применяются **до** отрисовки страницы (без мигания), поэтому переживают перезапуск на новом порту.
 - **Лёгкий режим** отключает тяжёлый анимированный фон и лишние эффекты — для слабых ПК и ноутбуков.

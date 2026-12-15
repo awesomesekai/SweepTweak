@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  LocalCleaner v1.0 — ядро (чистый PowerShell, без компиляции C#)
+#  LocalCleaner v1.1 — ядро (чистый PowerShell, без компиляции C#)
 #  Конфиг, локализация, цели, параллельный скан, безопасное удаление,
 #  отчёты, история, журнал, уведомления.
 #  Совместимо с Windows PowerShell 5.1 и PowerShell 7 на Windows.
@@ -7,7 +7,7 @@
 
 $script:EngineDir = $PSScriptRoot
 $script:AppRoot = Split-Path -Parent $PSScriptRoot
-$script:Version = '1.0'
+$script:Version = '1.1'
 $script:AppName = 'LocalCleaner'
 $script:IsPS7 = ($PSVersionTable.PSVersion.Major -ge 6)
 $script:Settings = $null

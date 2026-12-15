@@ -39,14 +39,14 @@
       'nav.reports': 'Отчёты',
       'nav.settings': 'Настройки',
       'nav.logs': 'Журнал',
-      'nav.about': 'О утилите',
+      'nav.about': 'Об утилите',
       'a11y.nav': 'Навигация',
       'a11y.theme': 'Тема',
       'a11y.clear': 'Очистить поиск',
       'a11y.sort': 'Сортировка',
       'page.logs.title': 'Журнал',
       'page.logs.sub': 'Последние действия, очистки и ошибки.',
-      'page.about.title': 'О утилите',
+      'page.about.title': 'Об утилите',
       'page.about.sub': 'Версия, пути и горячие клавиши.',
       'row.zero': '0 Б',
       'row.unknown': 'н/д',
@@ -72,7 +72,7 @@
       'logs.copied': 'Журнал скопирован',
       'logs.copyFailed': 'Не удалось скопировать журнал',
       'logs.noMatch': 'По фильтру ничего не найдено',
-      'about.title': 'О утилите',
+      'about.title': 'Об утилите',
       'about.sub': 'Версия, пути и горячие клавиши',
       'about.version': 'Версия',
       'about.admin': 'Права администратора',
@@ -214,10 +214,10 @@
       'settings.themeDark': 'Тёмная',
       'settings.style': 'Стиль',
       'settings.styleHint': 'Акцент и фон — сохраняется в настройках',
-      'style.aurora': 'Аврора',
-      'style.graphite': 'Графит',
-      'style.ocean': 'Океан',
-      'style.sunset': 'Закат',
+      'style.aurora': 'Обычный',
+      'style.graphite': 'Матовый',
+      'style.ocean': 'Голубой',
+      'style.sunset': 'Оранжевый',
       'settings.lite': 'Лёгкий режим',
       'settings.liteHint': 'Меньше анимаций и фона — для слабых ПК',
       'settings.updates': 'Обновления',
@@ -542,10 +542,10 @@
       'settings.themeDark': 'Dark',
       'settings.style': 'Style',
       'settings.styleHint': 'Accent and background — saved in settings',
-      'style.aurora': 'Aurora',
-      'style.graphite': 'Graphite',
-      'style.ocean': 'Ocean',
-      'style.sunset': 'Sunset',
+      'style.aurora': 'Regular',
+      'style.graphite': 'Matte',
+      'style.ocean': 'Blue',
+      'style.sunset': 'Orange',
       'settings.lite': 'Lite mode',
       'settings.liteHint': 'Less animation and background — for slow PCs',
       'settings.updates': 'Updates',
@@ -2020,7 +2020,9 @@
       }
       // После обновления (или первого запуска новой версии) показываем «Что нового».
       var version = String(res.currentVersion || res.latestVersion || '');
-      var notes = String(res.notes || res.changelog || '');
+      var latest = String(res.latestVersion || '');
+      var notes = (latest && latest === version) ? String(res.notes || '') : '';
+      if (!notes) notes = String(res.changelog || '');
       var seen = String((S.state && S.state.lastSeenVersion) || '');
       if (version && notes && seen !== version && !S.modalOpen) {
         promptWhatsNew(version, notes, res.url);

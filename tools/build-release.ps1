@@ -63,7 +63,7 @@ Set-Content -LiteralPath $sumFile -Value ($hash + '  ' + [IO.Path]::GetFileName(
 try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 
 Write-Host ''
-Write-Host ('  Релиз собрана: ' + $zip) -ForegroundColor Cyan
+Write-Host ('  Релиз собран: ' + $zip) -ForegroundColor Cyan
 Write-Host ('  Версия: ' + $version) -ForegroundColor White
 Write-Host ('  SHA-256: ' + $hash) -ForegroundColor White
 Write-Host ('  Контрольная сумма: ' + $sumFile) -ForegroundColor DarkGray
