@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="lc-token" content="__TOKEN__">
+<meta name="lc-theme" content="__THEME__">
+<meta name="lc-style" content="__STYLE__">
+<meta name="lc-lite" content="__LITE__">
+<title>LocalCleaner</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="fx.css">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="favicon.ico?v=1" type="image/x-icon">
+</head>
+<body>
+<div class="bg-fx" aria-hidden="true">
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
+  <span class="orb orb-1"></span>
+  <span class="orb orb-2"></span>
+  <span class="orb orb-3"></span>
+  <div class="bg-stars stars-1"></div>
+  <div class="bg-stars stars-2"></div>
+  <div class="bg-twinkle"></div>
+</div>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.9 4.9 1.7-4.9 1.7L12 16.4l-1.7-4.9L5.4 9.8l4.9-1.7L12 3.2z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.5 13.5H11l-1 7.5 8-11h-5.5l.5-7z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="7.5" cy="17" r="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25"/><path d="M12 7.75V12l2.9 1.9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.25"/><path d="M15.6 15.6L20 20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.75 7h14.5"/><path d="M9.25 7V5.6c0-.9.7-1.6 1.6-1.6h2.3c.9 0 1.6.7 1.6 1.6V7"/><path d="M6.6 7l.7 11.6c.05 1 .9 1.8 1.9 1.8h5.6c1 0 1.85-.8 1.9-1.8L17.4 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7L18 18M18 6l-1.3 1.3M7.3 16.7L6 18"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8.1 8.1 0 0 1 9.4 4.5 8.2 8.2 0 1 0 19.5 14.6z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.25"/><path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.75 7.6c0-.9.7-1.6 1.6-1.6h4l1.9 2.4h7.4c.9 0 1.6.7 1.6 1.6v8c0 .9-.7 1.6-1.6 1.6H5.35c-.9 0-1.6-.7-1.6-1.6V7.6z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.6l8 4.2-8 4.2-8-4.2 8-4.2z"/><path d="M4 12.2l8 4.2 8-4.2"/><path d="M4 16.4l8 4.2 8-4.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7.2 3.6h6.4l3.9 3.9v12.1c0 .5-.4.9-.9.9H7.2c-.5 0-.9-.4-.9-.9V4.5c0-.5.4-.9.9-.9z"/><path d="M13.5 3.6v4h4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.6 15.3H3.4L12 4.2z"/><path d="M12 10v4.3"/><circle cx="12" cy="17.1" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.6l6.8 2.5v5.1c0 4.2-2.8 7.4-6.8 8.9-4-1.5-6.8-4.7-6.8-8.9V6.1L12 3.6z"/><path d="M9.2 12l2 2L15 10"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17.5a8.6 8.6 0 1 1 15.6 0"/><path d="M12 12.5l3.8-3.4"/><circle cx="12" cy="12.5" r="1.4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 11.2a7.6 7.6 0 1 0-2.2 6.9"/><path d="M19.8 4.8v6.4h-6.4"/></symbol>
+
+  <!-- New UI icons -->
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 16.5l-6-6h12z"/><path d="M5.5 9.5h13v1.5H5.5z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 7.5l6 6h-12z"/><path d="M5.5 11.5h13v1.5H5.5z"/></symbol>
+  <symbol id="i-chart-bar" viewBox="0 0 24 24"><rect x="4" y="14" width="3" height="6"/><rect x="10" y="10" width="3" height="10"/><rect x="17" y="8" width="3" height="12"/><rect x="23" y="12" width="3" height="6"/></symbol>
+  <symbol id="i-chart-pie" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20z"/><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/><path d="M4 11v1h7V4M15 4v1h7V4M4 16v1h7v-1M15 16v1h7v-1"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><path d="M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-hdd" viewBox="0 0 24 24"><path d="M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7H3z"/><path d="M12 14v-4M8 14v-4M16 14v-4"/><path d="M3 11h18v2H3z"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M9 2a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0V3a1 1 0 0 0-1-1z"/><path d="M13 2a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0V3a1 1 0 0 0-1-1z"/><path d="M5 7a4 4 0 0 1 8 0c0 2.7-2 7-2 7v5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-5c0-5-2-4.3-2-7a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3.6l6.8 2.5v5.1c0 4.2-2.8 7.4-6.8 8.9-4-1.5-6.8-4.7-6.8-8.9V6.1L12 3.6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 9v4M12 13v.01M12 17v-12L4 5h16z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="6 8 12 14 18 8"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><polyline points="18 8 12 14 6 8"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.3 6.6a7.5 7.5 0 1 0 9.4 0"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon"><use href="#i-spark"/></svg></span>
+      <span class="brand-name">LocalCleaner</span>
+      <span class="brand-ver">v__VERSION__</span>
+    </div>
+
+    <nav class="nav" aria-label="Navigation" data-i18n-aria-label="a11y.nav">
+      <button class="nav-item is-active" data-view="clean"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="nav.clean">Очистка</span></button>
+      <button class="nav-item" data-view="tools"><svg class="icon"><use href="#i-sliders"/></svg><span data-i18n="nav.tools">Инструменты</span></button>
+      <button class="nav-item" data-view="reports"><svg class="icon"><use href="#i-clock"/></svg><span data-i18n="nav.reports">Отчёты</span></button>
+      <button class="nav-item" data-view="settings"><svg class="icon"><use href="#i-gauge"/></svg><span data-i18n="nav.settings">Настройки</span></button>
+      <button class="nav-item" data-view="logs"><svg class="icon"><use href="#i-log"/></svg><span data-i18n="nav.logs">Журнал</span></button>
+      <button class="nav-item" data-view="about"><svg class="icon"><use href="#i-info"/></svg><span data-i18n="nav.about">О утилите</span></button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="admin-card" id="admin-card">
+        <span class="dot" id="admin-dot"></span>
+        <div>
+          <span class="admin-title" id="admin-title" data-i18n="app.admin">Администратор</span>
+          <span class="admin-sub" id="admin-sub" data-i18n="app.adminHint">Системные папки доступны</span>
+        </div>
+      </div>
+      <div class="segmented theme-seg" role="group" aria-label="Theme" data-i18n-aria-label="a11y.theme">
+        <button data-theme-set="auto" title="Auto" data-i18n-title="settings.themeAuto" data-i18n-aria-label="settings.themeAuto"><svg class="icon"><use href="#i-auto"/></svg></button>
+        <button data-theme-set="light" title="Light" data-i18n-title="settings.themeLight" data-i18n-aria-label="settings.themeLight"><svg class="icon"><use href="#i-sun"/></svg></button>
+        <button data-theme-set="dark" title="Dark" data-i18n-title="settings.themeDark" data-i18n-aria-label="settings.themeDark"><svg class="icon"><use href="#i-moon"/></svg></button>
+      </div>
+      <button class="quit" id="quit-btn" data-i18n-title="settings.quit"><svg class="icon"><use href="#i-x"/></svg><span data-i18n="settings.quit">Выход</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-text">
+        <h1 id="page-title">Очистка</h1>
+        <p id="page-sub">Временные файлы и кэши. Документы, история и пароли не затрагиваются.</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="env-pill"><span class="dot"></span><span data-i18n="app.env">Локально</span></span>
+        <button class="btn btn-quiet btn-sm server-stop" id="server-stop-btn" type="button" title="" data-i18n-title="server.stopTitle">
+          <svg class="icon"><use href="#i-power"/></svg><span data-i18n="server.stop">Остановить сервер</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="content" id="views">
+      <section class="view is-active" data-view="clean">
+        <div class="hero">
+          <section class="card hero-card">
+            <div class="card-top">
+              <span class="label" data-i18n="hero.junk">Найдено мусора</span>
+              <button class="btn btn-quiet btn-sm" id="btn-scan"><svg class="icon"><use href="#i-refresh"/></svg><span data-i18n="btn.scan">Обновить</span></button>
+            </div>
+            <div class="hero-number"><span id="junk-value">0</span><span class="unit" id="junk-unit">Б</span></div>
+            <p class="hero-sub" id="junk-note" data-i18n="hero.junkNote">Обновите, чтобы посчитать размеры.</p>
+            <div class="compose" id="junk-stack"></div>
+            <div class="legend" id="junk-legend"></div>
+          </section>
+
+          <section class="card disk-card">
+            <div class="ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="52"/>
+                <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"/>
+              </svg>
+              <div class="ring-label"><strong id="ring-value">—</strong><span data-i18n="hero.free">свободно</span><em id="ring-sub">—</em></div>
+            </div>
+            <div class="disk-rows" id="disk-list"></div>
+            <p class="disk-note" id="disk-note"></p>
+          </section>
+
+          <section class="card action-card">
+            <span class="label" data-i18n="hero.selected">К очистке</span>
+            <div class="hero-number small"><span id="sel-value">0</span><span class="unit" id="sel-unit">Б</span></div>
+            <p class="hero-sub" id="sel-note" data-i18n="hero.noneSelected">Ничего не выбрано</p>
+            <div class="pick-chips" id="sel-chips"></div>
+            <button class="btn btn-primary btn-block" id="btn-clean"><svg class="icon"><use href="#i-trash"/></svg><span data-i18n="btn.clean">Очистить выбранное</span></button>
+            <label class="switch-row">
+              <input type="checkbox" id="dry" class="sr">
+              <span class="switch"><span class="knob"></span></span>
+              <span class="switch-text" data-i18n="btn.dry">Тест-режим</span>
+            </label>
+          </section>
+        </div>
+
+        <div class="toolbar card">
+          <label class="search">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input type="search" id="search" autocomplete="off" spellcheck="false" data-i18n-ph="search.placeholder" placeholder="Поиск">
+            <button class="search-clear" id="search-clear" hidden aria-label="Clear" data-i18n-aria-label="a11y.clear"><svg class="icon"><use href="#i-x"/></svg></button>
+          </label>
+          <select id="sort" class="select" aria-label="Sort" data-i18n-aria-label="a11y.sort">
+            <option value="group" data-i18n="sort.group">По группам</option>
+            <option value="sizeDesc" data-i18n="sort.sizeDesc">Крупные сначала</option>
+            <option value="sizeAsc" data-i18n="sort.sizeAsc">Мелкие сначала</option>
+            <option value="name" data-i18n="sort.name">По названию</option>
+          </select>
+          <div class="toolbar-actions">
+            <button class="btn btn-quiet btn-sm" id="btn-default" data-i18n="btn.default">Рекомендуемое</button>
+            <button class="btn btn-quiet btn-sm" id="btn-all" data-i18n="toolbar.all">Все</button>
+            <button class="btn btn-quiet btn-sm" id="btn-invert" data-i18n="toolbar.invert">Инвертировать</button>
+            <button class="btn btn-quiet btn-sm" id="btn-clear" data-i18n="btn.clear">Снять</button>
+          </div>
+        </div>
+
+        <section class="card list-card">
+          <div class="list" id="list" role="list"></div>
+          <div class="empty" id="list-empty" hidden>
+            <div class="empty-icon"><svg class="icon"><use href="#i-folder"/></svg></div>
+            <p class="empty-title" id="empty-title">Ничего не найдено</p>
+            <p class="empty-desc" id="empty-desc">Измените запрос.</p>
+            <button class="btn btn-quiet" id="empty-btn" data-i18n="list.clearFilter">Сбросить</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" data-view="tools" hidden>
+        <div class="grid-2">
+          <section class="card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-gauge"/></svg></span>
+              <div class="card-title"><h2 data-i18n="tool.health">Здоровье ПК</h2><p data-i18n="tool.healthDesc">Место, память, диски, защита</p></div>
+              <button class="btn btn-quiet btn-sm" data-run="health" data-i18n="btn.run">Запустить</button>
+            </header>
+            <div class="card-body" id="health-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+          </section>
+
+          <section class="card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+              <div class="card-title"><h2 data-i18n="tool.top">Топ папок</h2><p data-i18n="tool.topDesc">Самые тяжёлые папки</p></div>
+              <button class="btn btn-quiet btn-sm" data-run="topfolders" data-i18n="btn.run">Запустить</button>
+            </header>
+            <div class="card-body" id="top-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+          </section>
+
+          <section class="card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-file"/></svg></span>
+              <div class="card-title"><h2 data-i18n="tool.big">Крупные файлы</h2><p data-i18n="tool.bigDesc">Больше 1 ГБ вне системных папок</p></div>
+              <button class="btn btn-quiet btn-sm" data-run="bigfiles" data-i18n="btn.run">Запустить</button>
+            </header>
+            <div class="card-body" id="big-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+          </section>
+
+          <section class="card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
+              <div class="card-title"><h2 data-i18n="tool.maint">Обслуживание</h2><p data-i18n="tool.maintDesc">DNS, журналы, сеть, sfc, драйверы</p></div>
+            </header>
+            <div class="card-body">
+              <div class="maint-grid">
+                <button class="btn btn-quiet" data-action="dns" data-i18n="maint.dns">Сбросить DNS</button>
+                <button class="btn btn-quiet" data-action="eventlogs" data-risky="1" data-i18n="maint.logs">Журналы событий</button>
+                <button class="btn btn-quiet" data-action="netreset" data-risky="1" data-i18n="maint.net">Сброс сети</button>
+                <button class="btn btn-quiet" data-action="dism" data-risky="1" data-i18n="maint.dism">Очистить WinSxS</button>
+                <button class="btn btn-quiet" data-action="sfc" data-risky="1" data-i18n="maint.sfc">sfc + DISM</button>
+                <button class="btn btn-quiet" data-action="orphans" data-risky="1" data-i18n="maint.orphans">Хвосты деинсталляции</button>
+                <button class="btn btn-quiet" data-action="drivers" data-risky="1" data-i18n="maint.drivers">Старые драйверы</button>
+              </div>
+              <div class="maint-log" id="maint-log" aria-live="polite"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-view="reports" hidden>
+        <section class="card">
+          <header class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <div class="card-title"><h2 data-i18n="reports.title">Отчёты и история</h2><p data-i18n="reports.sub">Сколько освобождено</p></div>
+            <div class="card-actions">
+              <button class="btn btn-quiet btn-sm" id="export-csv" data-i18n="reports.exportCsv">CSV размеров</button>
+              <button class="btn btn-quiet btn-sm" id="open-reports-folder" data-i18n="reports.openFolder">Папка отчётов</button>
+              <button class="btn btn-quiet btn-sm" id="open-last-report" data-i18n="reports.openLast">Последний HTML</button>
+            </div>
+          </header>
+          <div class="card-body">
+            <div class="report-head">
+              <div>
+                <span class="label" data-i18n="reports.total">Всего освобождено</span>
+                <div class="report-total" id="history-total">0 Б</div>
+                <p class="hero-sub" id="history-runs">0 запусков</p>
+              </div>
+              <div class="chart" id="history-chart"></div>
+            </div>
+            <div class="table" id="history-table"></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" data-view="settings" hidden>
+        <section class="card settings">
+          <header class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
+            <div class="card-title"><h2 data-i18n="settings.title">Настройки</h2><p data-i18n="settings.sub">Тема, язык и поведение</p></div>
+          </header>
+          <div class="card-body">
+            <h3 class="group-title" data-i18n="settings.appearance">Внешний вид</h3>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.theme">Тема</span><small data-i18n="settings.themeHint">Авто следует за системой</small></div>
+              <div class="segmented" id="theme-seg">
+                <button data-theme-opt="auto" data-i18n="settings.themeAuto">Авто</button>
+                <button data-theme-opt="light" data-i18n="settings.themeLight">Светлая</button>
+                <button data-theme-opt="dark" data-i18n="settings.themeDark">Тёмная</button>
+              </div>
+            </div>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.style">Стиль</span><small data-i18n="settings.styleHint">Акцент и фон — сохраняется в браузере</small></div>
+              <div class="segmented style-seg" id="style-seg">
+                <button data-style-opt="aurora" data-i18n="style.aurora">Аврора</button>
+                <button data-style-opt="graphite" data-i18n="style.graphite">Графит</button>
+                <button data-style-opt="ocean" data-i18n="style.ocean">Океан</button>
+                <button data-style-opt="sunset" data-i18n="style.sunset">Закат</button>
+              </div>
+            </div>
+            <div class="row-setting">
+              <label class="row-label" for="set-lite"><span data-i18n="settings.lite">Лёгкий режим</span><small data-i18n="settings.liteHint">Меньше анимаций и фона — для слабых ПК</small></label>
+              <label class="switch-row"><input type="checkbox" id="set-lite" class="sr"><span class="switch"><span class="knob"></span></span></label>
+            </div>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.lang">Язык</span><small data-i18n="settings.langHint">После перезагрузки</small></div>
+              <div class="segmented" id="lang-seg"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+            </div>
+
+            <h3 class="group-title" data-i18n="settings.behavior">Поведение</h3>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.scan">Режим скана</span><small data-i18n="settings.scanHint">Скорость или аккуратность</small></div>
+              <div class="segmented" id="scan-seg"><button data-scan="fast" data-i18n="settings.scanFast">Быстрый</button><button data-scan="thorough" data-i18n="settings.scanThorough">Аккуратный</button></div>
+            </div>
+            <div class="row-setting">
+              <label class="row-label" for="set-notify"><span data-i18n="settings.notify">Уведомления</span><small data-i18n="settings.notifyHint">Результат в трее</small></label>
+              <label class="switch-row"><input type="checkbox" id="set-notify" class="sr"><span class="switch"><span class="knob"></span></span></label>
+            </div>
+            <div class="row-setting">
+              <label class="row-label" for="set-report"><span data-i18n="settings.report">Сохранять отчёт</span><small data-i18n="settings.reportHint">HTML после очистки</small></label>
+              <label class="switch-row"><input type="checkbox" id="set-report" class="sr"><span class="switch"><span class="knob"></span></span></label>
+            </div>
+
+            <h3 class="group-title" data-i18n="settings.updates">Обновления</h3>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.updateCurrent">Текущая версия</span><small id="update-current">—</small></div>
+              <button class="btn btn-quiet btn-sm" id="update-check" data-i18n="settings.checkUpdates">Проверить обновления</button>
+            </div>
+            <div class="update-result" id="update-result" hidden></div>
+
+            <h3 class="group-title" data-i18n="settings.system">Система</h3>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.shortcuts">Ярлыки</span><small data-i18n="settings.shortcutsHint">Рабочий стол и Пуск</small></div>
+              <button class="btn btn-quiet btn-sm" id="btn-shortcuts" data-i18n="settings.shortcutsBtn">Создать</button>
+            </div>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.data">Папка данных</span><small id="data-path">—</small></div>
+              <button class="btn btn-quiet btn-sm" id="btn-data" data-i18n="settings.dataBtn">Открыть</button>
+            </div>
+            <div class="row-setting">
+              <div class="row-label"><span data-i18n="settings.stopServer">Остановить сервер</span><small data-i18n="settings.quitHint">Закроет интерфейс</small></div>
+              <button class="btn btn-quiet btn-sm" id="btn-quit-inline" data-i18n="settings.stopServerBtn">Остановить</button>
+            </div>
+          </div>
+        </section>
+      </section>
+      <section class="view" data-view="logs" hidden>
+        <section class="card">
+          <header class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-log"/></svg></span>
+            <div class="card-title"><h2 data-i18n="logs.title">Журнал</h2><p data-i18n="logs.sub">Последние действия, очистки и ошибки</p></div>
+            <div class="card-actions">
+              <button class="btn btn-quiet btn-sm" id="logs-refresh" data-i18n="logs.refresh">Обновить</button>
+              <button class="btn btn-quiet btn-sm" id="logs-open" data-i18n="logs.openFolder">Папка журналов</button>
+            </div>
+          </header>
+          <div class="log-controls">
+            <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="logs-search" type="search" data-i18n-ph="logs.searchPh" placeholder="Поиск в журнале" autocomplete="off"></label>
+            <div class="segmented" id="logs-level">
+              <button class="is-active" data-log-level="all" data-i18n="logs.all">Все</button>
+              <button data-log-level="info" data-i18n="logs.info">Инфо</button>
+              <button data-log-level="warn" data-i18n="logs.warn">Важное</button>
+              <button data-log-level="err" data-i18n="logs.err">Ошибки</button>
+            </div>
+            <button class="btn btn-quiet btn-sm" id="logs-copy" data-i18n="logs.copy">Копировать</button>
+          </div>
+          <div class="card-body">
+            <div class="logbox" id="logs-box"><p class="muted" data-i18n="logs.empty">Журнал пока пуст — запустите сканирование.</p></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" data-view="about" hidden>
+        <section class="card">
+          <header class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-info"/></svg></span>
+            <div class="card-title"><h2 data-i18n="about.title">О утилите</h2><p data-i18n="about.sub">Версия, пути и горячие клавиши</p></div>
+          </header>
+          <div class="card-body">
+            <div class="about-grid" id="about-grid"></div>
+            <details class="about-diag">
+              <summary data-i18n="about.diag">Диагностика</summary>
+              <div class="about-grid" id="about-diag-grid"></div>
+            </details>
+            <h3 class="group-title" data-i18n="about.hotkeys">Горячие клавиши</h3>
+            <div class="hotkey-list" id="hotkey-list"></div>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <footer class="statusbar" id="statusbar">
+      <div class="progress"><span id="progress-fill"></span></div>
+      <div class="status-left"><span class="dot" id="status-dot"></span><span id="status-text" data-i18n="status.ready">Готово к работе.</span></div>
+      <div class="status-right"><span id="status-freed"></span></div>
+    </footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="modal-root" id="modal-root"></div>
+<div class="stopped" id="stopped" hidden>
+  <div class="stopped-card">
+    <span class="empty-icon"><svg class="icon"><use href="#i-power"/></svg></span>
+    <h2 data-i18n="quit.title">Сервер остановлен</h2>
+    <p data-i18n="quit.body">Фоновые процессы завершены. Вкладку можно закрыть — запустить сервер снова можно через LocalCleaner.bat.</p>
+    <button class="btn btn-sm" id="stopped-close" type="button" data-i18n="quit.close">Закрыть вкладку</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+/* ==================================================================
+   LocalCleaner — «живой» фон (fx)
+   Подключается ВТОРЫМ после app.css. Стилизует только .bg-fx и его слои:
+   aurora -> grid -> orbs -> stars -> twinkle -> vignette.
+
+   Принципы:
+   • анимируем только transform / opacity; filter (blur) задан статично и
+     растеризуется один раз — layout-свойств в анимациях нет;
+   • параллакс приходит из JS через --par-x / --par-y (-1..1) и
+     применяется свойством `translate`, поэтому не конфликтует
+     с `transform` в keyframes;
+   • слой живёт на z-index: 0, .app лежит выше (z-index: 1);
+   • в светлой теме анимированные слои получают СВОИ keyframes с меньшей
+     opacity (обычное `opacity`-правило анимация бы перекрыла).
+   ================================================================== */
+
+/* ---------- 1. Контейнер и локальные токены ---------- */
+.bg-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+
+  /* «Пыль» звёзд: в тёмной теме светлая, в светлой — приглушённо-фиолетовая */
+  --fx-dust-1: rgba(255, 255, 255, 1);
+  --fx-dust-2: rgba(255, 255, 255, .72);
+  --fx-dust-3: rgba(208, 198, 255, 1);
+}
+
+html[data-theme="light"] .bg-fx {
+  --fx-dust-1: rgba(58, 46, 110, .40);
+  --fx-dust-2: rgba(58, 46, 110, .22);
+  --fx-dust-3: rgba(110, 78, 220, .34);
+}
+
+/* ---------- 2. Аурора: мягкие радиальные пятна ---------- */
+.bg-aurora {
+  position: absolute;
+  inset: -18%;
+  opacity: .96;
+  background:
+    radial-gradient(38% 32% at 17% 9%,
+      color-mix(in srgb, var(--accent) 42%, transparent) 0%,
+      transparent 66%),
+    radial-gradient(30% 26% at 84% 7%,
+      color-mix(in srgb, var(--cyan) 28%, transparent) 0%,
+      transparent 64%),
+    radial-gradient(44% 36% at 78% 90%,
+      color-mix(in srgb, var(--accent) 26%, transparent) 0%,
+      transparent 70%),
+    radial-gradient(28% 24% at 6% 86%,
+      color-mix(in srgb, var(--green) 18%, transparent) 0%,
+      transparent 66%);
+  filter: blur(72px) saturate(1.1);
+  transform: translate3d(0, 0, 0);
+  translate: calc(var(--par-x, 0) * 20px) calc(var(--par-y, 0) * 16px);
+  transition: translate 520ms var(--ease-out);
+  animation: fxAurora 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes fxAurora {
+  0% {
+    transform: translate3d(-2.5%, 1.5%, 0) scale(1.02);
+    opacity: .86;
+  }
+  100% {
+    transform: translate3d(3%, -2.5%, 0) scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes fxAuroraLight {
+  0% {
+    transform: translate3d(-2.5%, 1.5%, 0) scale(1.02);
+    opacity: .34;
+  }
+  100% {
+    transform: translate3d(3%, -2.5%, 0) scale(1.1);
+    opacity: .46;
+  }
+}
+
+/* ---------- 3. Сетка: тонкая, к верху проявляется ---------- */
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  opacity: .58;
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: 0 0;
+  mask-image: radial-gradient(112% 88% at 50% 0%, #000 8%, rgba(0, 0, 0, .45) 46%, transparent 80%);
+  -webkit-mask-image: radial-gradient(112% 88% at 50% 0%, #000 8%, rgba(0, 0, 0, .45) 46%, transparent 80%);
+  animation: fxGridBreathe 30s ease-in-out infinite alternate;
+}
+
+@keyframes fxGridBreathe {
+  0%   { opacity: .44; }
+  100% { opacity: .68; }
+}
+
+@keyframes fxGridBreatheLight {
+  0%   { opacity: .26; }
+  100% { opacity: .42; }
+}
+
+/* ---------- 4. Сферы ---------- */
+.orb {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  translate: 0 0;
+  transition: translate 560ms var(--ease-out);
+  will-change: transform;
+}
+
+.orb-1 {
+  width: 46vmax;
+  height: 46vmax;
+  top: -17vmax;
+  left: -13vmax;
+  opacity: .58;
+  background: radial-gradient(circle at 46% 42%,
+    color-mix(in srgb, var(--accent-light) 68%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 40%, transparent) 38%,
+    transparent 70%);
+  filter: blur(80px);
+  translate: calc(var(--par-x, 0) * 30px) calc(var(--par-y, 0) * 24px);
+  animation: fxOrb1 22s ease-in-out infinite alternate;
+  animation-delay: -6s;
+}
+
+.orb-2 {
+  width: 40vmax;
+  height: 40vmax;
+  top: 10vmax;
+  right: -15vmax;
+  opacity: .46;
+  background: radial-gradient(circle at 52% 48%,
+    color-mix(in srgb, var(--cyan) 56%, transparent) 0%,
+    color-mix(in srgb, var(--cyan) 21%, transparent) 42%,
+    transparent 72%);
+  filter: blur(72px);
+  translate: calc(var(--par-x, 0) * 42px) calc(var(--par-y, 0) * 34px);
+  animation: fxOrb2 26s ease-in-out infinite alternate;
+  animation-delay: -11s;
+}
+
+.orb-3 {
+  width: 42vmax;
+  height: 42vmax;
+  bottom: -20vmax;
+  left: 20vmax;
+  opacity: .36;
+  background: radial-gradient(circle at 50% 52%,
+    color-mix(in srgb, var(--green) 46%, transparent) 0%,
+    color-mix(in srgb, var(--green) 17%, transparent) 40%,
+    transparent 70%);
+  filter: blur(88px);
+  translate: calc(var(--par-x, 0) * 22px) calc(var(--par-y, 0) * 30px);
+  animation: fxOrb3 18s ease-in-out infinite alternate;
+  animation-delay: -3s;
+}
+
+@keyframes fxOrb1 {
+  0%   { transform: translate3d(-2vmax, 1vmax, 0) scale(1.02); opacity: .52; }
+  100% { transform: translate3d(6vmax, -4vmax, 0) scale(1.12); opacity: .60; }
+}
+
+@keyframes fxOrb2 {
+  0%   { transform: translate3d(3vmax, 2vmax, 0) scale(1.08); opacity: .40; }
+  100% { transform: translate3d(-5vmax, 6vmax, 0) scale(.96); opacity: .47; }
+}
+
+@keyframes fxOrb3 {
+  0%   { transform: translate3d(-3vmax, -2vmax, 0) scale(1.05); opacity: .30; }
+  100% { transform: translate3d(4vmax, 3vmax, 0) scale(.95); opacity: .36; }
+}
+
+@keyframes fxOrb1Light {
+  0%   { transform: translate3d(-2vmax, 1vmax, 0) scale(1.02); opacity: .17; }
+  100% { transform: translate3d(6vmax, -4vmax, 0) scale(1.12); opacity: .24; }
+}
+
+@keyframes fxOrb2Light {
+  0%   { transform: translate3d(3vmax, 2vmax, 0) scale(1.08); opacity: .12; }
+  100% { transform: translate3d(-5vmax, 6vmax, 0) scale(.96); opacity: .17; }
+}
+
+@keyframes fxOrb3Light {
+  0%   { transform: translate3d(-3vmax, -2vmax, 0) scale(1.05); opacity: .095; }
+  100% { transform: translate3d(4vmax, 3vmax, 0) scale(.95); opacity: .13; }
+}
+
+/* ---------- 5. Два слоя «пыли» ---------- */
+.bg-stars {
+  position: absolute;
+  mask-image: radial-gradient(92% 82% at 50% 2%, #000 10%, rgba(0, 0, 0, .55) 44%, transparent 84%);
+  -webkit-mask-image: radial-gradient(92% 82% at 50% 2%, #000 10%, rgba(0, 0, 0, .55) 44%, transparent 84%);
+  transition: translate 700ms var(--ease-out);
+  will-change: transform;
+}
+
+.stars-1 {
+  inset: -180px;
+  opacity: .23;
+  background-repeat: repeat;
+  background-size: 140px 140px;
+  background-image:
+    radial-gradient(1.4px 1.4px at 22px 34px, var(--fx-dust-1), transparent),
+    radial-gradient(1px 1px at 96px 18px, var(--fx-dust-2), transparent),
+    radial-gradient(1.6px 1.6px at 64px 104px, var(--fx-dust-3), transparent),
+    radial-gradient(1px 1px at 122px 78px, var(--fx-dust-2), transparent),
+    radial-gradient(1.2px 1.2px at 40px 128px, var(--fx-dust-1), transparent);
+  translate: calc(var(--par-x, 0) * 12px) calc(var(--par-y, 0) * 9px);
+  animation: fxStars1 180s linear infinite;
+}
+
+.stars-2 {
+  inset: -300px;
+  opacity: .16;
+  background-repeat: repeat;
+  background-size: 260px 260px;
+  background-image:
+    radial-gradient(1.2px 1.2px at 48px 62px, var(--fx-dust-2), transparent),
+    radial-gradient(1.7px 1.7px at 180px 40px, var(--fx-dust-3), transparent),
+    radial-gradient(1px 1px at 110px 168px, var(--fx-dust-2), transparent),
+    radial-gradient(1.9px 1.9px at 226px 208px, var(--fx-dust-1), transparent),
+    radial-gradient(1px 1px at 28px 224px, var(--fx-dust-2), transparent),
+    radial-gradient(1.3px 1.3px at 148px 108px, var(--fx-dust-3), transparent);
+  translate: calc(var(--par-x, 0) * 18px) calc(var(--par-y, 0) * 13px);
+  animation: fxStars2 240s linear infinite;
+}
+
+/* Смещение кратно плитке -> шов не виден */
+@keyframes fxStars1 {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-140px, 140px, 0); }
+}
+
+@keyframes fxStars2 {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(260px, -260px, 0); }
+}
+
+/* ---------- 6. Мерцающие точки: два «созвездия» из box-shadow ---------- */
+/* .bg-twinkle — только якорь в левом верхнем углу (2×2): точки растут из
+   его угла смещениями в vw/vh, поэтому равномерно лежат по всему экрану.
+   Своя анимация у каждого псевдоэлемента = разные фазы и периоды.
+   Вложенного opacity нет, поэтому точки не гаснут «дважды». */
+.bg-twinkle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+}
+
+.bg-twinkle::before,
+.bg-twinkle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: transparent;
+  transition: translate 700ms var(--ease-out);
+}
+
+.bg-twinkle::before {
+  opacity: .7;
+  color: rgba(255, 255, 255, .72);
+  box-shadow:
+    9vw 14vh 0 0 currentColor,
+    23vw 71vh 0 0 currentColor,
+    37vw 27vh 0 0 currentColor,
+    49vw 86vh 0 0 currentColor,
+    61vw 18vh 0 0 currentColor,
+    72vw 58vh 0 0 currentColor,
+    84vw 33vh 0 0 currentColor,
+    93vw 79vh 0 0 currentColor;
+  translate: calc(var(--par-x, 0) * 8px) calc(var(--par-y, 0) * 6px);
+  animation: fxTwinkle 7.5s ease-in-out infinite;
+  animation-delay: -2.6s;
+}
+
+.bg-twinkle::after {
+  opacity: .65;
+  color: rgba(226, 218, 255, .74);
+  box-shadow:
+    6vw 52vh 0 0 currentColor,
+    16vw 9vh 0 0 currentColor,
+    31vw 44vh 0 0 currentColor,
+    44vw 63vh 0 0 currentColor,
+    56vw 22vh 0 0 currentColor,
+    68vw 74vh 0 0 currentColor,
+    79vw 41vh 0 0 currentColor,
+    88vw 12vh 0 0 currentColor,
+    96vw 27vh 0 0 currentColor;
+  translate: calc(var(--par-x, 0) * 16px) calc(var(--par-y, 0) * 12px);
+  animation: fxTwinkle 8.6s ease-in-out infinite;
+  animation-delay: -5.2s;
+}
+
+@keyframes fxTwinkle {
+  0%, 100% { opacity: .19; }
+  50%      { opacity: .95; }
+}
+
+@keyframes fxTwinkleLight {
+  0%, 100% { opacity: .10; }
+  50%      { opacity: .52; }
+}
+
+html[data-theme="light"] .bg-twinkle::before,
+html[data-theme="light"] .bg-twinkle::after {
+  color: color-mix(in srgb, var(--accent) 58%, transparent);
+}
+
+/* ---------- 7. Виньетка: тихие края, взгляд держится на контенте ---------- */
+/* Реализована псевдоэлементом — доп. разметка не нужна. */
+.bg-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .85;
+  background: radial-gradient(120% 100% at 50% 0%,
+    transparent 46%,
+    color-mix(in srgb, var(--bg-deep) 30%, transparent) 80%,
+    color-mix(in srgb, var(--bg-deep) 52%, transparent) 100%);
+}
+
+/* ---------- 8. Светлая тема: всё заметно тише ---------- */
+html[data-theme="light"] .bg-aurora { opacity: .40; animation-name: fxAuroraLight; }
+html[data-theme="light"] .bg-grid   { opacity: .40; animation-name: fxGridBreatheLight; }
+html[data-theme="light"] .orb-1     { opacity: .20; animation-name: fxOrb1Light; }
+html[data-theme="light"] .orb-2     { opacity: .14; animation-name: fxOrb2Light; }
+html[data-theme="light"] .orb-3     { opacity: .11; animation-name: fxOrb3Light; }
+html[data-theme="light"] .stars-1   { opacity: .14; }
+html[data-theme="light"] .stars-2   { opacity: .10; }
+html[data-theme="light"] .bg-fx::after { opacity: .55; }
+
+html[data-theme="light"] .bg-twinkle::before,
+html[data-theme="light"] .bg-twinkle::after {
+  animation-name: fxTwinkleLight;
+}
+
+/* ---------- 9. Доступность и перф-режимы ---------- */
+/* app.css при prefers-reduced-data сжимает ВСЕ animation-duration до 150ms
+   с !important — 180-секундный дрейф звёзд от этого «затрясётся».
+   Гасим не длительность (её не перебить), а сами анимации по имени. */
+@media (prefers-reduced-data: reduce) {
+  .bg-aurora,
+  .bg-grid,
+  .orb,
+  .bg-stars,
+  .bg-twinkle::before,
+  .bg-twinkle::after,
+  html[data-theme="light"] .bg-aurora,
+  html[data-theme="light"] .bg-grid,
+  html[data-theme="light"] .bg-twinkle::before,
+  html[data-theme="light"] .bg-twinkle::after {
+    animation-name: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-fx *,
+  .bg-fx *::before,
+  .bg-fx *::after,
+  .bg-fx::after {
+    animation: none !important;
+  }
+
+  .bg-aurora,
+  .orb,
+  .bg-stars,
+  .bg-twinkle::before,
+  .bg-twinkle::after {
+    translate: none !important;
+    transition: none !important;
+  }
+}
+
+/* ?nofx=1 / html.no-fx: фон полностью выключен, остаётся ровная тема */
+html.no-fx .bg-fx {
+  display: none;
+}
