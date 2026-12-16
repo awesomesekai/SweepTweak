@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  LocalCleaner v1.1 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.0 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -198,16 +198,152 @@ function Get-UninstallKeys {
             $p = $null
             try { $p = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop } catch { continue }
             if (-not $p.DisplayName) { continue }
+            $est = [long]0
+            try { if ($null -ne $p.EstimatedSize) { $est = [long]$p.EstimatedSize } } catch { }
+            $sysComp = 0
+            try { if ($null -ne $p.SystemComponent) { $sysComp = [int]$p.SystemComponent } } catch { }
+            $noRemove = 0
+            try { if ($null -ne $p.NoRemove) { $noRemove = [int]$p.NoRemove } } catch { }
+            $winInst = 0
+            try { if ($null -ne $p.WindowsInstaller) { $winInst = [int]$p.WindowsInstaller } } catch { }
             $result += [pscustomobject]@{
-                Key             = $key.PSPath
-                RegistryPath    = $key.Name
-                DisplayName     = [string]$p.DisplayName
-                InstallLocation = [string]$p.InstallLocation
-                UninstallString = [string]$p.UninstallString
+                Key                 = $key.PSPath
+                RegistryPath        = $key.Name
+                DisplayName         = [string]$p.DisplayName
+                Publisher           = [string]$p.Publisher
+                DisplayVersion      = [string]$p.DisplayVersion
+                InstallLocation     = [string]$p.InstallLocation
+                UninstallString     = [string]$p.UninstallString
+                QuietUninstallString = [string]$p.QuietUninstallString
+                EstimatedSize       = $est
+                ReleaseType         = [string]$p.ReleaseType
+                SystemComponent     = $sysComp
+                ParentKeyName       = [string]$p.ParentKeyName
+                NoRemove            = $noRemove
+                WindowsInstaller    = $winInst
             }
         }
     }
     return $result
+}
+
+function Get-ProgramId([string]$RegistryPath) {
+    $sha = [System.Security.Cryptography.SHA1]::Create()
+    try {
+        $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes([string]$RegistryPath))
+        return ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant().Substring(0, 16)
+    } catch { return '' } finally { try { $sha.Dispose() } catch { } }
+}
+
+function Get-InstalledPrograms {
+    $rows = @()
+    foreach ($e in Get-UninstallKeys) {
+        if (-not $e.DisplayName) { continue }
+        if ([int]$e.SystemComponent -eq 1) { continue }
+        if ($e.ParentKeyName) { continue }
+        if ([int]$e.NoRemove -eq 1) { continue }
+        if ($e.ReleaseType -and ([string]$e.ReleaseType -match '(?i)update|hotfix|security')) { continue }
+        if ($e.DisplayName -match '(?i)^(KB\d+|Security Update|Update for|Hotfix)') { continue }
+        if (-not $e.UninstallString -and -not $e.QuietUninstallString) { continue }
+        if ($e.DisplayName -match '(?i)^SweepTweak$') { continue }
+        $id = Get-ProgramId $e.RegistryPath
+        if (-not $id) { continue }
+        $rows += [pscustomobject]@{
+            id = $id
+            name = [string]$e.DisplayName
+            publisher = [string]$e.Publisher
+            version = [string]$e.DisplayVersion
+            sizeBytes = [long]$e.EstimatedSize * 1024
+            keyPath = [string]$e.Key
+            registryPath = [string]$e.RegistryPath
+            uninstallString = [string]$e.UninstallString
+            quietUninstallString = [string]$e.QuietUninstallString
+            windowsInstaller = [int]$e.WindowsInstaller
+        }
+    }
+    return @($rows | Sort-Object -Property name)
+}
+
+function ConvertFrom-UninstallCommand([string]$Command) {
+    $raw = ([string]$Command).Trim()
+    if (-not $raw) { return $null }
+    try { $raw = [Environment]::ExpandEnvironmentVariables($raw) } catch { }
+    $file = ''
+    $arguments = ''
+    if ($raw -match '^"([^"]+)"\s*(.*)$') {
+        $file = $Matches[1]
+        $arguments = $Matches[2]
+    } elseif ($raw -match '^(.*?\.(?:exe|cmd|bat|com))(?:\s+(.*))?$') {
+        $file = $Matches[1]
+        $arguments = $Matches[2]
+    } else {
+        $parts = $raw -split '\s+', 2
+        $file = $parts[0]
+        if ($parts.Count -gt 1) { $arguments = $parts[1] }
+    }
+    $file = $file.Trim('"')
+    if (-not $file) { return $null }
+    if ($file -notmatch '^[A-Za-z]:\\|^\\\\|^\.{1,2}\\') {
+        $found = $false
+        foreach ($candidate in @((Join-Path $env:SystemRoot ('System32\' + $file)), (Join-Path $env:SystemRoot $file))) {
+            if (Test-PathExists $candidate) { $file = $candidate; $found = $true; break }
+        }
+        if (-not $found) {
+            try {
+                $cmd = Get-Command $file -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($cmd -and $cmd.Source) { $file = $cmd.Source }
+            } catch { }
+        }
+    }
+    return [pscustomobject]@{ File = $file; Args = $arguments }
+}
+
+function Invoke-ProgramUninstall {
+    param($Program)
+    $id = [string]$Program.id
+    $name = [string]$Program.name
+    $status = 'error'
+    $exitCode = -1
+    $stillInstalled = $false
+    try {
+        $command = if ($Program.quietUninstallString) { [string]$Program.quietUninstallString } else { [string]$Program.uninstallString }
+        if (-not $command) { return [pscustomobject]@{ id = $id; name = $name; status = 'error'; exitCode = -1; stillInstalled = $true } }
+        $parsed = ConvertFrom-UninstallCommand $command
+        if (-not $parsed -or -not $parsed.File) { return [pscustomobject]@{ id = $id; name = $name; status = 'error'; exitCode = -1; stillInstalled = $true } }
+        $file = $parsed.File
+        $arguments = $parsed.Args
+        if ($file -match '(?i)\\msiexec\.exe$' -and $arguments -match '(\{[0-9A-Fa-f-]{36}\})') {
+            $productCode = $Matches[1]
+            if (-not $Program.quietUninstallString) { $arguments = '/x ' + $productCode + ' /qn /norestart' }
+            elseif ($arguments -notmatch '/q') { $arguments = $arguments + ' /qn /norestart' }
+        }
+        $params = @{ FilePath = $file; PassThru = $true; ErrorAction = 'Stop' }
+        if ($arguments) { $params.ArgumentList = $arguments }
+        $proc = Start-Process @params
+        $exited = $proc.WaitForExit(900000)
+        if (-not $exited) {
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+            $status = 'timeout'
+        } else {
+            $exitCode = [int]$proc.ExitCode
+            if ($exitCode -in @(0, 3010, 1641)) { $status = 'ok' }
+            elseif ($exitCode -in @(1602, 1223)) { $status = 'cancelled' }
+            else { $status = 'error' }
+        }
+        try { $stillInstalled = Test-Path -LiteralPath ([string]$Program.keyPath) } catch { $stillInstalled = $false }
+        if ($status -eq 'ok' -and $stillInstalled) {
+            for ($i = 0; $i -lt 10; $i++) {
+                Start-Sleep -Milliseconds 500
+                try { if (-not (Test-Path -LiteralPath ([string]$Program.keyPath))) { $stillInstalled = $false; break } } catch { $stillInstalled = $false; break }
+            }
+            if ($stillInstalled) { $status = 'partial' }
+        }
+    } catch {
+        $status = 'error'
+        $exitCode = -1
+        Write-Log ("Не удалось удалить программу {0}: {1}" -f $name, $_.Exception.Message) -Level Warn
+    }
+    return [pscustomobject]@{ id = $id; name = $name; status = $status; exitCode = $exitCode; stillInstalled = $stillInstalled }
 }
 
 function Get-OrphanedUninstallers {
@@ -227,7 +363,7 @@ function Get-OrphanedUninstallers {
                 if ($exe -match '^[A-Za-z]:\\|^\\\\') {
                     if (-not (Test-PathExists $exe)) { $bad = $true }
                 } else {
-                    // MsiExec.exe/rundll32.exe и другие команды из PATH — это не «сироты».
+                    # MsiExec.exe/rundll32.exe и другие команды из PATH — это не «сироты».
                     $found = $false
                     try {
                         $sysExe = Join-Path $env:SystemRoot ('System32\' + $exe)
@@ -409,12 +545,12 @@ function New-AppShortcuts {
         $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         if (-not (Test-Path -LiteralPath $ps)) { $ps = 'powershell.exe' }
         $args = '-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $server + '"'
-        $desc = 'LocalCleaner — очистка Windows от временных файлов и кэшей'
+        $desc = 'SweepTweak — очистка Windows от временных файлов и кэшей'
 
         # Убираем старые ярлыки прежней версии
         foreach ($dir in @($desktop, $programs)) {
             if (-not $dir) { continue }
-            foreach ($old in @('Очистка ПК.lnk', 'Очистка ПК - консоль.lnk')) {
+            foreach ($old in @('Очистка ПК.lnk', 'Очистка ПК - консоль.lnk', 'LocalCleaner.lnk')) {
                 $oldPath = Join-Path $dir $old
                 if (Test-Path -LiteralPath $oldPath) {
                     try { Remove-Item -LiteralPath $oldPath -Force -ErrorAction SilentlyContinue } catch { }
@@ -424,7 +560,7 @@ function New-AppShortcuts {
 
         foreach ($dir in @($desktop, $programs)) {
             if (-not $dir) { continue }
-            $path = Join-Path $dir 'LocalCleaner.lnk'
+            $path = Join-Path $dir 'SweepTweak.lnk'
             $lnk = $ws.CreateShortcut($path)
             $lnk.TargetPath = $ps
             $lnk.Arguments = $args

@@ -1,47 +1,57 @@
 <div align="center">
+  <img src="web/favicon.svg" width="112" height="112" alt="SweepTweak">
 
-<img src="web/favicon.svg" width="96" alt="LocalCleaner logo">
+  <h1>SweepTweak</h1>
 
-# LocalCleaner
+  <p><strong>Локальная утилита для безопасной очистки Windows — только через браузер, без установки и зависимостей.</strong></p>
 
-**Удобная локальная утилита для очистки Windows от мусора — только через браузер, и без облака.**
+  <p>
+    <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-2f7896?style=flat">
+    <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5c6bc0?style=flat">
+    <img alt="Версия 1.0" src="https://img.shields.io/badge/version-1.0-6d4cff?style=flat">
+    <img alt="Интерфейс: web / local" src="https://img.shields.io/badge/interface-web%20%2F%20local-2f7896?style=flat">
+    <img alt="Без зависимостей" src="https://img.shields.io/badge/dependencies-none-22a06b?style=flat">
+  </p>
 
-[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
-[![Version](https://img.shields.io/badge/version-1.1-7c5cff)](https://github.com/bestgamer122/LocalCleaner/releases)
-[![Web UI](https://img.shields.io/badge/interface-web%20%2F%20local-38bdf8)](https://github.com/bestgamer122/LocalCleaner)
-[![No dependencies](https://img.shields.io/badge/dependencies-none-34d399)](https://github.com/bestgamer122/LocalCleaner)
+  <p>
+    <a href="https://github.com/awesomesekai/SweepTweak/releases">Скачать последнюю версию</a> ·
+    <a href="https://github.com/awesomesekai/SweepTweak/issues">Сообщить о проблеме</a> ·
+    <a href="https://github.com/awesomesekai/SweepTweak">Исходники</a>
+  </p>
 
-[Скачать последнюю версию](https://github.com/bestgamer122/LocalCleaner/releases) · [Сообщить о проблеме](https://github.com/bestgamer122/LocalCleaner/issues) · [Исходники](https://github.com/bestgamer122/LocalCleaner)
-
+  <img src="docs/screenshots/clean-dark.png" width="820" alt="Главный экран SweepTweak">
 </div>
 
-Локальная утилита для очистки Windows. `LocalCleaner.bat` запускает PowerShell-сервер на `127.0.0.1` и открывает браузер с веб-интерфейсом. Наружу уходят только запросы к GitHub для проверки обновлений.
-
-![Главный экран](docs/screenshots/clean-dark.png)
+---
 
 ## Возможности
 
 - 65 целей: временные файлы, кэши браузеров, приложений, игр, GPU и разработчиков.
 - Предварительный подсчёт, тест-режим, подтверждение опасных операций, белый список путей.
 - История очисток, HTML/JSON-отчёты, журнал, экспорт CSV размеров.
-- Тёмная/светлая тема, стили «Обычный / Матовый / Голубой / Оранжевый», лёгкий режим, RU/EN.
+- Тёмная/светлая тема, стили «Обычный / Матовый», лёгкий режим, RU/EN.
+- Компоновка Clean Slate: верхняя навигация, плоская сводка и список как основа; все стили и темы сохранены.
+- Фон — тёмно-серый градиент с едва заметным оттенком акцента активной темы: переходы медленно переливаются и меняются вместе со стилем. В лёгком режиме и при `prefers-reduced-motion` движение отключается.
 - Автообновление через GitHub Releases, установка из ZIP и окно «Что нового».
+- Удаление установленных программ: список из реестра, выбор галочками и последовательная очередь удаления.
+- Раздел «Оптимизация (скоро)» — зарезервирован под будущую систему оптимизации; сейчас функция в тестировании.
+- Экран загрузки, синхронизированный с темой и стилем, плавные анимации шкал и переходы между разделами.
 - Ярлыки на рабочем столе и в «Пуске», остановка сервера из интерфейса.
+- Повторный запуск использует уже работающий локальный сервер, не создавая новый процесс.
 
 ## Запуск
 
-1. Скачать архив из [Releases](https://github.com/bestgamer122/LocalCleaner/releases).
+1. Скачать архив из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
 2. Распаковать.
-3. Запустить `LocalCleaner.bat` (для системных папок — от администратора).
+3. Запустить `SweepTweak.bat` (для системных папок — от администратора).
 
 Порт выбирается автоматически, сервер слушает только `127.0.0.1`. API требует токен. Остановка — кнопкой «Остановить сервер».
 
 ## Данные
 
-`%LOCALAPPDATA%\LocalCleaner`: `settings.json`, `history.json`, `last-scan.json`, `reports\`, `logs\`, `backup\`.
+`%LOCALAPPDATA%\SweepTweak`: `settings.json`, `history.json`, `last-scan.json`, `reports\`, `logs\`, `backup\`.
 
-При первом запуске данные переносятся из `%LOCALAPPDATA%\PCCleaner`, если новый каталог ещё не создан.
+При первом запуске данные автоматически переносятся из `%LOCALAPPDATA%\LocalCleaner` (а если его нет — из `%LOCALAPPDATA%\PCCleaner`), если в новом каталоге ещё нет настроек. Старые ярлыки LocalCleaner заменяются на SweepTweak.
 
 ## Обновления
 
@@ -62,5 +72,5 @@ powershell -ExecutionPolicy Bypass -File .\tools\build-release.ps1
 ## Ограничения
 
 - Сервер не завершается при закрытии вкладки; используйте кнопку остановки.
-- Повторный запуск `LocalCleaner.bat` создаёт второй сервер.
+- Повторный запуск `SweepTweak.bat` использует уже работающий сервер; для перезапуска используйте «Остановить сервер».
 - Подтверждение рискованных операций выполняется в интерфейсе; сервер проверяет токен и допустимые пути.

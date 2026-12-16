@@ -1,10 +1,10 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    Собирает чистый релизный ZIP LocalCleaner.
+    Собирает чистый релизный ZIP SweepTweak.
 .DESCRIPTION
     В архив попадают только файлы, нужные пользователю:
-    LocalCleaner.bat, README.md, CHANGELOG.md, web/, engine/, docs/.
+    SweepTweak.bat, README.md, CHANGELOG.md, web/, engine/, docs/.
     QA-профили, _qa, ._archive, .git, dist и служебные файлы исключаются.
 #>
 param()
@@ -17,7 +17,7 @@ if ($engineText -notmatch '\$script:Version\s*=\s*''([^'']+)''') {
     throw 'Не найдена версия в engine\Engine.ps1'
 }
 $version = [string]$Matches[1]
-$releaseName = 'LocalCleaner-v' + $version
+$releaseName = 'SweepTweak-v' + $version
 $distDir = Join-Path $root 'dist'
 $stage = Join-Path $distDir ('stage-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $releaseDir = Join-Path $stage $releaseName
@@ -41,7 +41,7 @@ foreach ($f in $psFiles) {
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 [void](New-Item -ItemType Directory -Force -Path $releaseDir)
 
-$items = @('LocalCleaner.bat', 'README.md', 'CHANGELOG.md', 'web', 'engine', 'docs')
+$items = @('SweepTweak.bat', 'README.md', 'CHANGELOG.md', 'web', 'engine', 'docs')
 foreach ($item in $items) {
     $src = Join-Path $root $item
     if (-not (Test-Path -LiteralPath $src)) { throw ('Нет обязательного файла/папки: ' + $item) }

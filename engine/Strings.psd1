@@ -1,11 +1,11 @@
 ﻿# ==================================================================
-#  LocalCleaner v1.1 — строки интерфейса (RU / EN)
+#  SweepTweak v1.0 — строки интерфейса (RU / EN)
 # ==================================================================
 @{
     ru = @{
         'adm.ask' = 'Перезапустить с правами администратора?'
         'adm.fail' = 'Не удалось получить права. Работаю в ограниченном режиме.'
-        'app.title' = 'LocalCleaner'
+        'app.title' = 'SweepTweak'
         'big.confirm' = 'Переместить выбранные файлы в корзину?'
         'big.deleteBtn' = 'В корзину'
         'big.deleted' = 'Файлов в корзину: {0}, освобождено {1}'
@@ -15,7 +15,7 @@
         'big.selectPrompt' = 'Что удалить: '
         'big.title' = 'Крупные файлы'
         'clean.title' = 'Очистка'
-        'cli.help' = 'Использование: LocalCleaner.bat [ключи]'
+        'cli.help' = 'Использование: SweepTweak.bat [ключи]'
         'cli.noTargets' = 'Цели не найдены.'
         'err.admin' = 'Нужны права администратора.'
         'g_action' = 'Действия'
@@ -138,7 +138,7 @@
         'rep.openFolder' = 'Открыть папку отчётов'
         'rep.openLast' = 'Открыть последний HTML-отчёт'
         'rep.showHistory' = 'Показать историю запусков'
-        'rep.title' = 'LocalCleaner - отчёт об очистке'
+        'rep.title' = 'SweepTweak - отчёт об очистке'
         'rep.total' = 'Всего освобождено'
         'sc.done' = 'Ярлыки созданы'
         'sc.err' = 'Не удалось создать ярлыки'
@@ -284,7 +284,7 @@
     en = @{
         'adm.ask' = 'Restart with administrator rights?'
         'adm.fail' = 'Could not elevate. Running in limited mode.'
-        'app.title' = 'LocalCleaner'
+        'app.title' = 'SweepTweak'
         'big.confirm' = 'Move selected files to Recycle Bin?'
         'big.deleteBtn' = 'Move to Recycle Bin'
         'big.deleted' = 'Files recycled: {0}, freed {1}'
@@ -294,7 +294,7 @@
         'big.selectPrompt' = 'What to delete: '
         'big.title' = 'Large files'
         'clean.title' = 'Cleanup'
-        'cli.help' = 'Usage: LocalCleaner.bat [options]'
+        'cli.help' = 'Usage: SweepTweak.bat [options]'
         'cli.noTargets' = 'No targets found.'
         'err.admin' = 'Administrator rights required.'
         'g_action' = 'Actions'
@@ -417,7 +417,7 @@
         'rep.openFolder' = 'Open reports folder'
         'rep.openLast' = 'Open last HTML report'
         'rep.showHistory' = 'Show run history'
-        'rep.title' = 'LocalCleaner cleanup report'
+        'rep.title' = 'SweepTweak cleanup report'
         'rep.total' = 'Total freed'
         'sc.done' = 'Shortcuts created'
         'sc.err' = 'Could not create shortcuts'

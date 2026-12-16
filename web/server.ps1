@@ -1,11 +1,12 @@
 ﻿# ==================================================================
-#  LocalCleaner v1.1 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
 param(
     [int]$Port = 0,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$Restart
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,9 +23,10 @@ $script:Jobs = @{}
 $script:Stopping = $false
 $script:StartedAt = Get-Date
 $script:DataDir = Get-DataDir
+$script:RuntimePath = Join-Path $script:DataDir 'runtime.json'
 $script:CatalogCache = @{ At = [datetime]::MinValue; Items = @() }
 $script:DriveCache = @{ At = [datetime]::MinValue; List = @() }
-$script:UpdateRepoDefault = 'bestgamer122/LocalCleaner'
+$script:UpdateRepoDefault = 'awesomesekai/SweepTweak'
 
 function Get-Mime([string]$Path) {
     switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
@@ -186,7 +188,7 @@ function Get-ReleaseInfo {
         return [pscustomobject]$info
     }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-    $headers = @{ 'User-Agent' = ('LocalCleaner/' + $script:Version); 'Accept' = 'application/vnd.github+json' }
+    $headers = @{ 'User-Agent' = ('SweepTweak/' + $script:Version); 'Accept' = 'application/vnd.github+json' }
     $checkError = ''
     $tagError = ''
     $release = $null
@@ -206,7 +208,7 @@ function Get-ReleaseInfo {
         $assets = @($release.assets)
         if ($assets.Count -gt 0) {
             $zips = @($assets | Where-Object { $_.name -and ([string]$_.name) -match '\.zip$' })
-            $pick = @($zips | Where-Object { ([string]$_.name) -match 'LocalCleaner' }) | Select-Object -First 1
+            $pick = @($zips | Where-Object { ([string]$_.name) -match 'SweepTweak' }) | Select-Object -First 1
             if ($null -eq $pick) { $pick = $zips | Select-Object -First 1 }
             if ($null -ne $pick) {
                 $info.assetUrl = [string]$pick.browser_download_url
@@ -251,14 +253,14 @@ function Install-ReleaseUpdate {
     $downloadUrl = if ($info.assetUrl) { $info.assetUrl } elseif ($info.zipUrl) { $info.zipUrl } else { '' }
     if (-not $downloadUrl) { return @{ ok = $false; error = 'no_update_asset' } }
     $stamp = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $work = Join-Path $env:TEMP ('LocalCleaner-update-' + $stamp)
+    $work = Join-Path $env:TEMP ('SweepTweak-update-' + $stamp)
     $zip = Join-Path $work 'update.zip'
     $staging = Join-Path $work 'stage'
     [void](New-Item -ItemType Directory -Force -Path $work -ErrorAction SilentlyContinue)
     [void](New-Item -ItemType Directory -Force -Path $staging -ErrorAction SilentlyContinue)
     try {
         try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-        $headers = @{ 'User-Agent' = ('LocalCleaner/' + $script:Version) }
+        $headers = @{ 'User-Agent' = ('SweepTweak/' + $script:Version) }
         try {
             Invoke-WebRequest -Uri $downloadUrl -OutFile $zip -Headers $headers -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
         } catch {
@@ -282,7 +284,7 @@ function Install-ReleaseUpdate {
                 if ((Test-Path -LiteralPath (Join-Path $d.FullName 'web\server.ps1')) -and (Test-Path -LiteralPath (Join-Path $d.FullName 'engine\Engine.ps1'))) { $source = $d.FullName; break }
             }
         }
-        if (-not $source) { throw 'archive does not contain LocalCleaner files' }
+        if (-not $source) { throw 'archive does not contain SweepTweak files' }
         $stagedEngine = Join-Path $source 'engine\Engine.ps1'
         $stagedVersion = ''
         try {
@@ -360,7 +362,7 @@ function Start-JobRun([string]$Op, $Payload) {
     $scriptText = @'
 param($state, $op, $payload, $engineDir, $dataDir, $appRoot)
 $ErrorActionPreference = 'Continue'
-$env:PCC_DATA_DIR = $dataDir
+$env:SWEEPTWEAK_DATA_DIR = $dataDir
 try { Set-Location -LiteralPath $appRoot } catch { }
 try {
     . (Join-Path $engineDir 'Engine.ps1')
@@ -444,6 +446,48 @@ try {
         }
         'orphans' { $state['result'] = @(Get-OrphanedUninstallers) }
         'drivers' { $state['result'] = @(Get-OrphanedDrivers) }
+        'programs' {
+            $list = @(Get-InstalledPrograms)
+            $state['total'] = $list.Count
+            $state['result'] = @($list | ForEach-Object {
+                    [pscustomobject]@{
+                        id = [string]$_.id
+                        name = [string]$_.name
+                        publisher = [string]$_.publisher
+                        version = [string]$_.version
+                        sizeBytes = [long]$_.sizeBytes
+                    }
+                })
+        }
+        'uninstall' {
+            $all = @(Get-InstalledPrograms)
+            $map = @{}
+            foreach ($p in $all) { $map[[string]$p.id] = $p }
+            $targets = @()
+            $seenIds = @{}
+            foreach ($rawId in @($payload.ids)) {
+                $id = [string]$rawId
+                if ($seenIds.ContainsKey($id)) { continue }
+                if ($map.ContainsKey($id)) { $seenIds[$id] = $true; $targets += $map[$id] }
+            }
+            $state['phase'] = 'uninstall'
+            $state['total'] = $targets.Count
+            $results = @()
+            $index = 0
+            foreach ($program in $targets) {
+                $index++
+                $state['done'] = $index - 1
+                $state['current'] = [string]$program.name
+                $result = Invoke-ProgramUninstall -Program $program
+                $results += $result
+                $state['done'] = $index
+                $itemList = $state['items']
+                if ($null -eq $itemList) { $itemList = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) }
+                [void]$itemList.Add([pscustomobject]@{ id = [string]$program.id; name = [string]$program.name; status = [string]$result.status })
+                $state['items'] = $itemList
+            }
+            $state['result'] = @($results)
+        }
         default { throw "Unknown operation: $op" }
     }
 }
@@ -612,7 +656,7 @@ function Handle-Request($Request) {
         return $false
     }
 
-    if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
+if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
         $file = Join-Path $script:WebDir $path.TrimStart('/')
         if (-not (Test-Path -LiteralPath $file)) { Write-Text $stream 'not found' 404; return $false }
         Write-Response $stream 200 (Get-Mime $file) ([IO.File]::ReadAllBytes($file))
@@ -705,16 +749,24 @@ function Handle-Request($Request) {
     if ($method -eq 'POST' -and $path -eq '/api/settings') {
         $payload = $Request.Body | ConvertFrom-Json
         $saveOk = $true
-        foreach ($name in @('language', 'scanMode', 'updateSkip')) {
-            if ($payload.PSObject.Properties[$name]) { if (-not (Set-Setting $name ([string]$payload.$name))) { $saveOk = $false } }
+        if ($payload.PSObject.Properties['language']) {
+            $lv = [string]$payload.language
+            if (@('ru', 'en') -ccontains $lv) { if (-not (Set-Setting 'language' $lv)) { $saveOk = $false } }
+        }
+        if ($payload.PSObject.Properties['scanMode']) {
+            $mv = [string]$payload.scanMode
+            if (@('fast', 'thorough') -ccontains $mv) { if (-not (Set-Setting 'scanMode' $mv)) { $saveOk = $false } }
+        }
+        if ($payload.PSObject.Properties['updateSkip']) {
+            if (-not (Set-Setting 'updateSkip' ([string]$payload.updateSkip))) { $saveOk = $false }
         }
         if ($payload.PSObject.Properties['theme']) {
             $tv = [string]$payload.theme
-            if (@('auto', 'light', 'dark') -contains $tv) { if (-not (Set-Setting 'theme' $tv)) { $saveOk = $false } }
+            if (@('auto', 'light', 'dark') -ccontains $tv) { if (-not (Set-Setting 'theme' $tv)) { $saveOk = $false } }
         }
         if ($payload.PSObject.Properties['style']) {
             $sv = [string]$payload.style
-            if (@('aurora', 'graphite', 'ocean', 'sunset') -contains $sv) { if (-not (Set-Setting 'style' $sv)) { $saveOk = $false } }
+            if (@('aurora', 'graphite') -ccontains $sv) { if (-not (Set-Setting 'style' $sv)) { $saveOk = $false } }
         }
         foreach ($name in @('notify', 'reportAfter', 'lite')) {
             if ($payload.PSObject.Properties[$name]) { if (-not (Set-Setting $name ([bool]$payload.$name))) { $saveOk = $false } }
@@ -840,7 +892,7 @@ function Handle-Request($Request) {
         $lines = @()
         $file = ''
         if (Test-Path -LiteralPath $logsDir) {
-            $latest = Get-ChildItem -LiteralPath $logsDir -Filter 'cleaner-*.log' -File -ErrorAction SilentlyContinue |
+            $latest = Get-ChildItem -LiteralPath $logsDir -Filter 'sweeptweak-*.log' -File -ErrorAction SilentlyContinue |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($latest) {
                 $file = $latest.FullName
@@ -940,9 +992,9 @@ function Handle-Request($Request) {
             $serverPath = Join-Path $script:WebDir 'server.ps1'
             $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
             if (-not (Test-Path -LiteralPath $psExe)) { $psExe = 'powershell.exe' }
-            $outFile = Join-Path $env:TEMP ('LocalCleaner-restart-' + [guid]::NewGuid().ToString('N') + '.out')
-            $errFile = Join-Path $env:TEMP ('LocalCleaner-restart-' + [guid]::NewGuid().ToString('N') + '.err')
-            $argLine = '-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -NoBrowser' -f $serverPath
+            $outFile = Join-Path $env:TEMP ('SweepTweak-restart-' + [guid]::NewGuid().ToString('N') + '.out')
+            $errFile = Join-Path $env:TEMP ('SweepTweak-restart-' + [guid]::NewGuid().ToString('N') + '.err')
+            $argLine = '-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -NoBrowser -Restart' -f $serverPath
             $p = Start-Process -FilePath $psExe -ArgumentList $argLine -WindowStyle Hidden -RedirectStandardOutput $outFile -RedirectStandardError $errFile -PassThru
             for ($i = 0; $i -lt 60; $i++) {
                 Start-Sleep -Milliseconds 250
@@ -974,44 +1026,189 @@ function Handle-Request($Request) {
 }
 
 # ------------------------------------------------------------------
-#  Запуск
+#  Один экземпляр сервера на каталог данных
 # ------------------------------------------------------------------
-$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
-$listener.Start()
-$actualPort = $listener.LocalEndpoint.Port
-$url = "http://127.0.0.1:$actualPort/?token=$($script:Token)"
-
-Write-Host ''
-Write-Host '  LocalCleaner — веб-интерфейс запущен' -ForegroundColor Cyan
-Write-Host ("  Адрес: {0}" -f $url) -ForegroundColor White
-Write-Host '  Остановить: кнопка «Остановить сервер» вверху страницы или в настройках.' -ForegroundColor DarkGray
-Write-Host ''
-
-if (-not $NoBrowser) {
-    try { Start-Process $url | Out-Null } catch { }
+function Get-InstanceMutexName {
+    try {
+        $sha = [System.Security.Cryptography.SHA1]::Create()
+        try {
+            $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(([IO.Path]::GetFullPath($script:DataDir)).ToLowerInvariant()))
+            $hash = ([System.BitConverter]::ToString($bytes) -replace '-', '').Substring(0, 16)
+            return 'Local\SweepTweak-' + $hash
+        }
+        finally { $sha.Dispose() }
+    }
+    catch { return 'Local\SweepTweak' }
 }
 
+function Get-RuntimeInfo {
+    try {
+        if (-not (Test-Path -LiteralPath $script:RuntimePath -PathType Leaf)) { return $null }
+        $raw = Get-Content -LiteralPath $script:RuntimePath -Raw -Encoding UTF8
+        if (-not $raw) { return $null }
+        return ($raw | ConvertFrom-Json)
+    }
+    catch { return $null }
+}
+
+function Test-RunningInstance {
+    param($Info)
+    if (-not $Info) { return $false }
+    $procId = 0
+    if (-not [int]::TryParse([string]$Info.pid, [ref]$procId)) { return $false }
+    if ($procId -le 0 -or $procId -eq $PID) { return $false }
+    try {
+        $proc = Get-Process -Id $procId -ErrorAction Stop
+        if ($Info.processStart) {
+            if ([string]$proc.StartTime.ToFileTimeUtc() -ne [string]$Info.processStart) { return $false }
+        }
+        $existingUrl = [string]$Info.url
+        if ($existingUrl -notmatch '^http://127\.0\.0\.1:\d+/\?token=[0-9a-f]+$') { return $false }
+        return $true
+    }
+    catch { return $false }
+}
+
+function Save-RuntimeInfo {
+    param([string]$Url, [int]$Port)
+    try {
+        $startTime = ''
+        try { $startTime = [string](Get-Process -Id $PID).StartTime.ToFileTimeUtc() } catch { }
+        $info = [ordered]@{
+            pid = $PID
+            processStart = $startTime
+            port = $Port
+            token = $script:Token
+            url = $Url
+            startedAt = (Get-Date).ToString('o')
+        }
+        $json = $info | ConvertTo-Json -Compress
+        $tmp = $script:RuntimePath + '.tmp'
+        [IO.File]::WriteAllText($tmp, $json, [Text.UTF8Encoding]::new($false))
+        Move-Item -LiteralPath $tmp -Destination $script:RuntimePath -Force
+        $script:OwnsRuntime = $true
+    }
+    catch { }
+}
+
+function Remove-OwnRuntime {
+    try {
+        $info = Get-RuntimeInfo
+        if (-not $info) { return }
+        if ([string]$info.pid -ne [string]$PID) { return }
+        Remove-Item -LiteralPath $script:RuntimePath -Force -ErrorAction SilentlyContinue
+    }
+    catch { }
+}
+
+function Stop-LegacyInstances {
+    if ($env:SWEEPTWEAK_DATA_DIR -or $env:LC_DATA_DIR -or $env:PCC_DATA_DIR) { return }
+    try {
+        $serverPath = [IO.Path]::GetFullPath((Join-Path $script:WebDir 'server.ps1'))
+        $procs = Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" -ErrorAction SilentlyContinue
+        foreach ($proc in @($procs)) {
+            $procId = [int]$proc.ProcessId
+            if ($procId -eq $PID) { continue }
+            $cmd = [string]$proc.CommandLine
+            if (-not $cmd) { continue }
+            if ($cmd.IndexOf($serverPath, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+            try { Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue } catch { }
+        }
+    }
+    catch { }
+}
+
+# ------------------------------------------------------------------
+#  Запуск
+# ------------------------------------------------------------------
+$instanceMutex = $null
+$instanceMutexHeld = $false
+$existingInstance = $null
+$listener = $null
+$script:OwnsRuntime = $false
+
 try {
-    while (-not $script:Stopping) {
-        $client = $listener.AcceptTcpClient()
+    try {
+        $instanceMutex = New-Object System.Threading.Mutex($false, (Get-InstanceMutexName))
+        try { $instanceMutexHeld = $instanceMutex.WaitOne(15000) }
+        catch [System.Threading.AbandonedMutexException] { $instanceMutexHeld = $true }
+    }
+    catch {
+        $instanceMutex = $null
+        $instanceMutexHeld = $false
+    }
+
+    if (-not $Restart) {
+        $runtimeInfo = Get-RuntimeInfo
+        if (Test-RunningInstance $runtimeInfo) { $existingInstance = $runtimeInfo }
+    }
+
+    if ($existingInstance) {
+        $existingUrl = [string]$existingInstance.url
+        Write-Host ''
+        Write-Host '  SweepTweak уже запущен.' -ForegroundColor DarkGray
+        Write-Host ("  Адрес: {0}" -f $existingUrl) -ForegroundColor White
+        Write-Host ''
+        if (-not $NoBrowser) {
+            try { Start-Process $existingUrl | Out-Null } catch { }
+        }
+    }
+    else {
+        if ($instanceMutexHeld -and -not $Restart) { Stop-LegacyInstances }
+
+        $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
+        $listener.Start()
+        $actualPort = $listener.LocalEndpoint.Port
+        $url = "http://127.0.0.1:$actualPort/?token=$($script:Token)"
+        Save-RuntimeInfo -Url $url -Port $actualPort
+        if ($instanceMutexHeld) {
+            try { $instanceMutex.ReleaseMutex() } catch { }
+            $instanceMutexHeld = $false
+        }
+
+        Write-Host ''
+        Write-Host '  SweepTweak — веб-интерфейс запущен' -ForegroundColor Cyan
+        Write-Host ("  Адрес: {0}" -f $url) -ForegroundColor White
+        Write-Host '  Остановить: кнопка «Остановить сервер» вверху страницы или в настройках.' -ForegroundColor DarkGray
+        Write-Host ''
+
+        if (-not $NoBrowser) {
+            try { Start-Process $url | Out-Null } catch { }
+        }
+
         try {
-            $request = Read-Request $client
-            if ($request) {
-                $stop = Handle-Request $request
-                if ($stop) { $script:Stopping = $true }
+            while (-not $script:Stopping) {
+                $client = $listener.AcceptTcpClient()
+                try {
+                    $request = Read-Request $client
+                    if ($request) {
+                        $stop = Handle-Request $request
+                        if ($stop) { $script:Stopping = $true }
+                    }
+                }
+                catch {
+                    Write-Log ("HTTP ошибка: " + $_.Exception.Message) -Level Warn
+                }
+                finally {
+                    try { $client.Close() } catch { }
+                }
+                try { Remove-OldJobs } catch { }
             }
         }
-        catch {
-            Write-Log ("HTTP ошибка: " + $_.Exception.Message) -Level Warn
-        }
         finally {
-            try { $client.Close() } catch { }
+            Stop-AllJobs
+            try { if ($listener) { $listener.Stop() } } catch { }
+            Write-Host '  Сервер остановлен.' -ForegroundColor DarkGray
         }
-        try { Remove-OldJobs } catch { }
     }
 }
 finally {
-    Stop-AllJobs
-    try { $listener.Stop() } catch { }
-    Write-Host '  Сервер остановлен.' -ForegroundColor DarkGray
+    if ($instanceMutexHeld) {
+        try { $instanceMutex.ReleaseMutex() } catch { }
+        $instanceMutexHeld = $false
+    }
+    if ($instanceMutex) {
+        try { $instanceMutex.Dispose() } catch { }
+    }
+    Remove-OwnRuntime
 }

@@ -1,5 +1,5 @@
 /* ==================================================================
-   LocalCleaner — браузерный интерфейс
+   SweepTweak — браузерный интерфейс
    Локальный сервер: /api/state, /api/job, /api/settings, /api/open, ...
    Без библиотек и внешних зависимостей.
    ================================================================== */
@@ -9,7 +9,7 @@
   /* ---------------- helpers ---------------- */
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  var TOKEN = (document.querySelector('meta[name="lc-token"]') || {}).content || '';
+  var TOKEN = (document.querySelector('meta[name="st-token"]') || {}).content || '';
   var params = new URLSearchParams(location.search);
   var FORCED_THEME = params.get('theme');
   var FORCED_VIEW = params.get('view');
@@ -29,6 +29,10 @@
       'page.clean.sub': 'Временные файлы и кэши. Документы, история и пароли не затрагиваются.',
       'page.tools.title': 'Инструменты',
       'page.tools.sub': 'Состояние системы, тяжёлые папки и файлы, обслуживание.',
+      'page.optimize.title': 'Оптимизация',
+      'page.optimize.sub': 'Скоро: система оптимизации Windows.',
+      'page.uninstall.title': 'Удаление программ',
+      'page.uninstall.sub': 'Установленные приложения Windows. Выберите программы и удалите их по очереди.',
       'page.reports.title': 'Отчёты',
       'page.reports.sub': 'История очисток: когда, сколько и сколько пунктов.',
       'page.settings.title': 'Настройки',
@@ -36,10 +40,16 @@
 
       'nav.clean': 'Очистка',
       'nav.tools': 'Инструменты',
+      'nav.optimize': 'Оптимизация (скоро)',
+      'nav.uninstall': 'Удаление программ',
       'nav.reports': 'Отчёты',
       'nav.settings': 'Настройки',
       'nav.logs': 'Журнал',
       'nav.about': 'Об утилите',
+      'optimize.badge': 'В тестировании',
+      'optimize.title': 'Оптимизация скоро появится',
+      'optimize.text': 'Сейчас эта функция находится в тестировании. Мы готовим её к будущим обновлениям SweepTweak.',
+      'optimize.note': 'Раздел откроется, когда система оптимизации будет готова.',
       'a11y.nav': 'Навигация',
       'a11y.theme': 'Тема',
       'a11y.clear': 'Очистить поиск',
@@ -56,6 +66,45 @@
       'toast.browsersClosed': 'Закрыто процессов браузеров: {n}',
       'about.diag': 'Диагностика',
       'app.env': 'Локально',
+      'boot.loading': 'Подготовка интерфейса',
+      'boot.tagline': 'Очистка Windows · Удаление программ · Отчёты',
+      'boot.status1': 'Инициализация',
+      'boot.status2': 'Загрузка модулей',
+      'boot.status3': 'Подключение к серверу',
+      'boot.status4': 'Загрузка данных',
+      'boot.status5': 'Почти готово',
+      'boot.sub': 'Локальная очистка Windows',
+      'boot.step1': 'Подключение к серверу',
+      'boot.step2': 'Загрузка данных',
+      'boot.step3': 'Подготовка интерфейса',
+      'boot.ready': 'Готово',
+      'boot.hint': 'Локальный сервер · 127.0.0.1',
+      'uninstall.refresh': 'Обновить',
+      'uninstall.search': 'Поиск по программам',
+      'uninstall.count': 'Программ: {n}',
+      'uninstall.loading': 'Загружаю список программ…',
+      'uninstall.empty': 'Программы не найдены',
+      'uninstall.note': 'Список Win32/MSI-программ из реестра Windows. Для системных программ нужны права администратора; часть деинсталляторов открывает собственное окно.',
+      'uninstall.selectAll': 'Выбрать все',
+      'uninstall.clear': 'Снять',
+      'uninstall.remove': 'Удалить выбранные',
+      'uninstall.removeCount': 'Удалить выбранные ({n})',
+      'uninstall.queue': 'Очередь:',
+      'uninstall.queueEmpty': 'Программы не выбраны',
+      'uninstall.confirmTitle': 'Удалить выбранные программы?',
+      'uninstall.confirmBody': 'Будут запущены штатные деинсталляторы для программ: {n}. Некоторые могут открыть собственное окно. Продолжить?',
+      'uninstall.confirmBtn': 'Удалить',
+      'uninstall.starting': 'Запуск удаления…',
+      'uninstall.running': 'Удаление: {name}',
+      'uninstall.runningShort': 'Удаление программ',
+      'uninstall.done': 'Удаление завершено',
+      'uninstall.resultTitle': 'Удаление завершено',
+      'uninstall.resultSummary': 'Успешно удалено: {ok} из {total}',
+      'uninstall.status.ok': 'Удалено',
+      'uninstall.status.partial': 'Команда выполнена, запись осталась',
+      'uninstall.status.error': 'Ошибка',
+      'uninstall.status.cancelled': 'Отменено',
+      'uninstall.status.timeout': 'Таймаут',
       'logs.title': 'Журнал',
       'logs.sub': 'Последние действия, очистки и ошибки',
       'logs.refresh': 'Обновить',
@@ -110,6 +159,9 @@
       'hero.junkNoteFresh': 'Скан завершён только что.',
       'hero.junkNoteEmpty': 'Мусора не найдено — всё чисто.',
       'hero.free': 'свободно',
+      'hero.freeSpace': 'Свободно на C:',
+      'hero.breakdown': 'Структура мусора',
+      'hero.breakdownHint': 'Нажмите на категорию, чтобы отфильтровать',
       'hero.selected': 'К очистке',
       'hero.noneSelected': 'Ничего не выбрано',
       'hero.selectedCount': '{n} из {total} пунктов',
@@ -137,6 +189,8 @@
       'list.emptyTitle': 'Ничего не найдено',
       'list.emptyDesc': 'Измените запрос или сбросьте фильтр.',
       'list.clearFilter': 'Сбросить фильтр',
+      'list.title': 'Цели очистки',
+      'list.countLabel': 'Всего',
       'row.open': 'Открыть папку',
       'risk.badge': 'риск',
 
@@ -216,8 +270,6 @@
       'settings.styleHint': 'Акцент и фон — сохраняется в настройках',
       'style.aurora': 'Обычный',
       'style.graphite': 'Матовый',
-      'style.ocean': 'Голубой',
-      'style.sunset': 'Оранжевый',
       'settings.lite': 'Лёгкий режим',
       'settings.liteHint': 'Меньше анимаций и фона — для слабых ПК',
       'settings.updates': 'Обновления',
@@ -236,7 +288,7 @@
       'update.later': 'Позже',
       'update.installing': 'Скачиваю и устанавливаю обновление…',
       'update.installed': 'Обновление установлено. Перезапускаю сервер…',
-      'update.installManual': 'Обновление установлено. Перезапустите сервер вручную: «Остановить сервер» и снова LocalCleaner.bat.',
+      'update.installManual': 'Обновление установлено. Перезапустите сервер вручную: «Остановить сервер» и снова SweepTweak.bat.',
       'update.installFailed': 'Не удалось установить обновление: {msg}',
       'update.noAsset': 'В релизе нет ZIP-архива для установки',
       'update.notes': 'Что нового',
@@ -254,7 +306,7 @@
       'settings.reportHint': 'HTML после очистки',
       'settings.system': 'Система',
       'settings.shortcuts': 'Ярлыки',
-      'settings.shortcutsHint': 'Рабочий стол и Пуск — LocalCleaner',
+      'settings.shortcutsHint': 'Рабочий стол и Пуск — SweepTweak',
       'settings.shortcutsBtn': 'Создать',
       'settings.data': 'Папка данных',
       'settings.dataBtn': 'Открыть',
@@ -264,7 +316,7 @@
       'toast.browsersUnknown': 'Не удалось проверить запущенные браузеры — продолжаю без проверки.',
 
       'quit.title': 'Сервер остановлен',
-      'quit.body': 'Фоновые процессы завершены. Вкладку можно закрыть — запустить сервер снова можно через LocalCleaner.bat.',
+      'quit.body': 'Фоновые процессы завершены. Вкладку можно закрыть — запустить сервер снова можно через SweepTweak.bat.',
 
       'status.ready': 'Готово к работе.',
       'status.stopping': 'Останавливаю сервер…',
@@ -276,7 +328,7 @@
       'status.bigfiles': 'Ищу крупные файлы…',
       'status.orphans': 'Ищу хвосты деинсталляции…',
       'status.drivers': 'Ищу старые драйверы…',
-      'toast.offline': 'Нет связи с локальным сервером. Запустите LocalCleaner.bat.',
+      'toast.offline': 'Нет связи с локальным сервером. Запустите SweepTweak.bat.',
       'toast.orphansNone': 'Хвостов не найдено.',
       'toast.driversNone': 'Старых драйверов не найдено.',
       'big.delete': 'Удалить в корзину',
@@ -357,6 +409,10 @@
       'page.clean.sub': 'Temporary files and caches. Documents, history and passwords are untouched.',
       'page.tools.title': 'Tools',
       'page.tools.sub': 'System health, heavy folders and files, maintenance.',
+      'page.optimize.title': 'Optimization',
+      'page.optimize.sub': 'Coming soon: Windows optimization system.',
+      'page.uninstall.title': 'Uninstall programs',
+      'page.uninstall.sub': 'Installed Windows programs. Select programs and uninstall them in order.',
       'page.reports.title': 'Reports',
       'page.reports.sub': 'Cleanup history: when, how much and how many items.',
       'page.settings.title': 'Settings',
@@ -364,10 +420,16 @@
 
       'nav.clean': 'Clean',
       'nav.tools': 'Tools',
+      'nav.optimize': 'Optimization (soon)',
+      'nav.uninstall': 'Uninstall programs',
       'nav.reports': 'Reports',
       'nav.settings': 'Settings',
       'nav.logs': 'Log',
       'nav.about': 'About',
+      'optimize.badge': 'In testing',
+      'optimize.title': 'Optimization is coming soon',
+      'optimize.text': 'This feature is currently in testing. We are preparing it for future SweepTweak updates.',
+      'optimize.note': 'The section will open once the optimization system is ready.',
       'a11y.nav': 'Navigation',
       'a11y.theme': 'Theme',
       'a11y.clear': 'Clear search',
@@ -384,6 +446,45 @@
       'toast.browsersClosed': 'Browser processes closed: {n}',
       'about.diag': 'Diagnostics',
       'app.env': 'Local only',
+      'boot.loading': 'Preparing interface',
+      'boot.tagline': 'Windows cleanup · Uninstall programs · Reports',
+      'boot.status1': 'Initializing',
+      'boot.status2': 'Loading modules',
+      'boot.status3': 'Connecting to server',
+      'boot.status4': 'Loading data',
+      'boot.status5': 'Almost ready',
+      'boot.sub': 'Local Windows cleanup',
+      'boot.step1': 'Connecting to server',
+      'boot.step2': 'Loading data',
+      'boot.step3': 'Preparing interface',
+      'boot.ready': 'Ready',
+      'boot.hint': 'Local server · 127.0.0.1',
+      'uninstall.refresh': 'Refresh',
+      'uninstall.search': 'Search programs',
+      'uninstall.count': 'Programs: {n}',
+      'uninstall.loading': 'Loading program list…',
+      'uninstall.empty': 'No programs found',
+      'uninstall.note': 'Win32/MSI programs from the Windows registry. System programs require administrator rights; some uninstallers open their own window.',
+      'uninstall.selectAll': 'Select all',
+      'uninstall.clear': 'Clear',
+      'uninstall.remove': 'Uninstall selected',
+      'uninstall.removeCount': 'Uninstall selected ({n})',
+      'uninstall.queue': 'Queue:',
+      'uninstall.queueEmpty': 'No programs selected',
+      'uninstall.confirmTitle': 'Uninstall selected programs?',
+      'uninstall.confirmBody': 'The standard uninstallers will be started for {n} programs. Some may open their own window. Continue?',
+      'uninstall.confirmBtn': 'Uninstall',
+      'uninstall.starting': 'Starting uninstall…',
+      'uninstall.running': 'Uninstalling: {name}',
+      'uninstall.runningShort': 'Uninstalling programs',
+      'uninstall.done': 'Uninstall finished',
+      'uninstall.resultTitle': 'Uninstall finished',
+      'uninstall.resultSummary': 'Successfully removed: {ok} of {total}',
+      'uninstall.status.ok': 'Removed',
+      'uninstall.status.partial': 'Command completed, entry remains',
+      'uninstall.status.error': 'Error',
+      'uninstall.status.cancelled': 'Cancelled',
+      'uninstall.status.timeout': 'Timeout',
       'logs.title': 'Log',
       'logs.sub': 'Recent actions, cleanups and errors',
       'logs.refresh': 'Refresh',
@@ -438,6 +539,9 @@
       'hero.junkNoteFresh': 'Scan finished just now.',
       'hero.junkNoteEmpty': 'No junk found — everything is clean.',
       'hero.free': 'free',
+      'hero.freeSpace': 'Free on C:',
+      'hero.breakdown': 'Junk breakdown',
+      'hero.breakdownHint': 'Click a category to filter',
       'hero.selected': 'To clean',
       'hero.noneSelected': 'Nothing selected',
       'hero.selectedCount': '{n} of {total} items',
@@ -465,6 +569,8 @@
       'list.emptyTitle': 'Nothing found',
       'list.emptyDesc': 'Change the query or reset the filter.',
       'list.clearFilter': 'Reset filter',
+      'list.title': 'Cleanup targets',
+      'list.countLabel': 'Total',
       'row.open': 'Open folder',
       'risk.badge': 'risk',
 
@@ -544,8 +650,6 @@
       'settings.styleHint': 'Accent and background — saved in settings',
       'style.aurora': 'Regular',
       'style.graphite': 'Matte',
-      'style.ocean': 'Blue',
-      'style.sunset': 'Orange',
       'settings.lite': 'Lite mode',
       'settings.liteHint': 'Less animation and background — for slow PCs',
       'settings.updates': 'Updates',
@@ -564,7 +668,7 @@
       'update.later': 'Later',
       'update.installing': 'Downloading and installing the update…',
       'update.installed': 'Update installed. Restarting the server…',
-      'update.installManual': 'Update installed. Restart the server manually: “Stop server” and run LocalCleaner.bat again.',
+      'update.installManual': 'Update installed. Restart the server manually: “Stop server” and run SweepTweak.bat again.',
       'update.installFailed': 'Could not install the update: {msg}',
       'update.noAsset': 'The release has no ZIP archive to install',
       'update.notes': 'What’s new',
@@ -582,7 +686,7 @@
       'settings.reportHint': 'HTML after cleaning',
       'settings.system': 'System',
       'settings.shortcuts': 'Shortcuts',
-      'settings.shortcutsHint': 'Desktop and Start menu — LocalCleaner',
+      'settings.shortcutsHint': 'Desktop and Start menu — SweepTweak',
       'settings.shortcutsBtn': 'Create',
       'settings.data': 'Data folder',
       'settings.dataBtn': 'Open',
@@ -592,7 +696,7 @@
       'toast.browsersUnknown': 'Could not check running browsers — continuing without the check.',
 
       'quit.title': 'Server stopped',
-      'quit.body': 'Background processes are finished. You can close this tab — start the server again with LocalCleaner.bat.',
+      'quit.body': 'Background processes are finished. You can close this tab — start the server again with SweepTweak.bat.',
 
       'status.ready': 'Ready.',
       'status.stopping': 'Stopping server…',
@@ -604,7 +708,7 @@
       'status.bigfiles': 'Looking for large files…',
       'status.orphans': 'Looking for uninstall leftovers…',
       'status.drivers': 'Looking for old drivers…',
-      'toast.offline': 'No connection to the local server. Start LocalCleaner.bat.',
+      'toast.offline': 'No connection to the local server. Start SweepTweak.bat.',
       'toast.orphansNone': 'No leftovers found.',
       'toast.driversNone': 'No old drivers found.',
       'big.delete': 'Delete to Recycle Bin',
@@ -684,7 +788,7 @@
 
   var LANG = (function () {
     try {
-      var saved = localStorage.getItem('lc.lang') || localStorage.getItem('pcc.lang');
+      var saved = localStorage.getItem('st.lang') || localStorage.getItem('lc.lang') || localStorage.getItem('pcc.lang');
       if (saved === 'ru' || saved === 'en') return saved;
     } catch (e) { }
     var html = (document.documentElement.lang || 'ru').toLowerCase();
@@ -787,6 +891,12 @@
     logLevel: 'all',
     logQ: '',
     about: null,
+    programs: [],
+    programsById: {},
+    programsLoaded: false,
+    programsLoading: false,
+    programQ: '',
+    programSelected: new Set(),
     modalOpen: false,
     stopping: false,
     updateResult: null,
@@ -812,8 +922,9 @@
     });
   }
 
-  function runJob(op, payload, onTick) {
+  function runJob(op, payload, onTick, timeoutMs) {
     var started = Date.now();
+    var limit = Number(timeoutMs) || 900000;
     return api('/api/job', { method: 'POST', body: Object.assign({ op: op }, payload || {}) })
       .then(function (res) {
         var id = res.id;
@@ -823,7 +934,7 @@
             if (onTick) { try { onTick(st); } catch (e) { } }
             if (st.error) throw new Error(st.error);
             if (st.finished) return st;
-            if (Date.now() - started > 900000) throw new Error('timeout');
+            if (Date.now() - started > limit) throw new Error('timeout');
             return sleep(350).then(poll);
           });
         }
@@ -846,22 +957,22 @@
   function themePref() {
     if (FORCED_THEME) return FORCED_THEME;
     if (S.state && (S.state.theme === 'auto' || S.state.theme === 'light' || S.state.theme === 'dark')) return S.state.theme;
-    var m = metaPref('lc-theme');
+    var m = metaPref('st-theme');
     if (m === 'auto' || m === 'light' || m === 'dark') return m;
     try {
-      var v = localStorage.getItem('lc.theme') || localStorage.getItem('pcc.theme') || 'auto';
+      var v = localStorage.getItem('st.theme') || localStorage.getItem('lc.theme') || localStorage.getItem('pcc.theme') || 'auto';
       return (v === 'auto' || v === 'light' || v === 'dark') ? v : 'auto';
     } catch (e) { return 'auto'; }
   }
 
-  var STYLE_OPTIONS = ['aurora', 'graphite', 'ocean', 'sunset'];
+  var STYLE_OPTIONS = ['aurora', 'graphite'];
 
   function stylePref() {
     if (S.state && STYLE_OPTIONS.indexOf(S.state.style) >= 0) return S.state.style;
-    var m = metaPref('lc-style');
+    var m = metaPref('st-style');
     if (STYLE_OPTIONS.indexOf(m) >= 0) return m;
     try {
-      var v = localStorage.getItem('lc.style') || 'aurora';
+      var v = localStorage.getItem('st.style') || localStorage.getItem('lc.style') || 'aurora';
       return STYLE_OPTIONS.indexOf(v) >= 0 ? v : 'aurora';
     } catch (e) { return 'aurora'; }
   }
@@ -875,15 +986,15 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (persist) { try { localStorage.setItem('lc.style', p); } catch (e) { } }
+    if (persist) { try { localStorage.setItem('st.style', p); } catch (e) { } }
   }
 
   function litePref() {
     if (S.state && typeof S.state.lite === 'boolean') return S.state.lite;
-    var m = metaPref('lc-lite');
+    var m = metaPref('st-lite');
     if (m === '1' || m.toLowerCase() === 'true') return true;
     if (m === '0' || m.toLowerCase() === 'false') return false;
-    try { return localStorage.getItem('lc.lite') === '1'; } catch (e) { return false; }
+    try { return localStorage.getItem('st.lite') === '1' || localStorage.getItem('lc.lite') === '1'; } catch (e) { return false; }
   }
 
   function applyLite(on, persist) {
@@ -893,12 +1004,12 @@
     if (S.state) S.state.lite = v;
     var sw = $('#set-lite');
     if (sw) sw.checked = v;
-    if (persist) { try { localStorage.setItem('lc.lite', v ? '1' : '0'); } catch (e) { } }
+    if (persist) { try { localStorage.setItem('st.lite', v ? '1' : '0'); } catch (e) { } }
   }
 
   function updateSkipPref() {
     if (S.state && S.state.updateSkip) return String(S.state.updateSkip);
-    try { return localStorage.getItem('lc.updateSkip') || ''; } catch (e) { return ''; }
+    try { return localStorage.getItem('st.updateSkip') || localStorage.getItem('lc.updateSkip') || ''; } catch (e) { return ''; }
   }
 
   function syncFxPaused() {
@@ -943,7 +1054,7 @@
     });
     if (S.state) S.state.theme = p;
     if (persist) {
-      try { localStorage.setItem('lc.theme', p); localStorage.removeItem('pcc.theme'); } catch (e) { }
+    try { localStorage.setItem('st.theme', p); localStorage.removeItem('lc.theme'); localStorage.removeItem('pcc.theme'); } catch (e) { }
       api('/api/settings', { method: 'POST', body: { theme: p } }).catch(function () { });
     }
   }
@@ -1042,6 +1153,7 @@
     if (cleanBtn) cleanBtn.disabled = !!on;
     if (on) setStatus(label || t('status.scanning'), true);
     else setStatus(t('status.ready'), false);
+    if (typeof updateProgramsControls === 'function') updateProgramsControls();
   }
 
   /* ---------------- modal ---------------- */
@@ -1203,7 +1315,9 @@
     if (S.view === 'reports') renderReports();
     if (S.view === 'settings') renderSettings();
     if (S.view === 'logs') loadLogs();
+    if (S.view === 'uninstall') loadPrograms();
     if (S.view === 'about') loadAbout();
+    // Reserved for the upcoming optimization module; the view is a placeholder for now.
   }
 
   function updatePageHead() {
@@ -1313,19 +1427,23 @@
     var rv = $('#ring-value');
     var rs = $('#ring-sub');
     var note = $('#disk-note');
+    var dm = $('#disk-meter-fill');
     var C = 326.73;
 
-    if (sysDrive && ring) {
+    if (sysDrive) {
       var total = Number(sysDrive.total) || 0;
       var free = Number(sysDrive.free) || 0;
       var used = Math.max(0, total - free);
       var frac = total > 0 ? used / total : 0;
       var pctFree = total > 0 ? Math.round(free / total * 100) : 0;
-      ring.style.strokeDashoffset = String(C * (1 - frac));
-      ring.classList.toggle('is-low', pctFree < 15 && pctFree >= 8);
-      ring.classList.toggle('is-critical', pctFree < 8);
+      if (ring) {
+        ring.style.strokeDashoffset = String(C * (1 - frac));
+        ring.classList.toggle('is-low', pctFree < 15 && pctFree >= 8);
+        ring.classList.toggle('is-critical', pctFree < 8);
+      }
       if (rv) rv.textContent = pctFree + '%';
       if (rs) rs.textContent = fmtBytes(free);
+      if (dm) dm.style.width = (total > 0 ? pctFree : 0) + '%';
       if (note) {
         note.textContent = pctFree < 8
           ? t('hero.lowSpace') + ' · ' + fmtBytes(used) + ' / ' + fmtBytes(total)
@@ -1335,6 +1453,7 @@
       if (ring) ring.style.strokeDashoffset = String(C);
       if (rv) rv.textContent = '—';
       if (rs) rs.textContent = '';
+      if (dm) dm.style.width = '0%';
       if (note) note.textContent = '';
     }
 
@@ -1379,6 +1498,12 @@
     var su = $('#sel-unit');
     if (sv) sv.textContent = sum > 0 ? p.n : '0';
     if (su) su.textContent = sum > 0 ? p.u : '';
+    var sm = $('#sel-meter-fill');
+    if (sm) {
+      var totalBytes = 0;
+      S.targets.forEach(function (tg) { totalBytes += Number(S.sizes[tg.id]) || 0; });
+      sm.style.width = (totalBytes > 0 ? Math.min(100, sum / totalBytes * 100) : 0).toFixed(1) + '%';
+    }
 
     var note = $('#sel-note');
     if (note) {
@@ -1430,19 +1555,23 @@
     return list;
   }
 
-  function rowHtml(tg) {
+  function rowHtml(tg, maxSize) {
     var hasSize = Object.prototype.hasOwnProperty.call(S.sizes, tg.id);
     var size = hasSize ? Math.max(0, Number(S.sizes[tg.id]) || 0) : 0;
     var on = S.selected.has(tg.id);
     var risk = Number(tg.risk) >= 1;
+    var color = groupColor(tg.group);
+    var share = hasSize && size > 0 && maxSize > 0 ? Math.max(3, Math.round(size / maxSize * 100)) : 0;
     return '<div class="row' + (on ? ' is-selected' : '') + '" role="listitem" data-id="' + esc(tg.id) + '">' +
       '<button class="row-check" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(tg.name) + '" data-check="' + esc(tg.id) + '">' +
       '<svg class="icon"><use href="#i-check"/></svg></button>' +
       '<div class="row-main">' +
       '<span class="row-name" title="' + esc(tg.name) + '">' + esc(tg.name) + '</span>' +
-      '<span class="row-sub"><span class="rs-group">' + esc(tg.groupName) + '</span>' +
+      '<span class="row-sub"><span class="rs-dot" style="background:' + color + '"></span><span class="rs-group">' + esc(tg.groupName) + '</span>' +
       (risk ? '<span class="badge is-risk">' + esc(t('risk.badge')) + '</span>' : '') +
-      '</span></div>' +
+      '</span>' +
+      (share > 0 ? '<span class="row-meter" aria-hidden="true"><span style="width:' + share + '%;background:' + color + '"></span></span>' : '') +
+      '</div>' +
       '<span class="row-size nums' + (size > 0 ? '' : ' is-zero') + '"' + (hasSize ? '' : ' title="' + esc(t('row.unknownHint')) + '"') + '>' + (hasSize ? esc(fmtBytes(size)) : esc(t('row.unknown'))) + '</span>' +
       '<button class="row-open" data-open="' + esc(tg.id) + '" title="' + esc(t('row.open')) + '" aria-label="' + esc(t('row.open')) + '">' +
       '<svg class="icon"><use href="#i-folder"/></svg></button>' +
@@ -1454,6 +1583,8 @@
     var empty = $('#list-empty');
     if (!host) return;
     var list = visibleTargets();
+    var maxSize = 0;
+    list.forEach(function (tg) { var b = Number(S.sizes[tg.id]) || 0; if (b > maxSize) maxSize = b; });
 
     if (!list.length) {
       host.innerHTML = '';
@@ -1483,10 +1614,10 @@
           '<span class="gh-name">' + esc(items[0].groupName) + '</span>' +
           '<span class="gh-count">' + esc(fmtBytes(sum)) + '</span>' +
           '</div>';
-        html += items.map(rowHtml).join('');
+        html += items.map(function (tg) { return rowHtml(tg, maxSize); }).join('');
       });
     } else {
-      html = list.map(rowHtml).join('');
+      html = list.map(function (tg) { return rowHtml(tg, maxSize); }).join('');
     }
 
     // Вход анимируем только при первом рендере (не при каждом вводе поиска/пересортировке)
@@ -1583,6 +1714,203 @@
     return Promise.resolve();
   }
 
+  /* ---------------- uninstall programs ---------------- */
+  function programById(id) {
+    return (S.programsById && S.programsById[id]) ? S.programsById[id] : null;
+  }
+
+  function programStatusText(status, result) {
+    var key = 'uninstall.status.' + String(status || 'error');
+    var label = t(key);
+    if (label === key) label = t('uninstall.status.error');
+    if (status === 'error' && result && result.exitCode != null && Number(result.exitCode) >= 0) {
+      label += ' (' + result.exitCode + ')';
+    }
+    return label;
+  }
+
+  function visiblePrograms() {
+    var q = String(S.programQ || '').trim().toLowerCase();
+    if (!q) return S.programs.slice();
+    return S.programs.filter(function (p) {
+      var hay = [p.name, p.publisher, p.version].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function programRowHtml(p) {
+    var on = S.programSelected.has(p.id);
+    var size = Number(p.sizeBytes) || 0;
+    var sub = [p.publisher, p.version].filter(Boolean).join(' · ');
+    return '<div class="row program-row' + (on ? ' is-selected' : '') + '" role="listitem" data-program-id="' + esc(p.id) + '">' +
+      '<button class="row-check" type="button" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(p.name) + '" data-program-check="' + esc(p.id) + '"><svg class="icon"><use href="#i-check"/></svg></button>' +
+      '<div class="row-main"><span class="row-name" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
+      (sub ? '<span class="row-sub"><span class="rs-group">' + esc(sub) + '</span></span>' : '') + '</div>' +
+      '<span class="row-size nums' + (size > 0 ? '' : ' is-zero') + '">' + (size > 0 ? esc(fmtBytes(size)) : '—') + '</span>' +
+      '</div>';
+  }
+
+  function renderPrograms(keepScroll) {
+    var host = $('#program-list');
+    if (!host) return;
+    var scrollTop = keepScroll ? host.scrollTop : 0;
+    if (S.programsLoading && !S.programsLoaded) {
+      host.innerHTML = '<p class="muted program-empty">' + esc(t('uninstall.loading')) + '</p>';
+      updateProgramsControls();
+      return;
+    }
+    var list = visiblePrograms();
+    host.innerHTML = list.length ? list.map(programRowHtml).join('') : '<p class="muted program-empty">' + esc(t('uninstall.empty')) + '</p>';
+    if (keepScroll) host.scrollTop = scrollTop;
+    var count = $('#program-count');
+    if (count) count.textContent = t('uninstall.count', { n: S.programs.length });
+    updateProgramsControls();
+  }
+
+  function updateProgramsControls() {
+    var selected = Array.from(S.programSelected).map(function (id) { return programById(id); }).filter(Boolean);
+    var btn = $('#btn-uninstall');
+    if (btn) {
+      btn.disabled = !selected.length || S.busy || S.programsLoading;
+      var label = btn.querySelector('span');
+      if (label) label.textContent = selected.length ? t('uninstall.removeCount', { n: selected.length }) : t('uninstall.remove');
+    }
+    var busy = S.busy || S.programsLoading;
+    ['#programs-refresh', '#programs-all', '#programs-clear'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.disabled = busy;
+    });
+    var queue = $('#program-queue');
+    if (queue) {
+      if (!selected.length) {
+        queue.innerHTML = '<span class="queue-label">' + esc(t('uninstall.queue')) + '</span>' + esc(t('uninstall.queueEmpty'));
+      } else {
+        var names = selected.slice(0, 8).map(function (p, i) { return (i + 1) + '. ' + p.name; }).join(' · ');
+        if (selected.length > 8) names += ' … +' + (selected.length - 8);
+        queue.innerHTML = '<span class="queue-label">' + esc(t('uninstall.queue')) + '</span>' + esc(names);
+      }
+    }
+  }
+
+  function loadPrograms(force) {
+    if (S.programsLoading) return Promise.resolve();
+    if (S.programsLoaded && !force) { renderPrograms(); return Promise.resolve(); }
+    S.programsLoading = true;
+    renderPrograms();
+    return runJob('programs', {}, function (st) {
+      if (S.view === 'uninstall') setStatus(t('uninstall.loading'), true);
+    }).then(function (st) {
+      S.programsLoading = false;
+      S.programs = arr(st.result).map(function (p) {
+        return {
+          id: String(p.id || ''),
+          name: String(p.name || ''),
+          publisher: String(p.publisher || ''),
+          version: String(p.version || ''),
+          sizeBytes: Number(p.sizeBytes) || 0
+        };
+      }).filter(function (p) { return p.id && p.name; });
+      S.programsById = {};
+      S.programs.forEach(function (p) { S.programsById[p.id] = p; });
+      Array.from(S.programSelected).forEach(function (id) { if (!S.programsById[id]) S.programSelected.delete(id); });
+      S.programsLoaded = true;
+      if (S.view === 'uninstall') setStatus(t('status.ready'), false);
+      renderPrograms();
+      return S.programs;
+    }).catch(function (e) {
+      S.programsLoading = false;
+      if (S.view === 'uninstall') setStatus(t('status.ready'), false);
+      renderPrograms();
+      toast(t('toast.error', { msg: e.message || String(e) }), 'err');
+    });
+  }
+
+  function toggleProgram(id) {
+    if (S.programsLoading || !programById(id)) return;
+    if (S.programSelected.has(id)) S.programSelected.delete(id); else S.programSelected.add(id);
+    renderPrograms(true);
+  }
+
+  function selectVisiblePrograms() {
+    if (S.programsLoading) return;
+    visiblePrograms().forEach(function (p) { S.programSelected.add(p.id); });
+    renderPrograms(true);
+  }
+
+  function clearProgramSelection() {
+    if (S.programsLoading) return;
+    S.programSelected.clear();
+    renderPrograms(true);
+  }
+
+  function showUninstallResult(results) {
+    var total = results.length;
+    var ok = results.filter(function (r) { return r.status === 'ok'; }).length;
+    var body = '<p>' + esc(t('uninstall.resultSummary', { ok: ok, total: total })) + '</p>';
+    if (total) {
+      body += '<div class="program-result-list">' + results.map(function (r) {
+        return '<div class="program-result"><b>' + esc(r.name || r.id || '') + '</b><span>' + esc(programStatusText(r.status, r)) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    return openModal({
+      title: t('uninstall.resultTitle'),
+      body: body,
+      icon: ok === total ? 'i-check' : 'i-alert',
+      accent: ok === total,
+      actions: [{ label: t('btn.close'), kind: 'primary', value: true }]
+    });
+  }
+
+  function uninstallSelected() {
+    if (S.busy || S.modalOpen || S.programsLoading) return;
+    var ids = Array.from(S.programSelected).filter(function (id) { return !!programById(id); });
+    if (!ids.length) return;
+    var lines = ids.slice(0, 24).map(function (id, i) {
+      return '<div>' + (i + 1) + '. ' + esc(programById(id).name) + '</div>';
+    }).join('');
+    if (ids.length > 24) lines += '<div>…</div>';
+    openModal({
+      title: t('uninstall.confirmTitle'),
+      body: '<p>' + esc(t('uninstall.confirmBody', { n: ids.length })) + '</p><div class="modal-list">' + lines + '</div>',
+      icon: 'i-alert',
+      danger: true,
+      actions: [
+        { label: t('btn.cancel'), kind: 'quiet', value: false },
+        { label: t('uninstall.confirmBtn'), kind: 'primary', value: true }
+      ]
+    }).then(function (r) {
+      if (r === true) return runUninstall(ids);
+    });
+  }
+
+  function runUninstall(ids) {
+    if (S.busy) return Promise.resolve();
+    setBusy(true, t('uninstall.runningShort'));
+    setStatus(t('uninstall.starting'), true, 'percent');
+    setProgress(0);
+    return runJob('uninstall', { ids: ids }, function (st) {
+      var total = Number(st.total) || ids.length;
+      var done = Number(st.done) || 0;
+      if (total > 0) setProgress(done / total);
+      if (st.current) setStatus(t('uninstall.running', { name: st.current }), true, 'percent');
+    }, 3600000).then(function (st) {
+      var results = arr(st.result);
+      setProgress(null);
+      setBusy(false);
+      S.programSelected.clear();
+      setStatus(t('uninstall.done'), false);
+      return loadPrograms(true).then(function () {
+        return showUninstallResult(results);
+      });
+    }).catch(function (e) {
+      setProgress(null);
+      setBusy(false);
+      setStatus(t('toast.error', { msg: e.message || String(e) }), false);
+      toast(t('toast.error', { msg: e.message || String(e) }), 'err');
+      updateProgramsControls();
+    });
+  }
+
   function loadAbout(force) {
     if (S.about && !force) { renderAbout(); return Promise.resolve(); }
     var grid = $('#about-grid');
@@ -1640,24 +1968,6 @@
         return '<div class="hotkey"><kbd>' + esc(k[0]) + '</kbd><span>' + esc(k[1]) + '</span></div>';
       }).join('');
     }
-  }
-
-  /* Параллакс для «живого» фона (fx.css использует --par-x / --par-y) */
-  function initParallax() {
-    if (NOFX) return;
-    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { }
-    var root = document.documentElement;
-    var raf = 0, mx = 0, my = 0;
-    window.addEventListener('pointermove', function (e) {
-      mx = (e.clientX / window.innerWidth - 0.5) * 2;
-      my = (e.clientY / window.innerHeight - 0.5) * 2;
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        raf = 0;
-        root.style.setProperty('--par-x', mx.toFixed(3));
-        root.style.setProperty('--par-y', my.toFixed(3));
-      });
-    }, { passive: true });
   }
 
   function renderAll() {
@@ -1949,7 +2259,7 @@
         toast(t('update.installFailed', { msg: msg }), 'err');
         return res;
       }
-      try { localStorage.removeItem('lc.updateSkip'); } catch (e) { }
+      try { localStorage.removeItem('st.updateSkip'); } catch (e) { }
       if (S.state) S.state.updateSkip = '';
       api('/api/settings', { method: 'POST', body: { updateSkip: '' } }).catch(function () { });
       if (res.restarting && res.newUrl) {
@@ -1984,7 +2294,7 @@
     }).then(function (r) {
       if (r === true) return installUpdate();
       var ver = String(info.latestVersion || '');
-      try { localStorage.setItem('lc.updateSkip', ver); } catch (e) { }
+      try { localStorage.setItem('st.updateSkip', ver); } catch (e) { }
       if (S.state) S.state.updateSkip = ver;
       api('/api/settings', { method: 'POST', body: { updateSkip: ver } }).catch(function () { });
       return null;
@@ -2535,7 +2845,7 @@
     if (stopped) stopped.hidden = false;
     var stopBtn = $('#server-stop-btn');
     if (stopBtn) stopBtn.disabled = true;
-    try { document.title = t('quit.title') + ' — LocalCleaner'; } catch (e) { }
+    try { document.title = t('quit.title') + ' — SweepTweak'; } catch (e) { }
   }
 
   function quitApp() {
@@ -2593,7 +2903,7 @@
         var next = b.dataset.lang;
         if (next === LANG) return;
         LANG = next;
-        try { localStorage.setItem('lc.lang', next); localStorage.removeItem('pcc.lang'); } catch (e) { }
+    try { localStorage.setItem('st.lang', next); localStorage.removeItem('lc.lang'); localStorage.removeItem('pcc.lang'); } catch (e) { }
         applyI18n();
         renderAll();
         api('/api/settings', { method: 'POST', body: { language: next } }).then(function () {
@@ -2695,6 +3005,33 @@
         });
       }).catch(function (e) { toast(t('toast.error', { msg: e.message || String(e) }), 'err'); });
     });
+
+    var programsRefresh = $('#programs-refresh');
+    if (programsRefresh) programsRefresh.addEventListener('click', function () { loadPrograms(true); });
+    var programSearch = $('#program-search');
+    if (programSearch) {
+      var programTimer = 0;
+      programSearch.addEventListener('input', function () {
+        S.programQ = programSearch.value;
+        clearTimeout(programTimer);
+        programTimer = setTimeout(renderPrograms, 120);
+      });
+    }
+    var programsAll = $('#programs-all');
+    if (programsAll) programsAll.addEventListener('click', selectVisiblePrograms);
+    var programsClear = $('#programs-clear');
+    if (programsClear) programsClear.addEventListener('click', clearProgramSelection);
+    var btnUninstall = $('#btn-uninstall');
+    if (btnUninstall) btnUninstall.addEventListener('click', uninstallSelected);
+    var programList = $('#program-list');
+    if (programList) {
+      programList.addEventListener('click', function (e) {
+        var chk = e.target.closest('[data-program-check]');
+        if (chk) { toggleProgram(chk.dataset.programCheck); return; }
+        var row = e.target.closest('.program-row');
+        if (row && row.dataset.programId) toggleProgram(row.dataset.programId);
+      });
+    }
 
     var scanBtn = $('#btn-scan');
     if (scanBtn) scanBtn.addEventListener('click', function () { doScan(); });
@@ -2873,10 +3210,52 @@
   }
 
   /* ---------------- boot ---------------- */
+  var bootStartedAt = 0;
+  var BOOT_MIN_MS = 2200;
+  var bootStatusTimer = 0;
+
+  function startBootStatusRotator() {
+    var keys = ['boot.status1', 'boot.status2', 'boot.status3', 'boot.status4', 'boot.status5'];
+    var el = $('#boot-status');
+    var i = 0;
+    function show() {
+      if (el) el.textContent = t(keys[i % keys.length]);
+    }
+    show();
+    clearInterval(bootStatusTimer);
+    bootStatusTimer = setInterval(function () {
+      i++;
+      show();
+    }, 620);
+  }
+
+  function finishBootSplash() {
+    clearInterval(bootStatusTimer);
+    bootStatusTimer = 0;
+    var splash = $('#boot-splash');
+    if (!splash) {
+      document.documentElement.classList.remove('is-booting');
+      return;
+    }
+    splash.classList.add('is-done');
+    setTimeout(function () {
+      if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+      document.documentElement.classList.remove('is-booting');
+    }, 600);
+  }
+
+  function scheduleBootFinish() {
+    var elapsed = Date.now() - bootStartedAt;
+    var wait = Math.max(0, BOOT_MIN_MS - elapsed);
+    setTimeout(finishBootSplash, wait);
+  }
+
   function boot() {
+    bootStartedAt = Date.now();
+    document.documentElement.classList.add('is-booting');
+    startBootStatusRotator();
     if (NOFX) document.documentElement.classList.add('no-fx');
-    initParallax();
-    if (FORCED_THEME) { try { localStorage.setItem('lc.theme', FORCED_THEME); } catch (e) { } }
+    if (FORCED_THEME) { try { localStorage.setItem('st.theme', FORCED_THEME); } catch (e) { } }
     applyTheme(themePref(), false);
     applyStyle(stylePref(), false);
     applyLite(litePref(), false);
@@ -2888,6 +3267,7 @@
 
     refreshState().then(function (st) {
       if (!st) {
+        finishBootSplash();
         toast(t('toast.offline'), 'err');
         return;
       }
@@ -2926,7 +3306,7 @@
 
       var lang = String(st.lang || '').toLowerCase();
       var hasStoredLang = false;
-      try { hasStoredLang = !!(localStorage.getItem('lc.lang') || localStorage.getItem('pcc.lang')); } catch (e) { hasStoredLang = false; }
+      try { hasStoredLang = !!(localStorage.getItem('st.lang') || localStorage.getItem('lc.lang') || localStorage.getItem('pcc.lang')); } catch (e) { hasStoredLang = false; }
       if (lang && !hasStoredLang && (lang === 'en' || lang === 'ru') && lang !== LANG) {
         LANG = lang;
         applyI18n();
@@ -2935,6 +3315,7 @@
       S.booted = true;
       renderAll();
       setStatus(t('status.ready'), false);
+      scheduleBootFinish();
       // «Найдено мусора» всегда обновляется при заходе на сайт.
       setTimeout(function () {
         var scanPromise = doScan();
@@ -2942,6 +3323,7 @@
         else autoCheckUpdates();
       }, 350);
     }).catch(function (e) {
+      finishBootSplash();
       toast(t('toast.offline'), 'err');
     });
   }

@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  LocalCleaner v1.1 — ядро (чистый PowerShell, без компиляции C#)
+#  SweepTweak v1.0 — ядро (чистый PowerShell, без компиляции C#)
 #  Конфиг, локализация, цели, параллельный скан, безопасное удаление,
 #  отчёты, история, журнал, уведомления.
 #  Совместимо с Windows PowerShell 5.1 и PowerShell 7 на Windows.
@@ -7,8 +7,8 @@
 
 $script:EngineDir = $PSScriptRoot
 $script:AppRoot = Split-Path -Parent $PSScriptRoot
-$script:Version = '1.1'
-$script:AppName = 'LocalCleaner'
+$script:Version = '1.0'
+$script:AppName = 'SweepTweak'
 $script:IsPS7 = ($PSVersionTable.PSVersion.Major -ge 6)
 $script:Settings = $null
 $script:Strings = @{}
@@ -23,32 +23,40 @@ $script:Workers = 4
 # ------------------------------------------------------------------
 #  Данные, конфиг, локализация
 # ------------------------------------------------------------------
-function Get-DataDir {
-    $migrate = $false
-    if ($env:LC_DATA_DIR) { $dir = $env:LC_DATA_DIR }
-    elseif ($env:PCC_DATA_DIR) { $dir = $env:PCC_DATA_DIR }
-    elseif ($env:LOCALAPPDATA) { $dir = Join-Path $env:LOCALAPPDATA 'LocalCleaner'; $migrate = $true }
-    else { $dir = Join-Path $env:TEMP 'LocalCleaner'; $migrate = $true }
-    if ($migrate) {
-        $oldDir = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'PCCleaner' } else { Join-Path $env:TEMP 'PCCleaner' }
-        $marker = Join-Path $dir '.migrated'
-        if ((Test-Path -LiteralPath $oldDir) -and -not (Test-Path -LiteralPath $marker)) {
-            $hasSettings = Test-Path -LiteralPath (Join-Path $dir 'settings.json')
-            if (-not $hasSettings) {
-                try {
-                    [void](New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop)
-                    Get-ChildItem -LiteralPath $oldDir -Force -ErrorAction Stop | ForEach-Object {
-                        $dest = Join-Path $dir $_.Name
-                        if (-not (Test-Path -LiteralPath $dest)) {
-                            Copy-Item -LiteralPath $_.FullName -Destination $dest -Recurse -Force -ErrorAction SilentlyContinue
-                        }
-                    }
-                    Set-Content -LiteralPath $marker -Value (Get-Date -Format 's') -Encoding ASCII -ErrorAction SilentlyContinue
-                } catch { }
-            } else {
-                try { Set-Content -LiteralPath $marker -Value (Get-Date -Format 's') -Encoding ASCII -ErrorAction SilentlyContinue } catch { }
+function Copy-LegacyData {
+    param([string]$OldDir, [string]$NewDir, [string]$Label)
+    if (-not (Test-Path -LiteralPath $OldDir)) { return }
+    $marker = Join-Path $NewDir ('.migrated-from-' + $Label)
+    if (Test-Path -LiteralPath $marker) { return }
+    try {
+        $hasSettings = Test-Path -LiteralPath (Join-Path $NewDir 'settings.json')
+        if (-not $hasSettings) {
+            [void](New-Item -ItemType Directory -Force -Path $NewDir -ErrorAction Stop)
+            Get-ChildItem -LiteralPath $OldDir -Force -ErrorAction Stop | ForEach-Object {
+                # A running old instance has its own runtime/port; never copy it.
+                if ($_.Name -ieq 'runtime.json' -or $_.Name -like '.migrated*') { return }
+                $dest = Join-Path $NewDir $_.Name
+                if (-not (Test-Path -LiteralPath $dest)) {
+                    Copy-Item -LiteralPath $_.FullName -Destination $dest -Recurse -Force -ErrorAction SilentlyContinue
+                }
             }
         }
+        Set-Content -LiteralPath $marker -Value (Get-Date -Format 's') -Encoding ASCII -ErrorAction SilentlyContinue
+    } catch { }
+}
+
+function Get-DataDir {
+    $migrate = $false
+    if ($env:SWEEPTWEAK_DATA_DIR) { $dir = $env:SWEEPTWEAK_DATA_DIR }
+    elseif ($env:LC_DATA_DIR) { $dir = $env:LC_DATA_DIR }
+    elseif ($env:PCC_DATA_DIR) { $dir = $env:PCC_DATA_DIR }
+    elseif ($env:LOCALAPPDATA) { $dir = Join-Path $env:LOCALAPPDATA 'SweepTweak'; $migrate = $true }
+    else { $dir = Join-Path $env:TEMP 'SweepTweak'; $migrate = $true }
+    if ($migrate) {
+        $base = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $env:TEMP }
+        # SweepTweak inherits settings/history from LocalCleaner and, older, PCCleaner.
+        Copy-LegacyData (Join-Path $base 'LocalCleaner') $dir 'localcleaner'
+        Copy-LegacyData (Join-Path $base 'PCCleaner') $dir 'pccleaner'
     }
     foreach ($sub in @('', 'reports', 'logs', 'backup')) {
         $full = if ($sub) { Join-Path $dir $sub } else { $dir }
@@ -95,12 +103,17 @@ function Get-Settings {
         if ($null -ne $loaded -and $null -ne $loaded.PSObject.Properties[$k]) { $value = $loaded.$k }
         $result[$k] = $value
     }
+    $settingsChanged = $false
+    if (@('aurora', 'graphite') -cnotcontains [string]$result.style) { $result.style = 'aurora'; $settingsChanged = $true }
+    if (@('ru', 'en') -cnotcontains [string]$result.language) { $result.language = 'ru'; $settingsChanged = $true }
+    if (@('auto', 'light', 'dark') -cnotcontains [string]$result.theme) { $result.theme = 'auto'; $settingsChanged = $true }
+    if (@('fast', 'thorough') -cnotcontains [string]$result.scanMode) { $result.scanMode = 'fast'; $settingsChanged = $true }
     $versionChanged = ([string]$result.version -ne [string]$script:Version)
     $result.version = [string]$script:Version
     $script:Settings = $result
     $script:Language = [string]$result.language
     $script:Workers = [int]$result.workers
-    if ($versionChanged) { $null = Save-Settings }
+    if ($versionChanged -or $settingsChanged) { $null = Save-Settings }
     return $script:Settings
 }
 
@@ -190,9 +203,9 @@ function Initialize-App {
     $null = Get-Settings
     Import-Strings
     $null = Get-Targets
-    $script:LogFile = Join-Path (Get-DataDir) ('logs\cleaner-{0}.log' -f (Get-Date -Format 'yyyyMMdd'))
+    $script:LogFile = Join-Path (Get-DataDir) ('logs\sweeptweak-{0}.log' -f (Get-Date -Format 'yyyyMMdd'))
     Set-LowPriority
-    Write-Log ('Запуск LocalCleaner v' + $script:Version + ' (PS ' + $PSVersionTable.PSVersion.ToString() + ')')
+    Write-Log ('Запуск SweepTweak v' + $script:Version + ' (PS ' + $PSVersionTable.PSVersion.ToString() + ')')
 }
 
 function Set-LowPriority {
@@ -204,7 +217,7 @@ function Set-LowPriority {
 # ------------------------------------------------------------------
 function Write-Log([string]$Message, [string]$Level = 'Info') {
     if (-not $script:LogFile) {
-        $script:LogFile = Join-Path (Get-DataDir) ('logs\cleaner-{0}.log' -f (Get-Date -Format 'yyyyMMdd'))
+    $script:LogFile = Join-Path (Get-DataDir) ('logs\sweeptweak-{0}.log' -f (Get-Date -Format 'yyyyMMdd'))
     }
     try {
         $line = '{0} [{1}] {2}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Level, $Message
