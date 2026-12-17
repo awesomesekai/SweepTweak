@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.1 — оптимизация Windows
+#  SweepTweak v1.1.1 — оптимизация Windows
 #  Бесплатные твики с локальным бэкапом и откатом.
 #  Все изменения обратимы; исходные значения хранятся в каталоге данных.
 # ==================================================================
@@ -492,8 +492,32 @@ function Test-OptimizeDefActive($Def) {
     return (Test-OptimizeRegistryActive $Def)
 }
 
+function Get-OptimizationErrorResult($ErrorRecord) {
+    $msg = [string]$ErrorRecord.Exception.Message
+    $code = 'apply_failed'
+    if ($ErrorRecord.Exception -is [System.UnauthorizedAccessException] -or
+        $ErrorRecord.Exception -is [System.Security.SecurityException] -or
+        $msg -match 'доступ|запрещ|отказано|denied|access') {
+        $code = 'access_denied'
+    }
+    return @{ ok = $false; error = $code; detail = $msg }
+}
+
+function Set-OptimizationServiceStart([string]$Name, [int]$StartValue) {
+    $map = @{ 0 = 'boot'; 1 = 'system'; 2 = 'auto'; 3 = 'demand'; 4 = 'disabled' }
+    $arg = $map[[int]$StartValue]
+    if (-not $arg) { throw ('unsupported service start type: ' + $StartValue) }
+    $out = (& sc.exe config $Name 'start=' $arg 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw ('sc config failed (' + $LASTEXITCODE + '): ' + $out.Trim()) }
+}
+
 function Restore-OptimizeRegistryValues($Def, $Backup) {
+    $restoreStart = $null
     foreach ($saved in @($Backup.values)) {
+        if ($Def.ServiceName -and [string]$saved.Name -eq 'Start') {
+            try { $restoreStart = [int]$saved.Value } catch { }
+            continue
+        }
         if ($saved.Exists) {
             Set-OptRegValue $saved.Hive $saved.Key $saved.Name $saved.ValueKind $saved.Value
         } else {
@@ -501,10 +525,10 @@ function Restore-OptimizeRegistryValues($Def, $Backup) {
         }
     }
     if ($Def.ServiceName) {
-        try {
-            $start = Get-OptRegValue 'HKLM' ('SYSTEM\CurrentControlSet\Services\' + $Def.ServiceName) 'Start'
-            if ($start.Exists -and [int]$start.Value -ne 4) { Start-Service -Name $Def.ServiceName -ErrorAction SilentlyContinue }
-        } catch { }
+        if ($null -ne $restoreStart) { Set-OptimizationServiceStart $Def.ServiceName $restoreStart }
+        if ($restoreStart -ne 4) {
+            try { Start-Service -Name $Def.ServiceName -ErrorAction SilentlyContinue } catch { }
+        }
     }
 }
 
@@ -582,7 +606,8 @@ function Invoke-OptimizationApply([string]$Id) {
             Write-Log ('Твик применён: ' + $Id)
             return @{ ok = $true; state = (Get-OptimizationState) }
         } catch {
-            return @{ ok = $false; error = $_.Exception.Message }
+            Write-Log ('Не удалось применить твик ' + $Id + ': ' + $_.Exception.Message) -Level Warn
+            return (Get-OptimizationErrorResult $_)
         }
     }
 
@@ -601,16 +626,21 @@ function Invoke-OptimizationApply([string]$Id) {
 
     try {
         foreach ($v in @($def.Values)) {
+            if ($def.ServiceName -and [string]$v.Name -eq 'Start') { continue }
             Set-OptRegValue $v.Hive $v.Key $v.Name $v.ValueKind $v.Value
         }
         if ($def.ServiceName) {
+            $startValue = 4
+            foreach ($v in @($def.Values)) { if ([string]$v.Name -eq 'Start') { $startValue = [int]$v.Value; break } }
+            Set-OptimizationServiceStart $def.ServiceName $startValue
             try { Stop-Service -Name $def.ServiceName -Force -ErrorAction SilentlyContinue } catch { }
         }
         Write-Log ('Твик применён: ' + $Id)
         return @{ ok = $true; state = (Get-OptimizationState) }
     } catch {
         try { Restore-OptimizeRegistryValues $def $backup } catch { }
-        return @{ ok = $false; error = $_.Exception.Message }
+        Write-Log ('Не удалось применить твик ' + $Id + ': ' + $_.Exception.Message) -Level Warn
+        return (Get-OptimizationErrorResult $_)
     }
 }
 
@@ -634,7 +664,8 @@ function Invoke-OptimizationRevert([string]$Id) {
         Write-Log ('Твик откатан: ' + $Id)
         return @{ ok = $true; state = (Get-OptimizationState) }
     } catch {
-        return @{ ok = $false; error = $_.Exception.Message }
+        Write-Log ('Не удалось откатить твик ' + $Id + ': ' + $_.Exception.Message) -Level Warn
+        return (Get-OptimizationErrorResult $_)
     }
 }
 
@@ -647,7 +678,7 @@ function Invoke-OptimizationApplyMany([string[]]$Ids) {
         if ($result.ok) {
             $applied += [string]$id
         } else {
-            $failed += @{ id = [string]$id; error = [string]$result.error }
+            $failed += @{ id = [string]$id; error = [string]$result.error; detail = [string]$result.detail }
         }
     }
     return @{
@@ -730,11 +761,11 @@ function Restore-OptimizationSnapshot([string]$Id) {
         if ($want -and -not [bool]$cur.active) {
             $r = Invoke-OptimizationApply ([string]$id)
             if ($r.ok) { $applied += [string]$id }
-            else { $failed += @{ id = [string]$id; error = [string]$r.error } }
+            else { $failed += @{ id = [string]$id; error = [string]$r.error; detail = [string]$r.detail } }
         } elseif (-not $want -and [bool]$cur.active) {
             $r = Invoke-OptimizationRevert ([string]$id)
             if ($r.ok) { $reverted += [string]$id }
-            else { $failed += @{ id = [string]$id; error = [string]$r.error } }
+            else { $failed += @{ id = [string]$id; error = [string]$r.error; detail = [string]$r.detail } }
         }
     }
     Write-Log ('Восстановлена резервная копия твиков: ' + [string]$snapshot.name)

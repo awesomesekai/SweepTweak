@@ -8,7 +8,7 @@
   <p>
     <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-2f7896?style=flat">
     <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5c6bc0?style=flat">
-    <img alt="Версия 1.1" src="https://img.shields.io/badge/version-1.1-6d4cff?style=flat">
+    <img alt="Версия 1.1.1" src="https://img.shields.io/badge/version-1.1.1-6d4cff?style=flat">
     <img alt="Интерфейс: web / local" src="https://img.shields.io/badge/interface-web%20%2F%20local-2f7896?style=flat">
     <img alt="Без зависимостей" src="https://img.shields.io/badge/dependencies-none-22a06b?style=flat">
   </p>
@@ -19,7 +19,7 @@
     <a href="https://github.com/awesomesekai/SweepTweak">Исходники</a>
   </p>
 
-  <img src="docs/screenshots/clean-dark-v1.1.png" width="820" alt="Главный экран SweepTweak">
+  <img src="docs/screenshots/clean-dark-v1.1.1.png" width="820" alt="Главный экран SweepTweak">
 </div>
 
 ---
@@ -39,6 +39,7 @@
 - Над списком — легенда: что означают маркеры и от чего зависит каждый уровень. В окне «Подробнее» показано, почему конкретный твик получил свой маркер.
 - Панель категорий слева открывает только выбранный раздел, без длинной простыни; смена раздела анимируется.
 - Массовое применение: отметьте несколько твиков и нажмите «Применить». После успешного применения появится окно с кнопками «Позже» и «Перезагрузить».
+- Запуск только от имени администратора: при каждом заходе проверяются права; без них интерфейс заблокирован до перезапуска SweepTweak.bat от администратора.
 - Резервные копии конфигураций: кнопка «Резервные копии» сохраняет текущий набор активных твиков с именем, а из списка копию можно восстановить или удалить.
 - Исходные значения сохраняются локально и возвращаются одной кнопкой.
 - Экран загрузки, синхронизированный с темой и стилем, плавные анимации шкал и переходы между разделами.

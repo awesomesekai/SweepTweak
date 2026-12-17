@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.1 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.1.1 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -639,6 +639,10 @@ function Handle-Request($Request) {
         $token = ''
         if ($Request.Headers.ContainsKey('x-token')) { $token = $Request.Headers['x-token'] }
         if ($token -ne $script:Token) { Write-Json $stream @{ error = 'unauthorized' } 401; return $false }
+        if (-not (Test-Admin) -and $path -ne '/api/quit') {
+            Write-Json $stream @{ ok = $false; error = 'admin_required' } 403
+            return $false
+        }
     }
 
     if ($method -eq 'GET' -and ($path -eq '/' -or $path -eq '/index.html')) {
@@ -652,7 +656,8 @@ function Handle-Request($Request) {
         $pageTheme = [string]$pageSettings.theme
         $pageStyle = [string]$pageSettings.style
         $pageLite = if ($pageSettings.lite) { '1' } else { '0' }
-        $html = $html.Replace('__TOKEN__', $script:Token).Replace('__LANG__', $script:Language).Replace('__VERSION__', $script:Version).Replace('__THEME__', $pageTheme).Replace('__STYLE__', $pageStyle).Replace('__LITE__', $pageLite)
+        $pageAdmin = if (Test-Admin) { 'true' } else { 'false' }
+        $html = $html.Replace('__TOKEN__', $script:Token).Replace('__LANG__', $script:Language).Replace('__VERSION__', $script:Version).Replace('__THEME__', $pageTheme).Replace('__STYLE__', $pageStyle).Replace('__LITE__', $pageLite).Replace('__ADMIN__', $pageAdmin)
         Write-Text $stream $html 200 'text/html; charset=utf-8'
         return $false
     }

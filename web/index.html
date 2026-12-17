@@ -7,6 +7,7 @@
 <meta name="st-theme" content="__THEME__">
 <meta name="st-style" content="__STYLE__">
 <meta name="st-lite" content="__LITE__">
+<meta name="st-admin" content="__ADMIN__">
 <title>SweepTweak</title>
 <script src="theme.js"></script>
 <link rel="stylesheet" href="app.css">
@@ -494,6 +495,21 @@
   </div>
 </div>
 
+<div class="admin-gate" id="admin-gate" hidden>
+  <div class="admin-gate-card" role="dialog" aria-modal="true" aria-labelledby="admin-gate-title" aria-describedby="admin-gate-text">
+    <span class="admin-gate-mark" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
+    <span class="admin-gate-brand">SweepTweak</span>
+    <h1 id="admin-gate-title" data-i18n="gate.title">Нужны права администратора</h1>
+    <p id="admin-gate-text" data-i18n="gate.body">SweepTweak запущен без прав администратора. Пользоваться утилитой сейчас нельзя.</p>
+    <ol class="admin-gate-steps">
+      <li data-i18n="gate.step1">Нажмите «Остановить сервер».</li>
+      <li data-i18n="gate.step2">Нажмите правой кнопкой по SweepTweak.bat → «Запуск от имени администратора».</li>
+      <li data-i18n="gate.step3">Откройте новую вкладку с адресом, который появится.</li>
+    </ol>
+    <div class="admin-gate-actions"><button type="button" class="btn btn-primary" id="admin-gate-stop" data-i18n="gate.stop">Остановить сервер</button></div>
+    <p class="admin-gate-stopped" id="admin-gate-stopped" data-i18n="gate.stopped" hidden>Сервер остановлен. Закройте вкладку и запустите SweepTweak.bat от имени администратора.</p>
+  </div>
+</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="opt-overlay" id="opt-overlay" hidden>
   <aside class="opt-drawer" id="opt-drawer" role="dialog" aria-modal="true" aria-labelledby="opt-drawer-title">
@@ -509,6 +525,15 @@
       <button type="button" class="btn btn-sm" id="opt-reboot-later" data-i18n="optimize.rebootLater">Позже</button>
       <button type="button" class="btn btn-primary btn-sm" id="opt-reboot-now" data-i18n="optimize.rebootNow">Перезагрузить</button>
     </div>
+  </div>
+</div>
+<div class="opt-fail-overlay" id="opt-fail-modal" hidden>
+  <div class="opt-fail-card" role="dialog" aria-modal="true" aria-labelledby="opt-fail-title">
+    <span class="opt-reboot-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span>
+    <h2 id="opt-fail-title" data-i18n="optimize.failTitle">Не удалось применить</h2>
+    <p class="opt-fail-lead" id="opt-fail-lead" data-i18n="optimize.failLead">Эти твики не изменились. Причина:</p>
+    <div class="opt-fail-list" id="opt-fail-list"></div>
+    <div class="opt-fail-actions"><button type="button" class="btn btn-primary btn-sm" id="opt-fail-close" data-i18n="optimize.failClose">Понятно</button></div>
   </div>
 </div>
 <div class="opt-snap-overlay" id="opt-snapshots-modal" hidden>

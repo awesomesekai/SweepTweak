@@ -10,6 +10,7 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var TOKEN = (document.querySelector('meta[name="st-token"]') || {}).content || '';
+  var IS_ADMIN = (document.querySelector('meta[name="st-admin"]') || {}).content === 'true';
   var params = new URLSearchParams(location.search);
   var FORCED_THEME = params.get('theme');
   var FORCED_VIEW = params.get('view');
@@ -110,6 +111,18 @@
       'optimize.snapshotActive': 'Активно твиков: {n}',
       'optimize.snapshotNoActive': 'Нет активных твиков',
       'optimize.snapshotRebootBody': 'Конфигурация восстановлена. Перезагрузите компьютер, чтобы изменения вступили в силу.',
+      'optimize.failTitle': 'Не удалось применить',
+      'optimize.failRestoreTitle': 'Не удалось восстановить',
+      'optimize.failLead': 'Эти твики не изменились. Причина:',
+      'optimize.failRestoreLead': 'Эти твики не удалось восстановить. Причина:',
+      'optimize.failClose': 'Понятно',
+      'optimize.errAdmin': 'Нужны права администратора. Запустите SweepTweak.bat от имени администратора.',
+      'optimize.errAccessDenied': 'Windows не разрешила изменить параметр: доступ к нему защищён. Возможно, им управляет система или другая программа.',
+      'optimize.errServiceUnavailable': 'Служба не найдена в этой версии Windows.',
+      'optimize.errPowerPlan': 'Не удалось переключить план питания на этой системе.',
+      'optimize.errBackup': 'Не удалось сохранить резервную копию исходного значения.',
+      'optimize.errNoBackup': 'Нет сохранённой резервной копии для отката.',
+      'optimize.errUnknown': 'Неизвестная ошибка.',
       'optimize.loading': 'Загружаю твики…',
       'optimize.empty': 'Не удалось загрузить список твиков.',
       'optimize.appliedToast': 'Твик применён. Исходные значения сохранены.',
@@ -217,6 +230,14 @@
       'app.adminHint': 'Системные папки доступны',
       'app.adminOff': 'Обычный режим',
       'app.adminOffHint': 'Только папки пользователя',
+      'gate.title': 'Нужны права администратора',
+      'gate.body': 'SweepTweak запущен без прав администратора. Пользоваться утилитой сейчас нельзя.',
+      'gate.step1': 'Нажмите «Остановить сервер».',
+      'gate.step2': 'Нажмите правой кнопкой по SweepTweak.bat → «Запуск от имени администратора».',
+      'gate.step3': 'Откройте новую вкладку с адресом, который появится.',
+      'gate.stop': 'Остановить сервер',
+      'gate.stopping': 'Останавливаю…',
+      'gate.stopped': 'Сервер остановлен. Закройте вкладку и запустите SweepTweak.bat от имени администратора.',
       'server.stop': 'Остановить сервер',
       'server.stopTitle': 'Остановить локальный сервер и завершить фоновые процессы',
       'server.stopping': 'Останавливаю сервер…',
@@ -561,6 +582,18 @@
       'optimize.snapshotActive': 'Active tweaks: {n}',
       'optimize.snapshotNoActive': 'No active tweaks',
       'optimize.snapshotRebootBody': 'Configuration restored. Restart your computer so the changes take effect.',
+      'optimize.failTitle': 'Could not apply',
+      'optimize.failRestoreTitle': 'Could not restore',
+      'optimize.failLead': 'These tweaks were not changed. Reason:',
+      'optimize.failRestoreLead': 'These tweaks could not be restored. Reason:',
+      'optimize.failClose': 'OK',
+      'optimize.errAdmin': 'Administrator rights required. Run SweepTweak.bat as administrator.',
+      'optimize.errAccessDenied': 'Windows did not allow this change: access is protected. System policy or another program may manage it.',
+      'optimize.errServiceUnavailable': 'The service is not available in this Windows version.',
+      'optimize.errPowerPlan': 'Could not switch the power plan on this system.',
+      'optimize.errBackup': 'Could not save a backup of the original value.',
+      'optimize.errNoBackup': 'No saved backup is available to roll back.',
+      'optimize.errUnknown': 'Unknown error.',
       'optimize.loading': 'Loading tweaks…',
       'optimize.empty': 'Could not load the tweak list.',
       'optimize.appliedToast': 'Tweak applied. Original values saved.',
@@ -668,6 +701,14 @@
       'app.adminHint': 'System folders available',
       'app.adminOff': 'Standard mode',
       'app.adminOffHint': 'User folders only',
+      'gate.title': 'Administrator rights required',
+      'gate.body': 'SweepTweak is running without administrator rights. The utility cannot be used right now.',
+      'gate.step1': 'Click “Stop server”.',
+      'gate.step2': 'Right-click SweepTweak.bat and choose “Run as administrator”.',
+      'gate.step3': 'Open the new tab with the address that appears.',
+      'gate.stop': 'Stop server',
+      'gate.stopping': 'Stopping…',
+      'gate.stopped': 'Server stopped. Close this tab and run SweepTweak.bat as administrator.',
       'server.stop': 'Stop server',
       'server.stopTitle': 'Stop the local server and finish background processes',
       'server.stopping': 'Stopping server…',
@@ -2201,7 +2242,10 @@
       if (!res || !res.state) { S.optimize = null; loadOptimize(true); }
       else { renderOptimize(); }
       if (applied.length) toast(t('optimize.batchDone', { n: applied.length }), 'ok');
-      if (failed.length) toast(t('optimize.batchFailed', { n: failed.length }), 'err');
+      if (failed.length) {
+        toast(t('optimize.batchFailed', { n: failed.length }), 'err');
+        showOptFailures(failed, false);
+      }
       if (applied.length && !failed.length) showRebootModal();
     }).catch(function (e) {
       S.optBatchBusy = false;
@@ -2330,7 +2374,10 @@
       var failed = arr(res.failed);
       if (changed) toast(t('optimize.snapshotRestored', { n: changed }), 'ok');
       else if (!failed.length) toast(t('optimize.snapshotUnchanged'), 'info');
-      if (failed.length) toast(t('optimize.snapshotFailed', { n: failed.length }), 'err');
+      if (failed.length) {
+        toast(t('optimize.snapshotFailed', { n: failed.length }), 'err');
+        showOptFailures(failed, true);
+      }
       if (changed && !failed.length) showRebootModal('optimize.snapshotRebootBody');
     }).catch(function (e) {
       S.optSnapBusy = false;
@@ -2356,6 +2403,54 @@
       S.optSnapBusy = false;
       toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
     });
+  }
+
+  function optErrorText(err) {
+    var code = String((err && err.error) || '');
+    var detail = (err && err.detail) ? String(err.detail) : '';
+    var keys = {
+      admin_required: 'optimize.errAdmin',
+      access_denied: 'optimize.errAccessDenied',
+      service_unavailable: 'optimize.errServiceUnavailable',
+      ultimate_power_unavailable: 'optimize.errPowerPlan',
+      powercfg_unavailable: 'optimize.errPowerPlan',
+      backup_failed: 'optimize.errBackup',
+      no_backup: 'optimize.errNoBackup'
+    };
+    var base = keys[code] ? t(keys[code]) : '';
+    if (!base) base = detail || t('optimize.errUnknown');
+    else if (detail && detail !== base) base += ' (' + detail + ')';
+    return base;
+  }
+
+  function showOptFailures(failed, restore) {
+    var modal = $('#opt-fail-modal');
+    if (!modal) return;
+    var titleKey = restore ? 'optimize.failRestoreTitle' : 'optimize.failTitle';
+    var leadKey = restore ? 'optimize.failRestoreLead' : 'optimize.failLead';
+    var title = $('#opt-fail-title');
+    if (title) { title.setAttribute('data-i18n', titleKey); title.textContent = t(titleKey); }
+    var lead = $('#opt-fail-lead');
+    if (lead) { lead.setAttribute('data-i18n', leadKey); lead.textContent = t(leadKey); }
+    var list = $('#opt-fail-list');
+    if (list) {
+      list.innerHTML = arr(failed).map(function (f) {
+        var def = optDef(f && f.id);
+        var name = def ? optText(def).title : String((f && f.id) || '');
+        return '<div class="opt-fail-item"><h3>' + esc(name) + '</h3><p>' + esc(optErrorText(f)) + '</p></div>';
+      }).join('');
+    }
+    modal.hidden = false;
+    document.documentElement.classList.add('opt-fail-open');
+    var close = $('#opt-fail-close');
+    if (close) close.focus();
+  }
+
+  function hideOptFailures() {
+    var modal = $('#opt-fail-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.documentElement.classList.remove('opt-fail-open');
   }
 
   function bindOptimizeEvents() {
@@ -2398,6 +2493,12 @@
     if (rebootModal) rebootModal.addEventListener('click', function (e) {
       if (e.target === rebootModal) hideRebootModal();
     });
+    var failClose = $('#opt-fail-close');
+    if (failClose) failClose.addEventListener('click', hideOptFailures);
+    var failModal = $('#opt-fail-modal');
+    if (failModal) failModal.addEventListener('click', function (e) {
+      if (e.target === failModal) hideOptFailures();
+    });
     var snapshotsOpen = $('#opt-snapshots-open');
     if (snapshotsOpen) snapshotsOpen.addEventListener('click', openOptSnapshots);
     var snapshotsClose = $('#opt-snapshots-close');
@@ -2417,6 +2518,8 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        var failModal = $('#opt-fail-modal');
+        if (failModal && !failModal.hidden) { hideOptFailures(); return; }
         var snapModal = $('#opt-snapshots-modal');
         if (snapModal && !snapModal.hidden) { closeOptSnapshots(); return; }
         var modal = $('#opt-reboot-modal');
@@ -4149,7 +4252,45 @@
     setTimeout(finishBootSplash, wait);
   }
 
+  function showAdminGate() {
+    document.documentElement.classList.remove('is-booting');
+    document.documentElement.classList.add('admin-locked');
+    var gate = $('#admin-gate');
+    if (gate) gate.hidden = false;
+    var app = $('.app');
+    if (app) { app.hidden = true; app.setAttribute('aria-hidden', 'true'); }
+    var splash = $('#boot-splash');
+    if (splash) splash.hidden = true;
+    applyTheme(themePref(), false);
+    applyStyle(stylePref(), false);
+    applyLite(litePref(), false);
+    applyI18n();
+    var stop = $('#admin-gate-stop');
+    if (stop) stop.addEventListener('click', function () {
+      if (stop.disabled) return;
+      stop.disabled = true;
+      var original = stop.textContent;
+      stop.textContent = t('gate.stopping');
+      fetch('/api/quit', {
+        method: 'POST',
+        headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' },
+        body: '{}',
+        cache: 'no-store'
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        stop.hidden = true;
+        var stopped = $('#admin-gate-stopped');
+        if (stopped) stopped.hidden = false;
+      }).catch(function (e) {
+        stop.disabled = false;
+        stop.textContent = original;
+        alert(t('optimize.error', { msg: String((e && e.message) || e) }));
+      });
+    });
+  }
+
   function boot() {
+    if (!IS_ADMIN) { showAdminGate(); return; }
     bootStartedAt = Date.now();
     document.documentElement.classList.add('is-booting');
     startBootStatusRotator();

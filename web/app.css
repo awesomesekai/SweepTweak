@@ -4084,3 +4084,128 @@ html.opt-snapshots-open body { overflow: hidden; }
   .opt-snap-actions { justify-content: flex-end; }
   .opt-snap-preview { max-width: none; }
 }
+
+/* Failed tweak details */
+html.opt-fail-open,
+html.opt-fail-open body { overflow: hidden; }
+.opt-fail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 6, 10, .68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: opt-overlay-in 180ms var(--ease-out) both;
+}
+.opt-fail-card {
+  width: min(560px, 100%);
+  max-height: min(640px, calc(100vh - 40px));
+  overflow: auto;
+  padding: 26px 24px 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-card);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .42), var(--inset-hi);
+  text-align: center;
+  animation: opt-reboot-in 240ms var(--ease-out) both;
+}
+.opt-fail-card .opt-reboot-icon {
+  border-color: color-mix(in srgb, var(--danger) 26%, var(--border));
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+.opt-fail-card h2 { margin: 0; color: var(--text); font-size: 20px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; }
+.opt-fail-lead { margin: 8px 0 16px; color: var(--text-2); font-size: 12px; line-height: 1.5; }
+.opt-fail-list { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow: auto; text-align: left; }
+.opt-fail-item {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 22%, var(--line-soft));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
+}
+.opt-fail-item h3 { margin: 0 0 4px; color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.opt-fail-item p { margin: 0; color: var(--text-2); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.opt-fail-actions { display: flex; justify-content: center; margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .opt-fail-overlay, .opt-fail-card { animation: none; }
+}
+@media (max-width: 700px) {
+  .opt-fail-overlay { padding: 12px; }
+  .opt-fail-card { padding: 22px 16px 16px; border-radius: 14px; }
+}
+
+/* Admin-only gate */
+.admin-locked .app,
+.admin-locked .boot-splash { display: none !important; }
+html.admin-locked,
+html.admin-locked body { overflow: hidden; }
+.admin-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: rgba(4, 6, 10, .7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.admin-gate[hidden] { display: none !important; }
+.admin-gate-card {
+  width: min(520px, 100%);
+  padding: 34px 30px 28px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-card);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .42), var(--inset-hi);
+  text-align: center;
+}
+.admin-gate-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.admin-gate-mark .icon { width: 30px; height: 30px; }
+.admin-gate-brand { display: block; margin-bottom: 10px; color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.admin-gate-card h1 { margin: 0 0 9px; color: var(--text); font-size: 23px; font-weight: 650; line-height: 1.2; letter-spacing: -.025em; }
+#admin-gate-text { max-width: 44ch; margin: 0 auto 16px; color: var(--text-2); font-size: 12.5px; line-height: 1.6; }
+.admin-gate-steps {
+  max-width: 400px;
+  margin: 0 auto 20px;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: left;
+}
+.admin-gate-steps li { margin: 4px 0; padding-left: 2px; }
+.admin-gate-steps li::marker { color: var(--text-dim); }
+.admin-gate-actions { display: flex; justify-content: center; }
+.admin-gate-actions .btn { min-width: 180px; }
+#admin-gate-stopped {
+  margin: 14px auto 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .admin-gate { padding: 14px; }
+  .admin-gate-card { padding: 28px 18px 22px; border-radius: 14px; }
+  .admin-gate-card h1 { font-size: 21px; }
+}
