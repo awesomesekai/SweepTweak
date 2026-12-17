@@ -19,7 +19,7 @@
     <a href="https://github.com/awesomesekai/SweepTweak">Исходники</a>
   </p>
 
-  <img src="docs/screenshots/clean-dark.png" width="820" alt="Главный экран SweepTweak">
+  <img src="docs/screenshots/clean-dark-v1.1.png" width="820" alt="Главный экран SweepTweak">
 </div>
 
 ---
