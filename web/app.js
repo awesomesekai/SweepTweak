@@ -2470,8 +2470,6 @@
         toggleOptimizationTweak(id);
         return;
       }
-      var item = closest('.opt-item');
-      if (item) { toggleOptimizationSelection(item.getAttribute('data-opt-item')); return; }
       if (e.target && e.target.id === 'opt-overlay') closeOptDrawer();
     }
     view.addEventListener('click', onClick);
