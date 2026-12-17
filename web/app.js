@@ -30,7 +30,7 @@
       'page.tools.title': 'Инструменты',
       'page.tools.sub': 'Состояние системы, тяжёлые папки и файлы, обслуживание.',
       'page.optimize.title': 'Оптимизация',
-      'page.optimize.sub': 'Скоро: система оптимизации Windows.',
+      'page.optimize.sub': 'Безопасные твики Windows: производительность, игры и приватность.',
       'page.uninstall.title': 'Удаление программ',
       'page.uninstall.sub': 'Установленные приложения Windows. Выберите программы и удалите их по очереди.',
       'page.reports.title': 'Отчёты',
@@ -40,16 +40,87 @@
 
       'nav.clean': 'Очистка',
       'nav.tools': 'Инструменты',
-      'nav.optimize': 'Оптимизация (скоро)',
+      'nav.optimize': 'Оптимизация',
       'nav.uninstall': 'Удаление программ',
       'nav.reports': 'Отчёты',
       'nav.settings': 'Настройки',
       'nav.logs': 'Журнал',
       'nav.about': 'Об утилите',
-      'optimize.badge': 'В тестировании',
-      'optimize.title': 'Оптимизация скоро появится',
-      'optimize.text': 'Сейчас эта функция находится в тестировании. Мы готовим её к будущим обновлениям SweepTweak.',
-      'optimize.note': 'Раздел откроется, когда система оптимизации будет готова.',
+      'optimize.kicker': 'Твики Windows',
+      'optimize.lead': 'Безопасные изменения Windows с локальным бэкапом. Применяйте по одному и возвращайте исходное состояние в любой момент.',
+      'optimize.catsTitle': 'Категории',
+      'optimize.catsLead': 'Выберите раздел — твики откроются справа.',
+      'optimize.close': 'Закрыть',
+      'optimize.applied': 'Активно: {n} из {total}',
+      'optimize.backupNote': 'Исходные значения сохраняются перед изменением',
+      'optimize.adminBanner': 'Часть твиков требует прав администратора. Запустите SweepTweak.bat от имени администратора, чтобы они стали доступны.',
+      'optimize.apply': 'Применить',
+      'optimize.revert': 'Вернуть',
+      'optimize.active': 'Активно',
+      'optimize.activeSystem': 'Уже включено в системе',
+      'optimize.inactive': 'Не применено',
+      'optimize.adminRequired': 'Нужны права администратора',
+      'optimize.unavailable': 'Недоступно',
+      'optimize.details': 'Подробнее',
+      'optimize.hide': 'Свернуть',
+      'optimize.what': 'Что делает',
+      'optimize.why': 'Чем полезен',
+      'optimize.caution': 'Важно',
+      'optimize.reboot': 'Нужна перезагрузка',
+      'optimize.tagAdmin': 'Нужен админ',
+      'optimize.tagReboot': 'Перезагрузка',
+      'optimize.tier.rec': 'Рекомендовано',
+      'optimize.tier.sit': 'Ситуативно',
+      'optimize.tier.risk': 'Риск',
+      'optimize.legendTitle': 'Маркеры',
+      'optimize.tierWhyLabel': 'Почему маркер:',
+      'optimize.tierWhy.rec': 'Безопасно для большинства ПК: понятная польза и минимальные побочные эффекты.',
+      'optimize.tierWhy.sit': 'Стоит почитать подробности об этом твике: не понимая, что именно он делает, можно сделать только хуже.',
+      'optimize.tierWhy.risk': 'Твик может дать значительный прирост и уменьшение задержки, но почти всегда нужно будет чем-то пожертвовать. Стоит внимательно читать подробности перед тем, как включать твик.',
+      'optimize.select': 'Выбрать',
+      'optimize.deselect': 'Убрать из выбранных',
+      'optimize.selected': 'Выбрано',
+      'optimize.batchCount': 'Выбрано: {n}',
+      'optimize.batchApply': 'Применить',
+      'optimize.batchClear': 'Снять выбор',
+      'optimize.batchBusy': 'Применяю…',
+      'optimize.batchDone': 'Применено твиков: {n}',
+      'optimize.batchFailed': 'Не удалось применить: {n}',
+      'optimize.rebootTitle': 'Перезагрузка ПК',
+      'optimize.rebootBody': 'Твики применены. Перезагрузите компьютер, чтобы изменения вступили в силу.',
+      'optimize.rebootNow': 'Перезагрузить',
+      'optimize.rebootLater': 'Позже',
+      'optimize.rebooting': 'Перезагрузка…',
+      'optimize.backups': 'Резервные копии',
+      'optimize.snapshotsTitle': 'Резервные копии твиков',
+      'optimize.snapshotsLead': 'Сохраните текущую конфигурацию включённых твиков и вернитесь к ней позже.',
+      'optimize.snapshotNamePh': 'Название копии (необязательно)',
+      'optimize.snapshotCreate': 'Создать резервную копию',
+      'optimize.snapshotsEmpty': 'Резервных копий пока нет. Нажмите «Создать резервную копию».',
+      'optimize.snapshotDefaultName': 'Копия {date}',
+      'optimize.snapshotCreated': 'Резервная копия создана.',
+      'optimize.snapshotDeleted': 'Резервная копия удалена.',
+      'optimize.snapshotRestore': 'Восстановить',
+      'optimize.snapshotDelete': 'Удалить',
+      'optimize.snapshotRestoreConfirm': 'Восстановить конфигурацию из копии «{name}»?',
+      'optimize.snapshotDeleteConfirm': 'Удалить резервную копию «{name}»?',
+      'optimize.snapshotRestored': 'Конфигурация восстановлена. Изменено твиков: {n}.',
+      'optimize.snapshotUnchanged': 'Конфигурация уже соответствует этой копии.',
+      'optimize.snapshotFailed': 'Не удалось восстановить твиков: {n}',
+      'optimize.snapshotActive': 'Активно твиков: {n}',
+      'optimize.snapshotNoActive': 'Нет активных твиков',
+      'optimize.snapshotRebootBody': 'Конфигурация восстановлена. Перезагрузите компьютер, чтобы изменения вступили в силу.',
+      'optimize.loading': 'Загружаю твики…',
+      'optimize.empty': 'Не удалось загрузить список твиков.',
+      'optimize.appliedToast': 'Твик применён. Исходные значения сохранены.',
+      'optimize.revertedToast': 'Твик откатан — исходные значения восстановлены.',
+      'optimize.hasBackup': 'Бэкап сохранён',
+      'optimize.error': 'Не удалось выполнить: {msg}',
+      'optimize.confirm': 'Применить этот твик? Исходные значения будут сохранены, откат доступен здесь же.',
+      'optimize.confirmBatch': 'Среди выбранных есть рискованные твики. Применить выбранное? Исходные значения будут сохранены.',
+      'optimize.category.perf': 'Производительность',
+      'optimize.category.games': 'Игры',
+      'optimize.category.privacy': 'Приватность',
       'a11y.nav': 'Навигация',
       'a11y.theme': 'Тема',
       'a11y.clear': 'Очистить поиск',
@@ -410,7 +481,7 @@
       'page.tools.title': 'Tools',
       'page.tools.sub': 'System health, heavy folders and files, maintenance.',
       'page.optimize.title': 'Optimization',
-      'page.optimize.sub': 'Coming soon: Windows optimization system.',
+      'page.optimize.sub': 'Safe Windows tweaks: performance, gaming and privacy.',
       'page.uninstall.title': 'Uninstall programs',
       'page.uninstall.sub': 'Installed Windows programs. Select programs and uninstall them in order.',
       'page.reports.title': 'Reports',
@@ -420,16 +491,87 @@
 
       'nav.clean': 'Clean',
       'nav.tools': 'Tools',
-      'nav.optimize': 'Optimization (soon)',
+      'nav.optimize': 'Optimization',
       'nav.uninstall': 'Uninstall programs',
       'nav.reports': 'Reports',
       'nav.settings': 'Settings',
       'nav.logs': 'Log',
       'nav.about': 'About',
-      'optimize.badge': 'In testing',
-      'optimize.title': 'Optimization is coming soon',
-      'optimize.text': 'This feature is currently in testing. We are preparing it for future SweepTweak updates.',
-      'optimize.note': 'The section will open once the optimization system is ready.',
+      'optimize.kicker': 'Windows tweaks',
+      'optimize.lead': 'Safe Windows changes with local backups. Apply one at a time and restore the original state whenever you want.',
+      'optimize.catsTitle': 'Categories',
+      'optimize.catsLead': 'Pick a section — its tweaks appear on the right.',
+      'optimize.close': 'Close',
+      'optimize.applied': '{n} of {total} active',
+      'optimize.backupNote': 'Original values are saved before each change',
+      'optimize.adminBanner': 'Some tweaks require administrator rights. Run SweepTweak.bat as administrator to make them available.',
+      'optimize.apply': 'Apply',
+      'optimize.revert': 'Revert',
+      'optimize.active': 'Active',
+      'optimize.activeSystem': 'Already active in Windows',
+      'optimize.inactive': 'Not applied',
+      'optimize.adminRequired': 'Administrator rights required',
+      'optimize.unavailable': 'Unavailable',
+      'optimize.details': 'Details',
+      'optimize.hide': 'Hide',
+      'optimize.what': 'What it does',
+      'optimize.why': 'Why it helps',
+      'optimize.caution': 'Caution',
+      'optimize.reboot': 'Restart required',
+      'optimize.tagAdmin': 'Admin required',
+      'optimize.tagReboot': 'Restart',
+      'optimize.tier.rec': 'Recommended',
+      'optimize.tier.sit': 'Situational',
+      'optimize.tier.risk': 'Risk',
+      'optimize.legendTitle': 'Markers',
+      'optimize.tierWhyLabel': 'Why this marker:',
+      'optimize.tierWhy.rec': 'Safe for most PCs: clear benefit and minimal side effects.',
+      'optimize.tierWhy.sit': 'Read the details first: without understanding what the tweak does, you can make things worse.',
+      'optimize.tierWhy.risk': 'This tweak can give a significant performance and latency boost, but almost always at a cost. Read the details carefully before enabling it.',
+      'optimize.select': 'Select',
+      'optimize.deselect': 'Remove from selection',
+      'optimize.selected': 'Selected',
+      'optimize.batchCount': 'Selected: {n}',
+      'optimize.batchApply': 'Apply',
+      'optimize.batchClear': 'Clear selection',
+      'optimize.batchBusy': 'Applying…',
+      'optimize.batchDone': 'Tweaks applied: {n}',
+      'optimize.batchFailed': 'Could not apply: {n}',
+      'optimize.rebootTitle': 'Restart your PC',
+      'optimize.rebootBody': 'Tweaks applied. Restart your computer so the changes take effect.',
+      'optimize.rebootNow': 'Restart now',
+      'optimize.rebootLater': 'Later',
+      'optimize.rebooting': 'Restarting…',
+      'optimize.backups': 'Backups',
+      'optimize.snapshotsTitle': 'Tweak backups',
+      'optimize.snapshotsLead': 'Save the current set of enabled tweaks and return to it later.',
+      'optimize.snapshotNamePh': 'Backup name (optional)',
+      'optimize.snapshotCreate': 'Create backup',
+      'optimize.snapshotsEmpty': 'No backups yet. Click “Create backup”.',
+      'optimize.snapshotDefaultName': 'Backup {date}',
+      'optimize.snapshotCreated': 'Backup created.',
+      'optimize.snapshotDeleted': 'Backup deleted.',
+      'optimize.snapshotRestore': 'Restore',
+      'optimize.snapshotDelete': 'Delete',
+      'optimize.snapshotRestoreConfirm': 'Restore the configuration from “{name}”?',
+      'optimize.snapshotDeleteConfirm': 'Delete the backup “{name}”?',
+      'optimize.snapshotRestored': 'Configuration restored. Tweaks changed: {n}.',
+      'optimize.snapshotUnchanged': 'The configuration already matches this backup.',
+      'optimize.snapshotFailed': 'Could not restore tweaks: {n}',
+      'optimize.snapshotActive': 'Active tweaks: {n}',
+      'optimize.snapshotNoActive': 'No active tweaks',
+      'optimize.snapshotRebootBody': 'Configuration restored. Restart your computer so the changes take effect.',
+      'optimize.loading': 'Loading tweaks…',
+      'optimize.empty': 'Could not load the tweak list.',
+      'optimize.appliedToast': 'Tweak applied. Original values saved.',
+      'optimize.revertedToast': 'Tweak reverted — original values restored.',
+      'optimize.hasBackup': 'Backup saved',
+      'optimize.error': 'Could not complete: {msg}',
+      'optimize.confirm': 'Apply this tweak? Original values will be saved and can be restored here.',
+      'optimize.confirmBatch': 'Some selected tweaks are marked as risky. Apply the selection? Original values will be saved.',
+      'optimize.category.perf': 'Performance',
+      'optimize.category.games': 'Gaming',
+      'optimize.category.privacy': 'Privacy',
       'a11y.nav': 'Navigation',
       'a11y.theme': 'Theme',
       'a11y.clear': 'Clear search',
@@ -786,6 +928,180 @@
     }
   };
 
+  var OPT_TWEAKS = [
+    {
+      id: 'ultimate-power', cat: 'power', admin: true, reboot: true, risk: false,
+      ru: {
+        title: 'План питания «Максимальная производительность»',
+        summary: 'Отключает энергосберегающие паузы процессора и дисков.',
+        what: 'Создаёт и включает скрытый план питания Windows «Максимальная производительность»: минимальные задержки и отключение энергосберегающих пауз для процессора, дисков и PCI Express.',
+        why: 'Может уменьшить микрозадержки и просадки в играх и тяжёлых задачах на стационарном ПК. На ноутбуке расход батареи и нагрев заметно вырастут.',
+        caution: 'Лучше для ПК с питанием от сети. Ноутбукам может не подойти.'
+      },
+      en: {
+        title: 'Maximum Performance power plan',
+        summary: 'Removes processor and disk power-saving pauses.',
+        what: 'Creates and activates the hidden Windows Maximum Performance power plan: minimum latency and no energy-saving pauses for the processor, disks and PCI Express.',
+        why: 'Can reduce micro-stutters and drops in games and heavy tasks on a desktop PC. On a laptop, battery drain and heat will increase noticeably.',
+        caution: 'Best for desktop PCs on AC power. May not suit laptops.'
+      }
+    },
+    {
+      id: 'sysmain-off', cat: 'perf', admin: true, reboot: true, risk: false,
+      ru: {
+        title: 'Служба SysMain (Superfetch)',
+        summary: 'Отключает фоновое кэширование часто используемых программ.',
+        what: 'Переводит службу SysMain в отключённое состояние и останавливает её. Windows перестаёт заранее подгружать часто используемые приложения в свободную память.',
+        why: 'На SSD может освободить часть оперативной памяти и снизить фоновую активность диска. На HDD служба обычно полезна — отключать её не стоит.',
+        caution: 'На HDD и слабых ПК с малым объёмом RAM может стать медленнее. Нужна перезагрузка.'
+      },
+      en: {
+        title: 'SysMain (Superfetch) service',
+        summary: 'Disables background caching of frequently used apps.',
+        what: 'Disables and stops the SysMain service. Windows stops preloading frequently used apps into free memory.',
+        why: 'On an SSD it can free some RAM and reduce background disk activity. On an HDD the service is usually useful and should stay enabled.',
+        caution: 'Can make an HDD or a low-RAM PC slower. A restart is required.'
+      }
+    },
+    {
+      id: 'power-throttling', cat: 'power', admin: true, reboot: true, risk: false,
+      ru: {
+        title: 'Отключить Power Throttling',
+        summary: 'Не позволяет Windows ограничивать питание фоновых задач.',
+        what: 'Устанавливает PowerThrottlingOff = 1: система перестаёт переводить фоновые процессы в энергосберегающий режим.',
+        why: 'Может помочь стабильности игр, стримов и фоновых задач; Windows будет реже снижать их частоту. На ноутбуках расход энергии может вырасти.',
+        caution: 'Ноутбукам и устройствам от батареи — с осторожностью.'
+      },
+      en: {
+        title: 'Disable Power Throttling',
+        summary: 'Stops Windows from throttling background tasks.',
+        what: 'Sets PowerThrottlingOff = 1: Windows no longer moves background processes into a power-saving mode.',
+        why: 'May help games, streams and background tasks stay consistent; Windows is less likely to lower their clock speeds. Laptop power use may increase.',
+        caution: 'Use with care on laptops and battery-powered devices.'
+      }
+    },
+    {
+      id: 'startup-delay', cat: 'perf', admin: false, reboot: true, risk: false,
+      ru: {
+        title: 'Задержка запуска программ',
+        summary: 'Убирает искусственную задержку при входе в Windows.',
+        what: 'Устанавливает StartupDelayInMSec = 0 в Explorer: приложения из автозагрузки стартуют сразу, без стандартной задержки Windows.',
+        why: 'Рабочий стол и нужные программы могут быть готовы быстрее после входа в систему. На слабом диске вход может ощущаться более загруженным.',
+        caution: 'Изменение вступит в силу после перезапуска Проводника или выхода из системы.'
+      },
+      en: {
+        title: 'Startup app delay',
+        summary: 'Removes the artificial delay when logging in to Windows.',
+        what: 'Sets StartupDelayInMSec = 0 in Explorer: startup apps launch immediately, without the standard Windows delay.',
+        why: 'The desktop and required apps may become ready sooner after sign-in. On a slow disk, sign-in may feel busier.',
+        caution: 'Takes effect after restarting Explorer or signing out.'
+      }
+    },
+    {
+      id: 'hags', cat: 'games', admin: true, reboot: true, risk: false,
+      ru: {
+        title: 'Аппаратное планирование GPU (HAGS)',
+        summary: 'Отдаёт планирование задач видеокарте вместо планировщика Windows.',
+        what: 'Включает Hardware-accelerated GPU scheduling (HwSchMode = 2): очередь GPU-задач формирует сама видеокарта.',
+        why: 'На подходящих GPU и драйверах может снизить задержку вывода и уменьшить нагрузку на CPU в играх.',
+        caution: 'Нужны Windows 10 2004+, совместимая видеокарта и драйвер. Эффект зависит от системы; после изменения нужна перезагрузка.'
+      },
+      en: {
+        title: 'Hardware-accelerated GPU scheduling (HAGS)',
+        summary: 'Lets the graphics card schedule GPU work instead of Windows.',
+        what: 'Enables Hardware-accelerated GPU scheduling (HwSchMode = 2): the GPU builds its own task queue.',
+        why: 'On supported GPUs and drivers it may reduce output latency and CPU load in games.',
+        caution: 'Requires Windows 10 2004+ and a compatible GPU and driver. Results depend on the system; a restart is required.'
+      }
+    },
+    {
+      id: 'game-dvr', cat: 'games', admin: false, reboot: false, risk: false,
+      ru: {
+        title: 'Game DVR / фоновая запись',
+        summary: 'Отключает запись игрового клипа в фоне.',
+        what: 'Отключает Game DVR и фоновый захват экрана (GameDVR_Enabled = 0, AppCaptureEnabled = 0).',
+        why: 'Убирает фоновую запись и связанную с ней нагрузку. Может помочь в играх и на слабых ПК; функции записи клипов перестанут работать.',
+        caution: 'Без перезапуска игры изменения могут не примениться. Запись через Game DVR будет недоступна.'
+      },
+      en: {
+        title: 'Game DVR / background recording',
+        summary: 'Turns off recording game clips in the background.',
+        what: 'Disables Game DVR and background capture (GameDVR_Enabled = 0, AppCaptureEnabled = 0).',
+        why: 'Removes background recording and its load. May help games and low-end PCs; clip recording will stop working.',
+        caution: 'Restart the game after changing this. Game DVR recording will no longer be available.'
+      }
+    },
+    {
+      id: 'win32-priority', cat: 'games', admin: true, reboot: true, risk: false,
+      ru: {
+        title: 'Приоритет приложений Win32',
+        summary: 'Меняет квант времени активных программ при конкуренции с фоном.',
+        what: 'Устанавливает Win32PrioritySeparation = 38: активное окно получает более выгодное распределение квантов процессорного времени по сравнению с фоновыми задачами.',
+        why: 'В некоторых играх и нагруженных задачах может улучшить отзывчивость активного приложения.',
+        caution: 'Эффект зависит от CPU и нагрузки. Для возврата к исходному значению используйте откат; нужна перезагрузка.'
+      },
+      en: {
+        title: 'Win32 application priority',
+        summary: 'Changes the time quantum for active apps competing with the background.',
+        what: 'Sets Win32PrioritySeparation = 38: the active window gets a more favourable share of processor time compared with background tasks.',
+        why: 'May improve the responsiveness of the active app in some games and heavy workloads.',
+        caution: 'Results depend on the CPU and load. Use rollback to restore the original value; a restart is required.'
+      }
+    },
+    {
+      id: 'mouse-accel', cat: 'games', admin: false, reboot: true, risk: false,
+      ru: {
+        title: 'Отключить ускорение мыши',
+        summary: 'Убирает зависимость скорости курсора от резкости движения.',
+        what: 'Обнуляет MouseSpeed, MouseThreshold1 и MouseThreshold2 — Windows перестаёт добавлять ускорение к движениям мыши.',
+        why: 'Прицеливание и работа с графикой становятся предсказуемее: одинаковое движение даёт одинаковый путь курсора. Особенно полезно в шутерах.',
+        caution: 'Чтобы настройка применилась ко всем приложениям, выйдите из системы или перезагрузитесь. Привычная скорость курсора изменится.'
+      },
+      en: {
+        title: 'Disable mouse acceleration',
+        summary: 'Stops pointer speed from depending on how fast you move the mouse.',
+        what: 'Zeroes MouseSpeed, MouseThreshold1 and MouseThreshold2 — Windows no longer adds acceleration to mouse movement.',
+        why: 'Aiming and graphics work become more predictable: the same movement always produces the same pointer path. Especially useful in shooters.',
+        caution: 'Sign out or restart for the setting to reach all apps. Your usual pointer speed will change.'
+      }
+    },
+    {
+      id: 'telemetry', cat: 'privacy', admin: true, reboot: false, risk: false,
+      ru: {
+        title: 'Телеметрия Windows',
+        summary: 'Останавливает службу DiagTrack и запрещает отправку телеметрии.',
+        what: 'Отключает службу DiagTrack и задаёт политику AllowTelemetry = 0. Windows перестаёт отправлять диагностические данные в настроенном объёме.',
+        why: 'Меньше фоновая активность и сетевой трафик; выше приватность. Некоторые корпоративные функции диагностики могут перестать работать.',
+        caution: 'Windows Update может вернуть службу после крупного обновления. Нужны права администратора.'
+      },
+      en: {
+        title: 'Windows telemetry',
+        summary: 'Stops the DiagTrack service and disables telemetry sending.',
+        what: 'Disables the DiagTrack service and sets AllowTelemetry = 0. Windows stops sending diagnostic data at the configured level.',
+        why: 'Less background activity and network traffic; better privacy. Some corporate diagnostic features may stop working.',
+        caution: 'Windows Update may re-enable the service after a major update. Administrator rights are required.'
+      }
+    },
+    {
+      id: 'advertising-id', cat: 'privacy', admin: false, reboot: false, risk: false,
+      ru: {
+        title: 'Рекламный идентификатор',
+        summary: 'Запрещает приложениям использовать рекламный ID для персонализации.',
+        what: 'Выключает рекламный идентификатор Windows (AdvertisingInfo\\Enabled = 0). Приложения больше не получают ваш рекламный ID.',
+        why: 'Меньше данных для рекламных профилей; полезно для приватности и не влияет на производительность.',
+        caution: 'Некоторые приложения могут показывать менее релевантную рекламу.'
+      },
+      en: {
+        title: 'Advertising ID',
+        summary: 'Stops apps from using the advertising ID for personalisation.',
+        what: 'Turns off the Windows advertising ID (AdvertisingInfo\\Enabled = 0). Apps no longer receive your advertising ID.',
+        why: 'Less data for advertising profiles; good for privacy and no effect on performance.',
+        caution: 'Some apps may show less relevant ads.'
+      }
+    }
+  ];
+  OPT_TWEAKS = OPT_TWEAKS.concat(OPT_EXTRA || []);
+
   var LANG = (function () {
     try {
       var saved = localStorage.getItem('st.lang') || localStorage.getItem('lc.lang') || localStorage.getItem('pcc.lang');
@@ -900,7 +1216,17 @@
     modalOpen: false,
     stopping: false,
     updateResult: null,
-    lastFreed: 0
+    lastFreed: 0,
+    optimize: null,
+    optOpen: {},
+    optBusy: {},
+    optCat: 'perf',
+    optDetail: null,
+    optAnimate: true,
+    optSelected: {},
+    optBatchBusy: false,
+    snapshots: [],
+    optSnapBusy: false
   };
 
   /* ---------------- API ---------------- */
@@ -1301,6 +1627,7 @@
 
   function setView(view) {
     S.view = view || 'clean';
+    if (S.view !== 'optimize' && S.optDetail) closeOptDrawer();
     $$('.nav-item').forEach(function (b) {
       var on = b.dataset.view === S.view;
       b.classList.toggle('is-active', on);
@@ -1317,7 +1644,7 @@
     if (S.view === 'logs') loadLogs();
     if (S.view === 'uninstall') loadPrograms();
     if (S.view === 'about') loadAbout();
-    // Reserved for the upcoming optimization module; the view is a placeholder for now.
+    if (S.view === 'optimize') loadOptimize();
   }
 
   function updatePageHead() {
@@ -1530,7 +1857,577 @@
     }
   }
 
+  /* ---------------- rendering: optimization ---------------- */
+  function optDef(id) {
+    for (var i = 0; i < OPT_TWEAKS.length; i++) if (OPT_TWEAKS[i].id === id) return OPT_TWEAKS[i];
+    return null;
+  }
+
+  function optCat(id) {
+    for (var i = 0; i < OPT_CATS.length; i++) if (OPT_CATS[i].id === id) return OPT_CATS[i];
+    return null;
+  }
+
+  function optText(def) {
+    return (LANG === 'en' ? def.en : def.ru) || def.ru;
+  }
+
+  function optState(id) {
+    var list = arr(S.optimize && S.optimize.tweaks);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function optTier(def) {
+    return (typeof OPT_TIERS !== 'undefined' && OPT_TIERS[def.id]) || 'sit';
+  }
+
+  function optTierHtml(def) {
+    var tier = optTier(def);
+    return '<span class="opt-tier is-' + tier + '">' + esc(t('optimize.tier.' + tier)) + '</span>';
+  }
+
+  function loadOptimize(force) {
+    var host = $('#opt-groups');
+    if (!host) return Promise.resolve(null);
+    if (S.optimize && !force) { renderOptimize(); return Promise.resolve(S.optimize); }
+    if (!S.optimize) host.innerHTML = '<div class="opt-empty">' + esc(t('optimize.loading')) + '</div>';
+    return api('/api/optimize').then(function (res) {
+      S.optimize = res || null;
+      S.snapshots = arr(S.optimize && S.optimize.snapshots);
+      if (!optCat(S.optCat)) S.optCat = OPT_CATS[0].id;
+      renderOptimize();
+      return S.optimize;
+    }).catch(function () {
+      S.optimize = null;
+      host.innerHTML = '<div class="opt-empty">' + esc(t('optimize.empty')) + '</div>';
+      return null;
+    });
+  }
+
+  function optSelectedIds() {
+    var result = [];
+    if (!S.optSelected) return result;
+    Object.keys(S.optSelected).forEach(function (id) {
+      var def = optDef(id);
+      var st = optState(id);
+      if (!def || !st || st.active || st.available === false) return;
+      if (def.admin && !(S.optimize && S.optimize.admin)) return;
+      result.push(id);
+    });
+    return result;
+  }
+
+  function optActionInfo(def, st) {
+    var active = !!st.active;
+    var hasBackup = !!st.hasBackup;
+    var available = st.available !== false;
+    var adminOk = !!(S.optimize && S.optimize.admin) || !def.admin;
+    var selected = !!(S.optSelected && S.optSelected[def.id]);
+    var busy = !!(S.optBatchBusy || (S.optBusy && S.optBusy[def.id]));
+    var canSelect = !active && available && adminOk;
+    var switchLabel;
+    var switchTitle;
+    var stateText;
+    var stateClass;
+    var action;
+    if (active) {
+      switchLabel = hasBackup ? t('optimize.revert') : t('optimize.active');
+      switchTitle = hasBackup ? t('optimize.revert') : t('optimize.activeSystem');
+      stateText = t('optimize.active');
+      stateClass = 'is-on';
+      action = hasBackup ? 'revert' : '';
+    } else if (canSelect) {
+      switchLabel = selected ? t('optimize.deselect') : t('optimize.select');
+      switchTitle = switchLabel;
+      stateText = selected ? t('optimize.selected') : t('optimize.inactive');
+      stateClass = selected ? 'is-selected' : '';
+      action = 'select';
+    } else {
+      switchLabel = available ? t('optimize.adminRequired') : t('optimize.unavailable');
+      switchTitle = switchLabel;
+      stateText = switchLabel;
+      stateClass = 'is-muted';
+      action = '';
+    }
+    return {
+      active: active, hasBackup: hasBackup, available: available, adminOk: adminOk,
+      busy: busy, selected: selected, canSelect: canSelect,
+      switchLabel: switchLabel, switchTitle: switchTitle,
+      disabled: busy || !action,
+      stateText: stateText, stateClass: stateClass, action: action
+    };
+  }
+
+  function optItemHtml(def, st) {
+    var d = optText(def);
+    var a = optActionInfo(def, st);
+    return '<article class="opt-item' + (a.active ? ' is-active' : '') + '" data-opt-item="' + def.id + '">' +
+      '<div class="opt-row">' +
+        '<div class="opt-info"><div class="opt-title-line"><h4 class="opt-title">' + esc(d.title) + '</h4>' + optTierHtml(def) +
+          '<span class="opt-state ' + a.stateClass + '">' + esc(a.stateText) + '</span></div>' +
+          '<p class="opt-summary">' + esc(d.summary) + '</p></div>' +
+        '<div class="opt-controls">' +
+          '<button type="button" class="opt-info-btn" data-opt-details="' + def.id + '" aria-label="' + esc(t('optimize.details') + ' — ' + d.title) + '" title="' + esc(t('optimize.details')) + '"><svg class="icon"><use href="#i-info"/></svg></button>' +
+          '<button type="button" class="opt-switch' + ((a.active || a.selected) ? ' is-on' : '') + '" role="switch" aria-checked="' + ((a.active || a.selected) ? 'true' : 'false') + '" aria-label="' + esc(d.title + ': ' + a.switchLabel) + '" title="' + esc(a.switchTitle) + '"' + (a.disabled ? ' disabled' : '') + (a.busy ? ' aria-busy="true"' : '') + ' data-opt-toggle="' + def.id + '"><span></span></button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function optTagsHtml(def, st) {
+    var tags = '';
+    if (st.hasBackup) tags += '<span class="opt-tag is-ok">' + esc(t('optimize.hasBackup')) + '</span>';
+    if (def.reboot) tags += '<span class="opt-tag">' + esc(t('optimize.tagReboot')) + '</span>';
+    if (def.admin) tags += '<span class="opt-tag">' + esc(t('optimize.tagAdmin')) + '</span>';
+    return tags ? '<div class="opt-tags">' + tags + '</div>' : '';
+  }
+
+  function optDrawerHtml(def, st) {
+    var d = optText(def);
+    var a = optActionInfo(def, st);
+    var cat = optCat(def.cat);
+    var ct = cat ? optText(cat) : { title: '' };
+    var tags = optTagsHtml(def, st);
+    var caution = d.caution ? '<p class="opt-caution"><strong>' + esc(t('optimize.caution')) + ':</strong> ' + esc(d.caution) + '</p>' : '';
+    var actionLabel = a.switchLabel;
+    var actionClass = 'btn btn-sm ' + ((a.action === 'select' && !a.selected) ? 'btn-primary' : '');
+    return '<header class="opt-drawer-head">' +
+        '<div class="opt-drawer-kicker"><svg class="icon"><use href="#' + (cat ? cat.icon : 'i-gauge') + '"/></svg><span>' + esc(ct.title) + '</span></div>' +
+        '<button type="button" class="opt-drawer-close" id="opt-drawer-close" aria-label="' + esc(t('optimize.close')) + '" title="' + esc(t('optimize.close')) + '"><svg class="icon"><use href="#i-x"/></svg></button>' +
+        '<h3 id="opt-drawer-title">' + esc(d.title) + '</h3>' +
+        '<p class="opt-drawer-summary">' + esc(d.summary) + '</p>' +
+        '<div class="opt-drawer-badges">' + optTierHtml(def) + '<span class="opt-state ' + a.stateClass + '">' + esc(a.stateText) + '</span></div>' +
+        '<p class="opt-tier-why is-' + optTier(def) + '"><strong>' + esc(t('optimize.tierWhyLabel')) + '</strong> ' + esc(t('optimize.tierWhy.' + optTier(def))) + '</p>' +
+      '</header>' +
+      '<div class="opt-drawer-body">' +
+        '<section class="opt-drawer-section"><h5>' + esc(t('optimize.what')) + '</h5><p>' + esc(d.what) + '</p></section>' +
+        '<section class="opt-drawer-section"><h5>' + esc(t('optimize.why')) + '</h5><p>' + esc(d.why) + '</p></section>' +
+        caution + tags +
+      '</div>' +
+      '<footer class="opt-drawer-foot">' +
+        '<button type="button" class="' + actionClass + '" data-opt-action="' + def.id + '"' + (a.disabled ? ' disabled' : '') + '>' + esc(actionLabel) + '</button>' +
+      '</footer>';
+  }
+
+  function renderOptCats() {
+    var host = $('#opt-cats');
+    if (!host) return;
+    var html = '';
+    OPT_CATS.forEach(function (c) {
+      var count = OPT_TWEAKS.filter(function (d) { return d.cat === c.id; }).length;
+      var on = c.id === S.optCat;
+      html += '<button type="button" class="opt-cat' + (on ? ' is-active' : '') + '" data-opt-cat="' + c.id + '"' + (on ? ' aria-current="true"' : '') + '>' +
+        '<svg class="icon"><use href="#' + c.icon + '"/></svg><span class="opt-cat-name">' + esc(optText(c).title) + '</span><span class="opt-cat-count">' + count + '</span></button>';
+    });
+    host.innerHTML = html;
+  }
+
+  function renderOptDrawer() {
+    var overlay = $('#opt-overlay');
+    var content = $('#opt-drawer-content');
+    if (!overlay || !content) return;
+    if (!S.optDetail) {
+      overlay.hidden = true;
+      content.innerHTML = '';
+      document.documentElement.classList.remove('opt-drawer-open');
+      return;
+    }
+    var def = optDef(S.optDetail);
+    if (!def) { S.optDetail = null; renderOptDrawer(); return; }
+    var st = optState(def.id) || {};
+    content.innerHTML = optDrawerHtml(def, st);
+    overlay.hidden = false;
+    document.documentElement.classList.add('opt-drawer-open');
+  }
+
+  function openOptDrawer(id) {
+    if (!optDef(id)) return;
+    S.optDetail = id;
+    renderOptDrawer();
+    var btn = $('#opt-drawer-close');
+    if (btn) btn.focus();
+  }
+
+  function closeOptDrawer() {
+    var id = S.optDetail;
+    S.optDetail = null;
+    renderOptDrawer();
+    if (id) {
+      var back = document.querySelector('[data-opt-details="' + id + '"]');
+      if (back) back.focus();
+    }
+  }
+
+  function renderOptimize() {
+    var host = $('#opt-groups');
+    if (!host || !S.optimize) return;
+    if (!optCat(S.optCat)) S.optCat = OPT_CATS[0].id;
+    renderOptCats();
+    var cat = optCat(S.optCat);
+    var ct = optText(cat);
+    var title = $('#opt-main-title');
+    var desc = $('#opt-main-desc');
+    if (title) title.textContent = ct.title;
+    if (desc) desc.textContent = ct.desc;
+    var states = {};
+    arr(S.optimize.tweaks).forEach(function (st) { states[st.id] = st; });
+    var activeCount = 0;
+    OPT_TWEAKS.forEach(function (def) { if (states[def.id] && states[def.id].active) activeCount++; });
+    var progress = $('#opt-progress');
+    if (progress) progress.textContent = t('optimize.applied', { n: activeCount, total: OPT_TWEAKS.length });
+    var banner = $('#opt-banner');
+    if (banner) {
+      if (S.optimize.admin) { banner.hidden = true; banner.innerHTML = ''; }
+      else {
+        banner.hidden = false;
+        banner.innerHTML = '<svg class="icon"><use href="#i-shield"/></svg><span>' + esc(t('optimize.adminBanner')) + '</span>';
+      }
+    }
+    var items = OPT_TWEAKS.filter(function (def) { return def.cat === cat.id; });
+    var entering = !!S.optAnimate;
+    S.optAnimate = false;
+    host.innerHTML = '<div class="opt-list' + (entering ? ' is-enter' : '') + '">' + items.map(function (def) { return optItemHtml(def, states[def.id] || {}); }).join('') + '</div>';
+    var selectedIds = optSelectedIds();
+    var batchCount = $('#opt-batch-count');
+    if (batchCount) batchCount.textContent = t('optimize.batchCount', { n: selectedIds.length });
+    var batchApply = $('#opt-batch-apply');
+    if (batchApply) {
+      batchApply.disabled = S.optBatchBusy || !selectedIds.length;
+      batchApply.textContent = S.optBatchBusy ? t('optimize.batchBusy') : t('optimize.batchApply');
+    }
+    var batchClear = $('#opt-batch-clear');
+    if (batchClear) batchClear.disabled = S.optBatchBusy || !selectedIds.length;
+    var batchBar = $('#opt-batchbar');
+    if (batchBar) batchBar.classList.toggle('has-selection', selectedIds.length > 0);
+    var snapCount = $('#opt-snapshots-count');
+    if (snapCount) snapCount.textContent = String(arr(S.snapshots).length);
+    renderOptSnapshots();
+    renderOptDrawer();
+  }
+
+  function toggleOptimizationSelection(id) {
+    var def = optDef(id);
+    var st = optState(id);
+    if (!def || !st) return;
+    if (st.active || st.available === false) return;
+    if (def.admin && !(S.optimize && S.optimize.admin)) return;
+    S.optSelected = S.optSelected || {};
+    if (S.optSelected[id]) delete S.optSelected[id]; else S.optSelected[id] = true;
+    renderOptimize();
+  }
+
+  function toggleOptimizationTweak(id) {
+    var def = optDef(id);
+    var st = optState(id);
+    if (!def || !st || (S.optBusy && S.optBusy[id]) || S.optBatchBusy) return;
+    var info = optActionInfo(def, st);
+    if (info.action === 'select') { toggleOptimizationSelection(id); return; }
+    if (info.action !== 'revert') return;
+    S.optBusy = S.optBusy || {};
+    S.optBusy[id] = true;
+    renderOptimize();
+    api('/api/optimize/revert', { method: 'POST', body: { id: id } }).then(function (res) {
+      S.optBusy[id] = false;
+      if (res && res.state) { S.optimize = res.state; S.snapshots = arr(res.state.snapshots); renderOptimize(); }
+      else { S.optimize = null; return loadOptimize(true); }
+      toast(t('optimize.revertedToast'), 'ok');
+    }).catch(function (e) {
+      S.optBusy[id] = false;
+      var msg = String(e.message || e);
+      if (msg === 'admin_required') msg = t('optimize.adminRequired');
+      else if (msg === 'service_unavailable' || msg === 'ultimate_power_unavailable' || msg === 'powercfg_unavailable') msg = t('optimize.unavailable');
+      toast(t('optimize.error', { msg: msg }), 'err');
+      S.optimize = null;
+      loadOptimize(true);
+    });
+  }
+
+  function showRebootModal(bodyKey) {
+    var modal = $('#opt-reboot-modal');
+    if (!modal) return;
+    var now = $('#opt-reboot-now');
+    var later = $('#opt-reboot-later');
+    var body = $('#opt-reboot-body');
+    if (body) {
+      body.setAttribute('data-i18n', bodyKey || 'optimize.rebootBody');
+      body.textContent = t(bodyKey || 'optimize.rebootBody');
+    }
+    if (now) { now.disabled = false; now.textContent = t('optimize.rebootNow'); }
+    if (later) later.disabled = false;
+    modal.hidden = false;
+    document.documentElement.classList.add('opt-reboot-open');
+    if (later) later.focus();
+  }
+
+  function hideRebootModal() {
+    var modal = $('#opt-reboot-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.documentElement.classList.remove('opt-reboot-open');
+  }
+
+  function rebootComputer() {
+    var btn = $('#opt-reboot-now');
+    if (!btn || btn.disabled) return;
+    var later = $('#opt-reboot-later');
+    btn.disabled = true;
+    btn.textContent = t('optimize.rebooting');
+    if (later) later.disabled = true;
+    api('/api/optimize/reboot', { method: 'POST', body: {} }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'reboot_failed');
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = t('optimize.rebootNow');
+      if (later) later.disabled = false;
+      toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
+    });
+  }
+
+  function applyOptimizationSelection() {
+    if (S.optBatchBusy) return;
+    var ids = optSelectedIds();
+    if (!ids.length) return;
+    var hasRisk = ids.some(function (id) { var d = optDef(id); return d && d.risk; });
+    if (hasRisk && !window.confirm(t('optimize.confirmBatch'))) return;
+    S.optBatchBusy = true;
+    renderOptimize();
+    api('/api/optimize/apply-many', { method: 'POST', body: { ids: ids } }).then(function (res) {
+      S.optBatchBusy = false;
+      if (res && res.state) { S.optimize = res.state; S.snapshots = arr(res.state.snapshots); }
+      var applied = arr(res && res.applied);
+      var failed = arr(res && res.failed);
+      applied.forEach(function (id) { if (S.optSelected) delete S.optSelected[id]; });
+      if (!res || !res.state) { S.optimize = null; loadOptimize(true); }
+      else { renderOptimize(); }
+      if (applied.length) toast(t('optimize.batchDone', { n: applied.length }), 'ok');
+      if (failed.length) toast(t('optimize.batchFailed', { n: failed.length }), 'err');
+      if (applied.length && !failed.length) showRebootModal();
+    }).catch(function (e) {
+      S.optBatchBusy = false;
+      toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
+      renderOptimize();
+    });
+  }
+
+  function optSnapById(id) {
+    var list = arr(S.snapshots);
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+
+  function optSnapDate(iso) {
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso || '');
+      return d.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return String(iso || ''); }
+  }
+
+  function optSnapPreview(snap) {
+    var names = [];
+    arr(snap && snap.active).forEach(function (id) { var d = optDef(id); if (d) names.push(optText(d).title); });
+    if (!names.length) return '';
+    if (names.length > 3) return names.slice(0, 3).join(' · ') + ' +' + (names.length - 3);
+    return names.join(' · ');
+  }
+
+  function renderOptSnapshots() {
+    var host = $('#opt-snap-list');
+    if (!host) return;
+    var list = arr(S.snapshots).slice().sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+    if (!list.length) {
+      host.innerHTML = '<div class="opt-snap-empty">' + esc(t('optimize.snapshotsEmpty')) + '</div>';
+      return;
+    }
+    host.innerHTML = list.map(function (s) {
+      var count = arr(s.active).length;
+      var countText = count ? t('optimize.snapshotActive', { n: count }) : t('optimize.snapshotNoActive');
+      var preview = optSnapPreview(s);
+      return '<article class="opt-snap-item" data-snap-id="' + esc(String(s.id)) + '">' +
+        '<div class="opt-snap-info"><h3>' + esc(String(s.name || '')) + '</h3>' +
+        '<p class="opt-snap-meta">' + esc(optSnapDate(s.createdAt)) + ' · ' + esc(countText) + '</p>' +
+        (preview ? '<p class="opt-snap-preview">' + esc(preview) + '</p>' : '') +
+        '</div>' +
+        '<div class="opt-snap-actions">' +
+          '<button type="button" class="btn btn-sm" data-snap-restore="' + esc(String(s.id)) + '">' + esc(t('optimize.snapshotRestore')) + '</button>' +
+          '<button type="button" class="btn btn-quiet btn-sm" data-snap-delete="' + esc(String(s.id)) + '">' + esc(t('optimize.snapshotDelete')) + '</button>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  function openOptSnapshots() {
+    var modal = $('#opt-snapshots-modal');
+    if (!modal) return;
+    modal.hidden = false;
+    document.documentElement.classList.add('opt-snapshots-open');
+    renderOptSnapshots();
+    var input = $('#opt-snap-name');
+    if (input) input.focus();
+    api('/api/optimize/snapshots').then(function (res) {
+      S.snapshots = arr(res && res.snapshots);
+      renderOptSnapshots();
+      var count = $('#opt-snapshots-count');
+      if (count) count.textContent = String(S.snapshots.length);
+    }).catch(function () { });
+  }
+
+  function closeOptSnapshots() {
+    var modal = $('#opt-snapshots-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.documentElement.classList.remove('opt-snapshots-open');
+  }
+
+  function createOptimizationSnapshot(ev) {
+    if (ev) ev.preventDefault();
+    if (S.optSnapBusy) return;
+    var input = $('#opt-snap-name');
+    var name = input ? input.value.trim() : '';
+    if (!name) {
+      var when = new Date().toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      name = t('optimize.snapshotDefaultName', { date: when });
+    }
+    S.optSnapBusy = true;
+    var btn = $('#opt-snap-create');
+    if (btn) btn.disabled = true;
+    api('/api/optimize/snapshots/create', { method: 'POST', body: { name: name } }).then(function (res) {
+      S.optSnapBusy = false;
+      if (btn) btn.disabled = false;
+      S.snapshots = arr(res.snapshots);
+      if (S.optimize) S.optimize.snapshots = S.snapshots;
+      if (input) input.value = '';
+      renderOptSnapshots();
+      var count = $('#opt-snapshots-count');
+      if (count) count.textContent = String(S.snapshots.length);
+      toast(t('optimize.snapshotCreated'), 'ok');
+    }).catch(function (e) {
+      S.optSnapBusy = false;
+      if (btn) btn.disabled = false;
+      toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
+    });
+  }
+
+  function restoreOptimizationSnapshot(id) {
+    if (S.optSnapBusy) return;
+    var snap = optSnapById(id);
+    if (!snap) return;
+    if (!window.confirm(t('optimize.snapshotRestoreConfirm', { name: String(snap.name || '') }))) return;
+    S.optSnapBusy = true;
+    api('/api/optimize/snapshots/restore', { method: 'POST', body: { id: String(id) } }).then(function (res) {
+      S.optSnapBusy = false;
+      if (res && res.state) {
+        S.optimize = res.state;
+        S.snapshots = arr(res.state.snapshots);
+      } else {
+        S.optimize = null;
+        return loadOptimize(true);
+      }
+      S.optSelected = {};
+      renderOptimize();
+      closeOptSnapshots();
+      var changed = arr(res.applied).length + arr(res.reverted).length;
+      var failed = arr(res.failed);
+      if (changed) toast(t('optimize.snapshotRestored', { n: changed }), 'ok');
+      else if (!failed.length) toast(t('optimize.snapshotUnchanged'), 'info');
+      if (failed.length) toast(t('optimize.snapshotFailed', { n: failed.length }), 'err');
+      if (changed && !failed.length) showRebootModal('optimize.snapshotRebootBody');
+    }).catch(function (e) {
+      S.optSnapBusy = false;
+      toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
+    });
+  }
+
+  function deleteOptimizationSnapshot(id) {
+    if (S.optSnapBusy) return;
+    var snap = optSnapById(id);
+    if (!snap) return;
+    if (!window.confirm(t('optimize.snapshotDeleteConfirm', { name: String(snap.name || '') }))) return;
+    S.optSnapBusy = true;
+    api('/api/optimize/snapshots/delete', { method: 'POST', body: { id: String(id) } }).then(function (res) {
+      S.optSnapBusy = false;
+      S.snapshots = arr(res.snapshots);
+      if (S.optimize) S.optimize.snapshots = S.snapshots;
+      renderOptSnapshots();
+      var count = $('#opt-snapshots-count');
+      if (count) count.textContent = String(S.snapshots.length);
+      toast(t('optimize.snapshotDeleted'), 'ok');
+    }).catch(function (e) {
+      S.optSnapBusy = false;
+      toast(t('optimize.error', { msg: String(e.message || e) }), 'err');
+    });
+  }
+
+  function bindOptimizeEvents() {
+    var view = document.querySelector('.view[data-view="optimize"]');
+    if (!view) return;
+    function onClick(e) {
+      var closest = e.target.closest ? e.target.closest.bind(e.target) : null;
+      if (!closest) return;
+      var cat = closest('[data-opt-cat]');
+      if (cat) { S.optCat = cat.getAttribute('data-opt-cat'); S.optAnimate = true; renderOptimize(); return; }
+      var details = closest('[data-opt-details]');
+      if (details) { openOptDrawer(details.getAttribute('data-opt-details')); return; }
+      if (closest('#opt-drawer-close')) { closeOptDrawer(); return; }
+      var action = closest('[data-opt-action], [data-opt-toggle]');
+      if (action && !action.disabled) {
+        var id = action.getAttribute('data-opt-action') || action.getAttribute('data-opt-toggle');
+        toggleOptimizationTweak(id);
+        return;
+      }
+      var item = closest('.opt-item');
+      if (item) { toggleOptimizationSelection(item.getAttribute('data-opt-item')); return; }
+      if (e.target && e.target.id === 'opt-overlay') closeOptDrawer();
+    }
+    view.addEventListener('click', onClick);
+    var overlay = $('#opt-overlay');
+    if (overlay) overlay.addEventListener('click', onClick);
+    var applyBtn = $('#opt-batch-apply');
+    if (applyBtn) applyBtn.addEventListener('click', applyOptimizationSelection);
+    var clearBtn = $('#opt-batch-clear');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      if (S.optBatchBusy) return;
+      S.optSelected = {};
+      renderOptimize();
+    });
+    var later = $('#opt-reboot-later');
+    if (later) later.addEventListener('click', hideRebootModal);
+    var now = $('#opt-reboot-now');
+    if (now) now.addEventListener('click', rebootComputer);
+    var rebootModal = $('#opt-reboot-modal');
+    if (rebootModal) rebootModal.addEventListener('click', function (e) {
+      if (e.target === rebootModal) hideRebootModal();
+    });
+    var snapshotsOpen = $('#opt-snapshots-open');
+    if (snapshotsOpen) snapshotsOpen.addEventListener('click', openOptSnapshots);
+    var snapshotsClose = $('#opt-snapshots-close');
+    if (snapshotsClose) snapshotsClose.addEventListener('click', closeOptSnapshots);
+    var snapshotsModal = $('#opt-snapshots-modal');
+    if (snapshotsModal) snapshotsModal.addEventListener('click', function (e) {
+      if (e.target === snapshotsModal) closeOptSnapshots();
+    });
+    var snapCreateForm = $('#opt-snap-create-form');
+    if (snapCreateForm) snapCreateForm.addEventListener('submit', createOptimizationSnapshot);
+    var snapList = $('#opt-snap-list');
+    if (snapList) snapList.addEventListener('click', function (e) {
+      var restore = e.target.closest ? e.target.closest('[data-snap-restore]') : null;
+      if (restore) { restoreOptimizationSnapshot(restore.getAttribute('data-snap-restore')); return; }
+      var del = e.target.closest ? e.target.closest('[data-snap-delete]') : null;
+      if (del) deleteOptimizationSnapshot(del.getAttribute('data-snap-delete'));
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var snapModal = $('#opt-snapshots-modal');
+        if (snapModal && !snapModal.hidden) { closeOptSnapshots(); return; }
+        var modal = $('#opt-reboot-modal');
+        if (modal && !modal.hidden) { hideRebootModal(); return; }
+        if (S.optDetail && S.view === 'optimize') closeOptDrawer();
+      }
+    });
+  }
+
   /* ---------------- rendering: list ---------------- */
+
   function visibleTargets() {
     var q = S.q.trim().toLowerCase();
     var list = S.targets.filter(function (tg) {
@@ -1975,6 +2872,7 @@
     renderList();
     renderReports();
     renderSettings();
+    renderOptimize();
     var count = $('#list-count');
     if (count) count.textContent = String(S.targets.length);
   }
@@ -2871,6 +3769,7 @@
 
   /* ---------------- events ---------------- */
   function bindEvents() {
+    bindOptimizeEvents();
     $$('.nav-item').forEach(function (b) {
       b.addEventListener('click', function () { setView(b.dataset.view); });
     });

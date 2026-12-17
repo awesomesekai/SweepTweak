@@ -96,7 +96,7 @@
     <nav class="nav" aria-label="Navigation" data-i18n-aria-label="a11y.nav">
       <button class="nav-item is-active" data-view="clean"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="nav.clean">Очистка</span></button>
       <button class="nav-item" data-view="tools"><svg class="icon"><use href="#i-sliders"/></svg><span data-i18n="nav.tools">Инструменты</span></button>
-      <button class="nav-item" data-view="optimize"><svg class="icon"><use href="#i-cpu"/></svg><span data-i18n="nav.optimize">Оптимизация (скоро)</span></button>
+      <button class="nav-item" data-view="optimize"><svg class="icon"><use href="#i-cpu"/></svg><span data-i18n="nav.optimize">Оптимизация</span></button>
       <button class="nav-item" data-view="uninstall"><svg class="icon"><use href="#i-package"/></svg><span data-i18n="nav.uninstall">Удаление программ</span></button>
       <button class="nav-item" data-view="reports"><svg class="icon"><use href="#i-clock"/></svg><span data-i18n="nav.reports">Отчёты</span></button>
       <button class="nav-item" data-view="settings"><svg class="icon"><use href="#i-gauge"/></svg><span data-i18n="nav.settings">Настройки</span></button>
@@ -271,14 +271,53 @@
         </div>
       </section>
 
-      <!-- Future optimization workspace. This view is intentionally presentation-only until the module is ready. -->
       <section class="view" data-view="optimize" hidden>
-        <div class="soon-card">
-          <span class="soon-icon" aria-hidden="true"><svg class="icon"><use href="#i-cpu"/></svg></span>
-          <span class="soon-badge" data-i18n="optimize.badge">В тестировании</span>
-          <h2 data-i18n="optimize.title">Оптимизация скоро появится</h2>
-          <p data-i18n="optimize.text">Сейчас эта функция находится в тестировании. Мы готовим её к будущим обновлениям SweepTweak.</p>
-          <p class="soon-note" data-i18n="optimize.note">Раздел откроется, когда система оптимизации будет готова.</p>
+        <div class="opt-shell">
+          <aside class="opt-side">
+            <div class="opt-side-head">
+              <span class="opt-kicker" data-i18n="optimize.kicker">Твики Windows</span>
+              <h2 data-i18n="optimize.catsTitle">Категории</h2>
+              <p data-i18n="optimize.catsLead">Выберите раздел — твики откроются справа.</p>
+            </div>
+            <nav class="opt-cats" id="opt-cats" aria-label="Категории оптимизации"></nav>
+            <div class="opt-side-note"><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="optimize.backupNote">Исходные значения сохраняются перед изменением</span></div>
+            <div class="opt-batchbar" id="opt-batchbar">
+              <span class="opt-batch-count" id="opt-batch-count" aria-live="polite">Выбрано: 0</span>
+              <div class="opt-batch-actions">
+                <button type="button" class="btn btn-sm" id="opt-batch-clear" disabled data-i18n="optimize.batchClear">Снять выбор</button>
+                <button type="button" class="btn btn-primary btn-sm" id="opt-batch-apply" disabled data-i18n="optimize.batchApply">Применить</button>
+              </div>
+            </div>
+          </aside>
+          <div class="opt-main">
+            <div class="opt-main-head">
+              <div class="opt-main-heading">
+                <h2 class="opt-main-title" id="opt-main-title"></h2>
+                <p class="opt-main-desc" id="opt-main-desc"></p>
+              </div>
+              <div class="opt-main-tools">
+                <button type="button" class="btn btn-quiet btn-sm opt-backups-btn" id="opt-snapshots-open"><svg class="icon"><use href="#i-clock"/></svg><span data-i18n="optimize.backups">Резервные копии</span><span class="opt-snap-count" id="opt-snapshots-count">0</span></button>
+                <div class="opt-progress" id="opt-progress" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="opt-legend">
+              <h3 data-i18n="optimize.legendTitle">Маркеры</h3>
+              <div class="opt-legend-row">
+                <span class="opt-tier is-rec" data-i18n="optimize.tier.rec">Рекомендовано</span>
+                <p data-i18n="optimize.tierWhy.rec">Безопасно для большинства ПК: понятная польза и минимальные побочные эффекты.</p>
+              </div>
+              <div class="opt-legend-row">
+                <span class="opt-tier is-sit" data-i18n="optimize.tier.sit">Ситуативно</span>
+                <p data-i18n="optimize.tierWhy.sit">Зависит от вашего ПК или сценария: железа, версии Windows, ноутбука или аксессуаров.</p>
+              </div>
+              <div class="opt-legend-row">
+                <span class="opt-tier is-risk" data-i18n="optimize.tier.risk">Риск</span>
+                <p data-i18n="optimize.tierWhy.risk">Меняет важное поведение системы: возможны побочные эффекты, расход ресурсов или отключение функций.</p>
+              </div>
+            </div>
+            <div class="opt-banner" id="opt-banner" hidden></div>
+            <div class="opt-groups" id="opt-groups"></div>
+          </div>
         </div>
       </section>
 
@@ -456,6 +495,41 @@
 </div>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="opt-overlay" id="opt-overlay" hidden>
+  <aside class="opt-drawer" id="opt-drawer" role="dialog" aria-modal="true" aria-labelledby="opt-drawer-title">
+    <div id="opt-drawer-content"></div>
+  </aside>
+</div>
+<div class="opt-reboot-overlay" id="opt-reboot-modal" hidden>
+  <div class="opt-reboot-card" role="dialog" aria-modal="true" aria-labelledby="opt-reboot-title">
+    <span class="opt-reboot-icon" aria-hidden="true"><svg class="icon"><use href="#i-refresh"/></svg></span>
+    <h2 id="opt-reboot-title" data-i18n="optimize.rebootTitle">Перезагрузка ПК</h2>
+    <p id="opt-reboot-body" data-i18n="optimize.rebootBody">Твики применены. Перезагрузите компьютер, чтобы изменения вступили в силу.</p>
+    <div class="opt-reboot-actions">
+      <button type="button" class="btn btn-sm" id="opt-reboot-later" data-i18n="optimize.rebootLater">Позже</button>
+      <button type="button" class="btn btn-primary btn-sm" id="opt-reboot-now" data-i18n="optimize.rebootNow">Перезагрузить</button>
+    </div>
+  </div>
+</div>
+<div class="opt-snap-overlay" id="opt-snapshots-modal" hidden>
+  <div class="opt-snap-card" role="dialog" aria-modal="true" aria-labelledby="opt-snapshots-title">
+    <header class="opt-snap-head">
+      <div class="opt-snap-heading">
+        <span class="opt-snap-kicker"><svg class="icon"><use href="#i-clock"/></svg></span>
+        <div>
+          <h2 id="opt-snapshots-title" data-i18n="optimize.snapshotsTitle">Резервные копии твиков</h2>
+          <p data-i18n="optimize.snapshotsLead">Сохраните текущую конфигурацию включённых твиков и вернитесь к ней позже.</p>
+        </div>
+      </div>
+      <button type="button" class="opt-drawer-close" id="opt-snapshots-close" aria-label="Закрыть" title="Закрыть"><svg class="icon"><use href="#i-x"/></svg></button>
+    </header>
+    <form class="opt-snap-create" id="opt-snap-create-form">
+      <input class="opt-snap-name" id="opt-snap-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" data-i18n-ph="optimize.snapshotNamePh" placeholder="Название копии (необязательно)">
+      <button class="btn btn-primary btn-sm" type="submit" id="opt-snap-create" data-i18n="optimize.snapshotCreate">Создать резервную копию</button>
+    </form>
+    <div class="opt-snap-list" id="opt-snap-list"></div>
+  </div>
+</div>
 <div class="modal-root" id="modal-root"></div>
 <div class="stopped" id="stopped" hidden>
   <div class="stopped-card">
@@ -466,6 +540,7 @@
   </div>
 </div>
 
+<script src="optimize-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

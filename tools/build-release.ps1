@@ -28,6 +28,7 @@ $psFiles = @(
     (Join-Path $root 'web\server.ps1'),
     (Join-Path $root 'engine\Engine.ps1'),
     (Join-Path $root 'engine\Tools.ps1'),
+    (Join-Path $root 'engine\Optimization.ps1'),
     (Join-Path $root 'engine\Targets.psd1'),
     (Join-Path $root 'engine\Strings.psd1')
 )

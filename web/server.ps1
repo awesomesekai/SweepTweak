@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.0 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.1 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -16,6 +16,7 @@ $script:WebDir = $PSScriptRoot
 
 . (Join-Path $script:EngineDir 'Engine.ps1')
 . (Join-Path $script:EngineDir 'Tools.ps1')
+. (Join-Path $script:EngineDir 'Optimization.ps1')
 Initialize-App
 
 $script:Token = [guid]::NewGuid().ToString('N')
@@ -656,7 +657,7 @@ function Handle-Request($Request) {
         return $false
     }
 
-if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
+    if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/optimize-data.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
         $file = Join-Path $script:WebDir $path.TrimStart('/')
         if (-not (Test-Path -LiteralPath $file)) { Write-Text $stream 'not found' 404; return $false }
         Write-Response $stream 200 (Get-Mime $file) ([IO.File]::ReadAllBytes($file))
@@ -884,6 +885,69 @@ if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/theme
             ps         = $PSVersionTable.PSVersion.ToString()
             admin      = (Test-Admin)
         }
+        return $false
+    }
+
+    if ($method -eq 'GET' -and $path -eq '/api/optimize') {
+        Write-Json $stream (Get-OptimizationState)
+        return $false
+    }
+
+    if ($method -eq 'POST' -and ($path -eq '/api/optimize/apply' -or $path -eq '/api/optimize/revert')) {
+        $payload = $Request.Body | ConvertFrom-Json
+        $oid = [string]$payload.id
+        if ($oid -notmatch '^[a-z0-9-]{1,40}$') { Write-Json $stream @{ ok = $false; error = 'invalid_tweak_id' } 400; return $false }
+        if ($path -eq '/api/optimize/apply') { $result = Invoke-OptimizationApply $oid }
+        else { $result = Invoke-OptimizationRevert $oid }
+        if (-not $result.ok) { Write-Json $stream $result 400; return $false }
+        Write-Json $stream $result
+        return $false
+    }
+
+    if ($method -eq 'POST' -and $path -eq '/api/optimize/apply-many') {
+        $payload = $Request.Body | ConvertFrom-Json
+        $ids = @($payload.ids | ForEach-Object { [string]$_ })
+        if ($ids.Count -lt 1 -or $ids.Count -gt 200) { Write-Json $stream @{ ok = $false; error = 'invalid_tweak_list' } 400; return $false }
+        foreach ($tid in $ids) {
+            if ($tid -notmatch '^[a-z0-9-]{1,40}$') { Write-Json $stream @{ ok = $false; error = 'invalid_tweak_id' } 400; return $false }
+        }
+        Write-Json $stream (Invoke-OptimizationApplyMany $ids)
+        return $false
+    }
+
+    if ($method -eq 'POST' -and $path -eq '/api/optimize/reboot') {
+        try {
+            Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\shutdown.exe') -ArgumentList '/r','/t','3' -WindowStyle Hidden | Out-Null
+            Write-Json $stream @{ ok = $true; delaySec = 3 }
+        } catch {
+            Write-Json $stream @{ ok = $false; error = $_.Exception.Message } 500
+        }
+        return $false
+    }
+
+    if ($method -eq 'GET' -and $path -eq '/api/optimize/snapshots') {
+        Write-Json $stream @{ ok = $true; snapshots = @(Get-OptimizationSnapshots) }
+        return $false
+    }
+
+    if ($method -eq 'POST' -and $path -eq '/api/optimize/snapshots/create') {
+        $payload = $Request.Body | ConvertFrom-Json
+        $snapName = ''
+        if ($null -ne $payload) { $snapName = [string]$payload.name }
+        $result = New-OptimizationSnapshot $snapName
+        if (-not $result.ok) { Write-Json $stream $result 400; return $false }
+        Write-Json $stream $result
+        return $false
+    }
+
+    if ($method -eq 'POST' -and ($path -eq '/api/optimize/snapshots/restore' -or $path -eq '/api/optimize/snapshots/delete')) {
+        $payload = $Request.Body | ConvertFrom-Json
+        $sid = [string]$payload.id
+        if ($sid -notmatch '^[a-f0-9]{32}$') { Write-Json $stream @{ ok = $false; error = 'invalid_snapshot_id' } 400; return $false }
+        if ($path -eq '/api/optimize/snapshots/restore') { $result = Restore-OptimizationSnapshot $sid }
+        else { $result = Remove-OptimizationSnapshot $sid }
+        if (-not $result.ok) { Write-Json $stream $result 400; return $false }
+        Write-Json $stream $result
         return $false
     }
 
