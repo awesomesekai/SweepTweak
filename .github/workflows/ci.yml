@@ -30,13 +30,13 @@ jobs:
           "SWEEPTWEAK_SIGN_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build release
-        shell: pwsh
+        shell: powershell
         run: ./tools/build-release.ps1
 
       - name: Smoke tests
-        shell: pwsh
+        shell: powershell
         run: ./tests/run-smoke.ps1
 
       - name: Installer smoke test
-        shell: pwsh
+        shell: powershell
         run: ./tests/installer-smoke.ps1
