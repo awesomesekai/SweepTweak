@@ -1,0 +1,33 @@
+# Local QA artifacts
+_qa/out/
+_qa/profile*/
+_qa/profile-*/
+_qa/err.txt
+_qa/out.txt
+_qa/server.err.txt
+_qa/server.out.txt
+_qa/shot-test.png
+docs/screenshots/*.log.txt
+
+# Release builds
+dist/
+
+# Installer dependency bootstrappers: build-release.ps1 downloads them when absent.
+tools/installer/*.exe
+
+# Archived old UI versions (not part of the web-only app)
+._archive/
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+
+# Desktop preview build output and local runtime
+desktop/publish/
+desktop/**/bin/
+desktop/**/obj/
+desktop/preview-data/webview2/
+desktop/publish/desktop.log
+desktop/**/data/

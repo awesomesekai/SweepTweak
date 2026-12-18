@@ -1,9 +1,12 @@
-﻿@echo off
-rem ================================================================
-rem  SweepTweak v1.1.1 - веб-интерфейс в браузере
-rem  Запускает локальный сервер и открывает браузер по умолчанию.
-rem  Для системных папок запустите этот файл от администратора.
-rem ================================================================
-chcp 65001 >nul
-start "" powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0web\server.ps1"
-exit /b
+@echo off
+if exist "%~dp0SweepTweak.Desktop.exe" (
+  start "" "%~dp0SweepTweak.Desktop.exe"
+  exit /b
+)
+if exist "%~dp0desktop\publish\SweepTweak.Desktop.exe" (
+  start "" "%~dp0desktop\publish\SweepTweak.Desktop.exe"
+  exit /b
+)
+echo SweepTweak.Desktop.exe not found. Build the desktop app first.
+pause
+exit /b 1

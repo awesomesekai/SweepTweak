@@ -54,7 +54,7 @@
       'optimize.close': 'Закрыть',
       'optimize.applied': 'Активно: {n} из {total}',
       'optimize.backupNote': 'Исходные значения сохраняются перед изменением',
-      'optimize.adminBanner': 'Часть твиков требует прав администратора. Запустите SweepTweak.bat от имени администратора, чтобы они стали доступны.',
+      'optimize.adminBanner': 'Часть твиков требует прав администратора. Запустите SweepTweak.Desktop.exe от имени администратора, чтобы они стали доступны.',
       'optimize.apply': 'Применить',
       'optimize.revert': 'Вернуть',
       'optimize.active': 'Активно',
@@ -116,7 +116,7 @@
       'optimize.failLead': 'Эти твики не изменились. Причина:',
       'optimize.failRestoreLead': 'Эти твики не удалось восстановить. Причина:',
       'optimize.failClose': 'Понятно',
-      'optimize.errAdmin': 'Нужны права администратора. Запустите SweepTweak.bat от имени администратора.',
+      'optimize.errAdmin': 'Нужны права администратора. Запустите SweepTweak.Desktop.exe от имени администратора.',
       'optimize.errAccessDenied': 'Windows не разрешила изменить параметр: доступ к нему защищён. Возможно, им управляет система или другая программа.',
       'optimize.errServiceUnavailable': 'Служба не найдена в этой версии Windows.',
       'optimize.errPowerPlan': 'Не удалось переключить план питания на этой системе.',
@@ -232,17 +232,17 @@
       'app.adminOffHint': 'Только папки пользователя',
       'gate.title': 'Нужны права администратора',
       'gate.body': 'SweepTweak запущен без прав администратора. Пользоваться утилитой сейчас нельзя.',
-      'gate.step1': 'Нажмите «Остановить сервер».',
-      'gate.step2': 'Нажмите правой кнопкой по SweepTweak.bat → «Запуск от имени администратора».',
-      'gate.step3': 'Откройте новую вкладку с адресом, который появится.',
+      'gate.step1': 'Закройте окно приложения.',
+      'gate.step2': 'Нажмите правой кнопкой по SweepTweak.Desktop.exe → «Запуск от имени администратора».',
+      'gate.step3': 'Запустите SweepTweak.Desktop.exe от имени администратора.',
       'gate.stop': 'Остановить сервер',
       'gate.stopping': 'Останавливаю…',
-      'gate.stopped': 'Сервер остановлен. Закройте вкладку и запустите SweepTweak.bat от имени администратора.',
+      'gate.stopped': 'Приложение остановлено. Закройте окно и запустите SweepTweak.Desktop.exe от имени администратора.',
       'server.stop': 'Остановить сервер',
       'server.stopTitle': 'Остановить локальный сервер и завершить фоновые процессы',
       'server.stopping': 'Останавливаю сервер…',
       'settings.quit': 'Остановить сервер',
-      'quit.close': 'Закрыть вкладку',
+      'quit.close': 'Закрыть окно',
 
       'hero.junk': 'Найдено мусора',
       'hero.junkNote': 'Обновите, чтобы посчитать размеры.',
@@ -380,7 +380,8 @@
       'update.later': 'Позже',
       'update.installing': 'Скачиваю и устанавливаю обновление…',
       'update.installed': 'Обновление установлено. Перезапускаю сервер…',
-      'update.installManual': 'Обновление установлено. Перезапустите сервер вручную: «Остановить сервер» и снова SweepTweak.bat.',
+      'update.installManual': 'Обновление установлено. Закройте приложение, чтобы завершить установку.',
+      'update.installedClose': 'Обновление установлено. Оно применится при следующем закрытии приложения.',
       'update.installFailed': 'Не удалось установить обновление: {msg}',
       'update.noAsset': 'В релизе нет ZIP-архива для установки',
       'update.notes': 'Что нового',
@@ -407,8 +408,8 @@
       'settings.stopServerBtn': 'Остановить',
       'toast.browsersUnknown': 'Не удалось проверить запущенные браузеры — продолжаю без проверки.',
 
-      'quit.title': 'Сервер остановлен',
-      'quit.body': 'Фоновые процессы завершены. Вкладку можно закрыть — запустить сервер снова можно через SweepTweak.bat.',
+      'quit.title': 'SweepTweak остановлен',
+      'quit.body': 'Фоновые процессы завершены. Окно можно закрыть — запустить SweepTweak снова можно через ярлык.',
 
       'status.ready': 'Готово к работе.',
       'status.stopping': 'Останавливаю сервер…',
@@ -420,7 +421,7 @@
       'status.bigfiles': 'Ищу крупные файлы…',
       'status.orphans': 'Ищу хвосты деинсталляции…',
       'status.drivers': 'Ищу старые драйверы…',
-      'toast.offline': 'Нет связи с локальным сервером. Запустите SweepTweak.bat.',
+      'toast.offline': 'Нет связи с локальным сервером. Перезапустите SweepTweak.',
       'toast.orphansNone': 'Хвостов не найдено.',
       'toast.driversNone': 'Старых драйверов не найдено.',
       'big.delete': 'Удалить в корзину',
@@ -525,7 +526,7 @@
       'optimize.close': 'Close',
       'optimize.applied': '{n} of {total} active',
       'optimize.backupNote': 'Original values are saved before each change',
-      'optimize.adminBanner': 'Some tweaks require administrator rights. Run SweepTweak.bat as administrator to make them available.',
+      'optimize.adminBanner': 'Some tweaks require administrator rights. Run SweepTweak.Desktop.exe as administrator to make them available.',
       'optimize.apply': 'Apply',
       'optimize.revert': 'Revert',
       'optimize.active': 'Active',
@@ -587,7 +588,7 @@
       'optimize.failLead': 'These tweaks were not changed. Reason:',
       'optimize.failRestoreLead': 'These tweaks could not be restored. Reason:',
       'optimize.failClose': 'OK',
-      'optimize.errAdmin': 'Administrator rights required. Run SweepTweak.bat as administrator.',
+      'optimize.errAdmin': 'Administrator rights required. Run SweepTweak.Desktop.exe as administrator.',
       'optimize.errAccessDenied': 'Windows did not allow this change: access is protected. System policy or another program may manage it.',
       'optimize.errServiceUnavailable': 'The service is not available in this Windows version.',
       'optimize.errPowerPlan': 'Could not switch the power plan on this system.',
@@ -703,17 +704,17 @@
       'app.adminOffHint': 'User folders only',
       'gate.title': 'Administrator rights required',
       'gate.body': 'SweepTweak is running without administrator rights. The utility cannot be used right now.',
-      'gate.step1': 'Click “Stop server”.',
-      'gate.step2': 'Right-click SweepTweak.bat and choose “Run as administrator”.',
-      'gate.step3': 'Open the new tab with the address that appears.',
+      'gate.step1': 'Close the app window.',
+      'gate.step2': 'Right-click SweepTweak.Desktop.exe and choose “Run as administrator”.',
+      'gate.step3': 'Run SweepTweak.Desktop.exe as administrator.',
       'gate.stop': 'Stop server',
       'gate.stopping': 'Stopping…',
-      'gate.stopped': 'Server stopped. Close this tab and run SweepTweak.bat as administrator.',
+      'gate.stopped': 'The app has stopped. Close this window and run SweepTweak.Desktop.exe as administrator.',
       'server.stop': 'Stop server',
       'server.stopTitle': 'Stop the local server and finish background processes',
       'server.stopping': 'Stopping server…',
       'settings.quit': 'Stop server',
-      'quit.close': 'Close tab',
+      'quit.close': 'Close window',
 
       'hero.junk': 'Junk found',
       'hero.junkNote': 'Refresh to measure sizes.',
@@ -851,7 +852,8 @@
       'update.later': 'Later',
       'update.installing': 'Downloading and installing the update…',
       'update.installed': 'Update installed. Restarting the server…',
-      'update.installManual': 'Update installed. Restart the server manually: “Stop server” and run SweepTweak.bat again.',
+      'update.installManual': 'Update installed. Close the app to finish installing it.',
+      'update.installedClose': 'Update installed. It will be applied the next time you close the app.',
       'update.installFailed': 'Could not install the update: {msg}',
       'update.noAsset': 'The release has no ZIP archive to install',
       'update.notes': 'What’s new',
@@ -878,8 +880,8 @@
       'settings.stopServerBtn': 'Stop',
       'toast.browsersUnknown': 'Could not check running browsers — continuing without the check.',
 
-      'quit.title': 'Server stopped',
-      'quit.body': 'Background processes are finished. You can close this tab — start the server again with SweepTweak.bat.',
+      'quit.title': 'SweepTweak stopped',
+      'quit.body': 'Background processes are finished. You can close this window — launch SweepTweak again from its shortcut.',
 
       'status.ready': 'Ready.',
       'status.stopping': 'Stopping server…',
@@ -891,7 +893,7 @@
       'status.bigfiles': 'Looking for large files…',
       'status.orphans': 'Looking for uninstall leftovers…',
       'status.drivers': 'Looking for old drivers…',
-      'toast.offline': 'No connection to the local server. Start SweepTweak.bat.',
+      'toast.offline': 'No connection to the local server. Restart SweepTweak.',
       'toast.orphansNone': 'No leftovers found.',
       'toast.driversNone': 'No old drivers found.',
       'big.delete': 'Delete to Recycle Bin',
@@ -3261,6 +3263,12 @@
       try { localStorage.removeItem('st.updateSkip'); } catch (e) { }
       if (S.state) S.state.updateSkip = '';
       api('/api/settings', { method: 'POST', body: { updateSkip: '' } }).catch(function () { });
+      if (res.desktopUpdate) {
+        toast(t('update.installedClose'), 'ok');
+        if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.installedClose')) + '</div>'; }
+        setStatus(t('status.ready'), false);
+        return res;
+      }
       if (res.restarting && res.newUrl) {
         toast(t('update.installed'), 'ok');
         setTimeout(function () { location.href = res.newUrl; }, 1200);
@@ -4211,7 +4219,7 @@
 
   /* ---------------- boot ---------------- */
   var bootStartedAt = 0;
-  var BOOT_MIN_MS = 2200;
+  var BOOT_MIN_MS = 7000;
   var bootStatusTimer = 0;
 
   function startBootStatusRotator() {

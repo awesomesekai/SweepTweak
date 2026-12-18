@@ -502,12 +502,12 @@
     <h1 id="admin-gate-title" data-i18n="gate.title">Нужны права администратора</h1>
     <p id="admin-gate-text" data-i18n="gate.body">SweepTweak запущен без прав администратора. Пользоваться утилитой сейчас нельзя.</p>
     <ol class="admin-gate-steps">
-      <li data-i18n="gate.step1">Нажмите «Остановить сервер».</li>
-      <li data-i18n="gate.step2">Нажмите правой кнопкой по SweepTweak.bat → «Запуск от имени администратора».</li>
-      <li data-i18n="gate.step3">Откройте новую вкладку с адресом, который появится.</li>
+      <li data-i18n="gate.step1">Закройте окно приложения.</li>
+      <li data-i18n="gate.step2">Нажмите правой кнопкой по SweepTweak.Desktop.exe → «Запуск от имени администратора».</li>
+      <li data-i18n="gate.step3">Запустите SweepTweak.Desktop.exe от имени администратора.</li>
     </ol>
     <div class="admin-gate-actions"><button type="button" class="btn btn-primary" id="admin-gate-stop" data-i18n="gate.stop">Остановить сервер</button></div>
-    <p class="admin-gate-stopped" id="admin-gate-stopped" data-i18n="gate.stopped" hidden>Сервер остановлен. Закройте вкладку и запустите SweepTweak.bat от имени администратора.</p>
+    <p class="admin-gate-stopped" id="admin-gate-stopped" data-i18n="gate.stopped" hidden>Приложение остановлено. Закройте окно и запустите SweepTweak.Desktop.exe от имени администратора.</p>
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -559,9 +559,9 @@
 <div class="stopped" id="stopped" hidden>
   <div class="stopped-card">
     <span class="empty-icon"><svg class="icon"><use href="#i-power"/></svg></span>
-    <h2 data-i18n="quit.title">Сервер остановлен</h2>
-    <p data-i18n="quit.body">Фоновые процессы завершены. Вкладку можно закрыть — запустить сервер снова можно через SweepTweak.bat.</p>
-    <button class="btn btn-sm" id="stopped-close" type="button" data-i18n="quit.close">Закрыть вкладку</button>
+    <h2 data-i18n="quit.title">SweepTweak остановлен</h2>
+    <p data-i18n="quit.body">Фоновые процессы завершены. Окно можно закрыть — запустить SweepTweak снова можно через ярлык.</p>
+    <button class="btn btn-sm" id="stopped-close" type="button" data-i18n="quit.close">Закрыть окно</button>
   </div>
 </div>
 

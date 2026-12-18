@@ -1,15 +1,16 @@
 ﻿# ==================================================================
-#  SweepTweak v1.1.1 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.2.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
 param(
     [int]$Port = 0,
-    [switch]$NoBrowser,
-    [switch]$Restart
+    [switch]$Restart,
+    [string]$DataDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ($DataDir) { $env:SWEEPTWEAK_DATA_DIR = $DataDir }
 $script:Root = Split-Path -Parent $PSScriptRoot
 $script:EngineDir = Join-Path $script:Root 'engine'
 $script:WebDir = $PSScriptRoot
@@ -245,7 +246,7 @@ function Get-ReleaseInfo {
     return [pscustomobject]$info
 }
 
-function Install-ReleaseUpdate {
+function Prepare-DesktopUpdate {
     $repo = Get-UpdateRepo
     $info = Get-ReleaseInfo $repo
     if (-not $info.ok) { return @{ ok = $false; error = $(if ($info.error) { $info.error } else { 'update_check_failed' }) } }
@@ -253,12 +254,13 @@ function Install-ReleaseUpdate {
     if (-not $info.hasUpdate) { return @{ ok = $false; error = 'up_to_date'; currentVersion = [string]$script:Version } }
     $downloadUrl = if ($info.assetUrl) { $info.assetUrl } elseif ($info.zipUrl) { $info.zipUrl } else { '' }
     if (-not $downloadUrl) { return @{ ok = $false; error = 'no_update_asset' } }
+
     $stamp = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $work = Join-Path $env:TEMP ('SweepTweak-update-' + $stamp)
+    $updatesRoot = Join-Path $script:DataDir 'updates'
+    $work = Join-Path $updatesRoot ('download-' + $stamp)
     $zip = Join-Path $work 'update.zip'
-    $staging = Join-Path $work 'stage'
-    [void](New-Item -ItemType Directory -Force -Path $work -ErrorAction SilentlyContinue)
-    [void](New-Item -ItemType Directory -Force -Path $staging -ErrorAction SilentlyContinue)
+    $stage = Join-Path $work 'stage'
+    [void](New-Item -ItemType Directory -Force -Path $stage -ErrorAction SilentlyContinue)
     try {
         try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
         $headers = @{ 'User-Agent' = ('SweepTweak/' + $script:Version) }
@@ -277,66 +279,44 @@ function Install-ReleaseUpdate {
                 if ([IO.Path]::IsPathRooted($entry.FullName) -or $entry.FullName -match '(^|[\\/])\.\.([\\/]|$)') { throw 'unsafe archive entry' }
             }
         } finally { $archive.Dispose() }
-        Expand-Archive -LiteralPath $zip -DestinationPath $staging -Force -ErrorAction Stop
-        $source = $null
-        if ((Test-Path -LiteralPath (Join-Path $staging 'web\server.ps1')) -and (Test-Path -LiteralPath (Join-Path $staging 'engine\Engine.ps1'))) { $source = $staging }
-        if (-not $source) {
-            foreach ($d in @(Get-ChildItem -LiteralPath $staging -Directory -Force -ErrorAction SilentlyContinue)) {
-                if ((Test-Path -LiteralPath (Join-Path $d.FullName 'web\server.ps1')) -and (Test-Path -LiteralPath (Join-Path $d.FullName 'engine\Engine.ps1'))) { $source = $d.FullName; break }
+        Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force -ErrorAction Stop
+
+        $package = $null
+        $candidates = @($stage)
+        $candidates += @(Get-ChildItem -LiteralPath $stage -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+        foreach ($candidate in $candidates) {
+            if ((Test-Path -LiteralPath (Join-Path $candidate 'SweepTweak.Desktop.exe')) -and
+                (Test-Path -LiteralPath (Join-Path $candidate 'runtime\web\server.ps1')) -and
+                (Test-Path -LiteralPath (Join-Path $candidate 'runtime\engine\Engine.ps1'))) {
+                $package = $candidate
+                break
             }
         }
-        if (-not $source) { throw 'archive does not contain SweepTweak files' }
-        $stagedEngine = Join-Path $source 'engine\Engine.ps1'
+        if (-not $package) { throw 'archive does not contain SweepTweak Desktop files' }
+
         $stagedVersion = ''
-        try {
-            $engineText = Get-Content -LiteralPath $stagedEngine -Raw -Encoding UTF8
-            if ($engineText -match '\$script:Version\s*=\s*''([^'']+)''') { $stagedVersion = [string]$Matches[1] }
-        } catch { }
+        $stagedEngine = Join-Path $package 'runtime\engine\Engine.ps1'
+        $engineText = Get-Content -LiteralPath $stagedEngine -Raw -Encoding UTF8
+        if ($engineText -match '\$script:Version\s*=\s*''([^'']+)''') { $stagedVersion = [string]$Matches[1] }
         if (-not $stagedVersion) { throw 'update version not found' }
         $stagedClean = $stagedVersion.Trim().TrimStart('v', 'V')
         $latestClean = ([string]$info.latestVersion).Trim().TrimStart('v', 'V')
         if ($stagedClean -ne $latestClean) { throw ('update version mismatch: archive ' + $stagedClean + ', release ' + $latestClean) }
         if (-not (Test-VersionGreater $stagedClean $script:Version)) { throw 'update is not newer than current version' }
-        $backupRoot = Join-Path (Join-Path $script:DataDir 'backup') ('update-' + $stamp)
-        $backupRels = New-Object System.Collections.Generic.List[string]
-        $createdRels = New-Object System.Collections.Generic.List[string]
-        $copied = 0
-        try {
-            Get-ChildItem -LiteralPath $source -Recurse -File -Force | ForEach-Object {
-                $rel = $_.FullName.Substring($source.Length).TrimStart('\')
-                if ($rel -match '^(\.git|_qa|\._archive|\.gitignore)(\\|$)') { return }
-                $dest = Join-Path $script:Root $rel
-                $destDir = Split-Path -Parent $dest
-                if (-not (Test-Path -LiteralPath $destDir)) { [void](New-Item -ItemType Directory -Force -Path $destDir -ErrorAction SilentlyContinue) }
-                if (Test-Path -LiteralPath $dest) {
-                    $b = Join-Path $backupRoot $rel
-                    $bdir = Split-Path -Parent $b
-                    if (-not (Test-Path -LiteralPath $bdir)) { [void](New-Item -ItemType Directory -Force -Path $bdir -ErrorAction SilentlyContinue) }
-                    Copy-Item -LiteralPath $dest -Destination $b -Force -ErrorAction Stop
-                    $backupRels.Add($rel)
-                } else {
-                    $createdRels.Add($rel)
-                }
-                Copy-Item -LiteralPath $_.FullName -Destination $dest -Force -ErrorAction Stop
-                $copied++
-            }
-        } catch {
-            foreach ($r in $backupRels) {
-                try {
-                    $b = Join-Path $backupRoot $r
-                    $dest = Join-Path $script:Root $r
-                    if (Test-Path -LiteralPath $b) { Copy-Item -LiteralPath $b -Destination $dest -Force -ErrorAction Stop }
-                } catch { }
-            }
-            foreach ($r in $createdRels) {
-                try {
-                    $dest = Join-Path $script:Root $r
-                    if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue }
-                } catch { }
-            }
-            throw
-        }
-        return @{ ok = $true; version = $info.latestVersion; copied = $copied; backup = $backupRoot }
+
+        $pendingDir = Join-Path $updatesRoot ('pending-' + $stamp)
+        Move-Item -LiteralPath $package -Destination $pendingDir -Force
+        if (-not (Test-Path -LiteralPath (Join-Path $pendingDir 'SweepTweak.Desktop.exe'))) { throw 'update staging failed' }
+        $manifestPath = Join-Path $updatesRoot 'pending.json'
+        $manifestJson = ([ordered]@{ package = $pendingDir; version = $stagedClean; createdAt = (Get-Date).ToString('o') } | ConvertTo-Json -Compress)
+        $manifestTmp = $manifestPath + '.tmp'
+        [IO.File]::WriteAllText($manifestTmp, $manifestJson, [Text.UTF8Encoding]::new($false))
+        Move-Item -LiteralPath $manifestTmp -Destination $manifestPath -Force
+        Get-ChildItem -LiteralPath $updatesRoot -Directory -Filter 'pending-*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -ne $pendingDir } |
+            ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
+
+        return @{ ok = $true; version = $stagedVersion; desktopUpdate = $true; restartRequired = $true; package = $pendingDir }
     } catch {
         return @{ ok = $false; error = $_.Exception.Message }
     } finally {
@@ -828,7 +808,8 @@ function Handle-Request($Request) {
 
     if ($method -eq 'POST' -and $path -eq '/api/shortcuts') {
         $created = @(New-AppShortcuts)
-        Write-Json $stream @{ ok = ($created.Count -gt 0); created = $created }
+        $ok = ($created.Count -ge 2)
+        Write-Json $stream @{ ok = $ok; created = $created }
         return $false
     }
 
@@ -1046,47 +1027,7 @@ function Handle-Request($Request) {
     }
 
     if ($method -eq 'POST' -and $path -eq '/api/update-install') {
-        $result = Install-ReleaseUpdate
-        if (-not $result.ok) {
-            Write-Json $stream $result
-            return $false
-        }
-        $newUrl = ''
-        $restarting = $false
-        $p = $null
-        $outFile = ''
-        $errFile = ''
-        try {
-            try { Stop-AllJobs } catch { }
-            $serverPath = Join-Path $script:WebDir 'server.ps1'
-            $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-            if (-not (Test-Path -LiteralPath $psExe)) { $psExe = 'powershell.exe' }
-            $outFile = Join-Path $env:TEMP ('SweepTweak-restart-' + [guid]::NewGuid().ToString('N') + '.out')
-            $errFile = Join-Path $env:TEMP ('SweepTweak-restart-' + [guid]::NewGuid().ToString('N') + '.err')
-            $argLine = '-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -NoBrowser -Restart' -f $serverPath
-            $p = Start-Process -FilePath $psExe -ArgumentList $argLine -WindowStyle Hidden -RedirectStandardOutput $outFile -RedirectStandardError $errFile -PassThru
-            for ($i = 0; $i -lt 60; $i++) {
-                Start-Sleep -Milliseconds 250
-                if (Test-Path -LiteralPath $outFile) {
-                    try {
-                        $fs = [IO.File]::Open($outFile, 'Open', 'Read', 'ReadWrite')
-                        try { $sr = New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd() } finally { $fs.Close() }
-                        $m = [regex]::Match($txt, 'http://127\.0\.0\.1:\d+/\?token=[0-9a-f]+')
-                        if ($m.Success) { $newUrl = $m.Value; $restarting = $true; break }
-                    } catch { }
-                }
-                if ($p -and $p.HasExited) { break }
-            }
-        } catch { }
-        $result['restarting'] = $restarting
-        $result['newUrl'] = $newUrl
-        if (-not $restarting) {
-            if ($p -and -not $p.HasExited) { try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch { } }
-            if ($outFile) { try { Remove-Item -LiteralPath $outFile -Force -ErrorAction SilentlyContinue } catch { } }
-            if ($errFile) { try { Remove-Item -LiteralPath $errFile -Force -ErrorAction SilentlyContinue } catch { } }
-        }
-        Write-Json $stream $result
-        if ($restarting) { $script:Stopping = $true }
+        Write-Json $stream (Prepare-DesktopUpdate)
         return $false
     }
 
@@ -1157,7 +1098,9 @@ function Save-RuntimeInfo {
         Move-Item -LiteralPath $tmp -Destination $script:RuntimePath -Force
         $script:OwnsRuntime = $true
     }
-    catch { }
+    catch {
+        if ($env:SWEEPTWEAK_DESKTOP) { Write-Host ("  [desktop] runtime save failed: " + $_.Exception.Message) }
+    }
 }
 
 function Remove-OwnRuntime {
@@ -1218,9 +1161,7 @@ try {
         Write-Host '  SweepTweak уже запущен.' -ForegroundColor DarkGray
         Write-Host ("  Адрес: {0}" -f $existingUrl) -ForegroundColor White
         Write-Host ''
-        if (-not $NoBrowser) {
-            try { Start-Process $existingUrl | Out-Null } catch { }
-        }
+        Write-Host '  Это локальный сервер SweepTweak Desktop.' -ForegroundColor DarkGray
     }
     else {
         if ($instanceMutexHeld -and -not $Restart) { Stop-LegacyInstances }
@@ -1230,19 +1171,35 @@ try {
         $actualPort = $listener.LocalEndpoint.Port
         $url = "http://127.0.0.1:$actualPort/?token=$($script:Token)"
         Save-RuntimeInfo -Url $url -Port $actualPort
+        if ($env:SWEEPTWEAK_DESKTOP) {
+            Write-Host ("  [desktop] dataDir={0}; runtimePath={1}; runtimeExists={2}; env={3}" -f $script:DataDir, $script:RuntimePath, (Test-Path -LiteralPath $script:RuntimePath), $env:SWEEPTWEAK_DATA_DIR)
+        }
         if ($instanceMutexHeld) {
             try { $instanceMutex.ReleaseMutex() } catch { }
             $instanceMutexHeld = $false
         }
 
         Write-Host ''
-        Write-Host '  SweepTweak — веб-интерфейс запущен' -ForegroundColor Cyan
+        Write-Host '  SweepTweak — локальный сервер запущен' -ForegroundColor Cyan
         Write-Host ("  Адрес: {0}" -f $url) -ForegroundColor White
-        Write-Host '  Остановить: кнопка «Остановить сервер» вверху страницы или в настройках.' -ForegroundColor DarkGray
+        Write-Host '  Остановить: закройте окно SweepTweak Desktop.' -ForegroundColor DarkGray
         Write-Host ''
 
-        if (-not $NoBrowser) {
-            try { Start-Process $url | Out-Null } catch { }
+        # The public 1.1.1 updater copied the desktop release next to its old
+        # root and restarted this top-level web\server.ps1 with -Restart. It has
+        # no way to open the new window itself, so do it here. The desktop
+        # wrapper starts its server from runtime\web and sets
+        # SWEEPTWEAK_DESKTOP, which keeps that normal path out of this branch.
+        if ($Restart -and -not $env:SWEEPTWEAK_DESKTOP) {
+            $legacyDesktop = Join-Path $script:Root 'SweepTweak.Desktop.exe'
+            if ((Test-Path -LiteralPath $legacyDesktop) -and
+                (Test-Path -LiteralPath (Join-Path $script:Root 'runtime\web\server.ps1'))) {
+                try {
+                    Start-Sleep -Milliseconds 200
+                    Start-Process -FilePath $legacyDesktop -WorkingDirectory $script:Root | Out-Null
+                    Write-Host '  Запускаю окно SweepTweak Desktop...' -ForegroundColor DarkGray
+                } catch { }
+            }
         }
 
         try {

@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.1.1 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.2.0 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -539,12 +539,11 @@ function New-AppShortcuts {
         $ws = New-Object -ComObject WScript.Shell
         $desktop = [Environment]::GetFolderPath('Desktop')
         $programs = [Environment]::GetFolderPath('Programs')
-        $server = Join-Path $script:AppRoot 'web\server.ps1'
-        $icon = Join-Path $script:AppRoot 'web\favicon.ico'
+        $appDir = Split-Path -Parent $script:Root
+        $exe = Join-Path $appDir 'SweepTweak.Desktop.exe'
+        $icon = Join-Path (Join-Path $script:Root 'web') 'favicon.ico'
         if (-not (Test-Path -LiteralPath $icon)) { $icon = Join-Path $env:SystemRoot 'System32\cleanmgr.exe' }
-        $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        if (-not (Test-Path -LiteralPath $ps)) { $ps = 'powershell.exe' }
-        $args = '-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $server + '"'
+        if (-not (Test-Path -LiteralPath $exe)) { Write-Log 'Не найден SweepTweak.Desktop.exe для ярлыка' -Level Warn; return $created }
         $desc = 'SweepTweak — очистка Windows от временных файлов и кэшей'
 
         # Убираем старые ярлыки прежней версии
@@ -558,17 +557,54 @@ function New-AppShortcuts {
             }
         }
 
+        # Create the shortcut in our writable profile first, then copy it to
+        # Desktop / Start Menu. If a valid SweepTweak shortcut already exists,
+        # leave it in place and report success without another write attempt.
+        $shortcutDir = Join-Path $script:DataDir 'shortcuts'
+        if (-not (Test-Path -LiteralPath $shortcutDir)) { [void](New-Item -ItemType Directory -Force -Path $shortcutDir -ErrorAction SilentlyContinue) }
+        $master = Join-Path $shortcutDir 'SweepTweak.lnk'
+        $lnk = $ws.CreateShortcut($master)
+        $lnk.TargetPath = $exe
+        $lnk.Arguments = ''
+        $lnk.WorkingDirectory = $appDir
+        $lnk.IconLocation = "$icon,0"
+        $lnk.Description = $desc
+        $lnk.Save()
+        Write-Log ('Ярлык подготовлен: ' + $master)
+
         foreach ($dir in @($desktop, $programs)) {
             if (-not $dir) { continue }
             $path = Join-Path $dir 'SweepTweak.lnk'
-            $lnk = $ws.CreateShortcut($path)
-            $lnk.TargetPath = $ps
-            $lnk.Arguments = $args
-            $lnk.WorkingDirectory = $script:AppRoot
-            $lnk.IconLocation = "$icon,0"
-            $lnk.Description = $desc
-            $lnk.Save()
-            $created += $path
+            $ok = $false
+            try {
+                $existing = $ws.CreateShortcut($path)
+                if ($existing.TargetPath -and
+                    $existing.TargetPath -like '*SweepTweak.Desktop.exe' -and
+                    (Test-Path -LiteralPath $existing.TargetPath)) { $ok = $true }
+            } catch { }
+            if (-not $ok) {
+                try {
+                    Copy-Item -LiteralPath $master -Destination $path -Force -ErrorAction Stop
+                    try {
+                        $check = $ws.CreateShortcut($path)
+                        if ($check.TargetPath -eq $exe) { $ok = $true }
+                    } catch { }
+                    if ($ok) { Write-Log ('Ярлык скопирован: ' + $path) }
+                } catch {
+                    Write-Log ('Не удалось скопировать ярлык в ' + $path + ': ' + $_.Exception.Message) -Level Warn
+                }
+            }
+            if ($ok -and -not $created.Contains($path)) {
+                $created += $path
+            }
+        }
+        if ($created.Count -gt 0) {
+            try {
+                if (-not ('SweepTweakShellNotify' -as [type])) {
+                    Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class SweepTweakShellNotify { [DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2); }'
+                }
+                [SweepTweakShellNotify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+            } catch { }
         }
     }
     catch { Write-Log "Ошибка создания ярлыков: $($_.Exception.Message)" -Level Warn }
