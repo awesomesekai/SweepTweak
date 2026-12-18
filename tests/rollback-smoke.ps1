@@ -39,9 +39,11 @@ try {
     [IO.File]::WriteAllText((Join-Path $package 'Update-Desktop.ps1'), [IO.File]::ReadAllText($helper), [Text.UTF8Encoding]::new($true))
 
     $helperText = [IO.File]::ReadAllText($helper)
-    $insert = '$copied++; if ($copied -ge $files.Count) { throw ''QA injected copy failure'' }'
-    $injected = $helperText.Replace('$copied++', $insert)
-    if ($injected -eq $helperText) { throw 'Could not inject test failure into helper copy' }
+    $filesMarker = '$files = @(Get-ChildItem -LiteralPath $source -Recurse -File -Force)'
+    $injected = $helperText.Replace($filesMarker, $filesMarker + '; Write-UpdateLog ("QA files=" + $files.Count)')
+    $copiedMarker = 'Write-UpdateLog ("copied $copied files")'
+    $injected = $injected.Replace($copiedMarker, 'throw ''QA injected copy failure''')
+    if ($injected -eq $helperText -or -not $injected.Contains('QA injected copy failure')) { throw 'Could not inject test failure into helper copy' }
     $testHelper = Join-Path $tmp 'Update-Desktop.test.ps1'
     [IO.File]::WriteAllText($testHelper, $injected, [Text.UTF8Encoding]::new($true))
     $logPath = Join-Path $data 'logs\rollback.log'
