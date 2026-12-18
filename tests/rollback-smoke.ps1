@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -41,8 +41,8 @@ try {
     $helperText = [IO.File]::ReadAllText($helper)
     $filesMarker = '$files = @(Get-ChildItem -LiteralPath $source -Recurse -File -Force)'
     $injected = $helperText.Replace($filesMarker, $filesMarker + '; Write-UpdateLog ("QA files=" + $files.Count)')
-    $copiedMarker = 'Write-UpdateLog ("copied $copied files")'
-    $injected = $injected.Replace($copiedMarker, 'throw ''QA injected copy failure''')
+    $insert = '$copied++; if ($copied -ge $files.Count) { throw ''QA injected copy failure'' }'
+    $injected = $injected.Replace('$copied++', $insert)
     if ($injected -eq $helperText -or -not $injected.Contains('QA injected copy failure')) { throw 'Could not inject test failure into helper copy' }
     $testHelper = Join-Path $tmp 'Update-Desktop.test.ps1'
     [IO.File]::WriteAllText($testHelper, $injected, [Text.UTF8Encoding]::new($true))
