@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)][int]$ParentPid,
     [Parameter(Mandatory = $true)][string]$Package,
     [Parameter(Mandatory = $true)][string]$AppDir,
@@ -52,8 +52,9 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $Package 'SweepTweak.Desktop.exe'))) { throw 'package does not contain SweepTweak.Desktop.exe' }
     if (-not (Test-Path -LiteralPath (Join-Path $Package 'runtime\web\server.ps1'))) { throw 'package does not contain runtime files' }
 
-    $source = (Resolve-Path -LiteralPath $Package).Path
-    $target = (Resolve-Path -LiteralPath $AppDir).Path
+    # FullName from Get-Item expands 8.3 short names, so it matches child FullName values.
+    $source = (Get-Item -LiteralPath $Package).FullName
+    $target = (Get-Item -LiteralPath $AppDir).FullName
     $files = @(Get-ChildItem -LiteralPath $source -Recurse -File -Force)
 
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
