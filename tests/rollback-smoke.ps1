@@ -64,7 +64,12 @@ try {
     $backup = Get-ChildItem -LiteralPath (Join-Path $data 'backup') -Directory -Filter 'update-desktop-*' -ErrorAction SilentlyContinue | Select-Object -First 1
     Check 'backup directory created' ($null -ne $backup)
     if ($backup) {
-        Check 'backup has old exe' ((Get-Content -LiteralPath (Join-Path $backup.FullName 'SweepTweak.Desktop.exe') -Raw).Trim() -eq $oldExe)
+        $backupFiles = @(Get-ChildItem -LiteralPath $backup.FullName -Recurse -File -ErrorAction SilentlyContinue)
+        $backupExe = @($backupFiles | Where-Object { $_.Name -eq 'SweepTweak.Desktop.exe' } | Select-Object -First 1)
+        if ($backupExe.Count -eq 0) {
+            Write-Host ('Backup files: ' + (($backupFiles | ForEach-Object { $_.FullName.Substring($backup.FullName.Length).TrimStart('\') }) -join ', ')) -ForegroundColor Yellow
+        }
+        Check 'backup has old exe' ($backupExe.Count -gt 0 -and ((Get-Content -LiteralPath $backupExe[0].FullName -Raw).Trim() -eq $oldExe))
     }
 }
 finally {
