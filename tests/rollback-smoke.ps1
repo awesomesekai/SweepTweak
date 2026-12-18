@@ -51,6 +51,7 @@ try {
     Check 'helper exits non-zero after injected failure' ($exitCode -ne 0)
 
     $log = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Raw -Encoding UTF8 } else { '' }
+    if ($log) { Write-Host ('HELPER LOG: ' + (($log -split '\r?\n' | Where-Object { $_.Trim() }) -join ' | ')) }
     Check 'log says rolling back' ($log -match 'rolling back update')
     Check 'rollback finished without errors' ($log -match 'rollback finished; restored=\d+; rollbackErrors=0')
     Check 'old exe restored' ((Get-Content -LiteralPath (Join-Path $app 'SweepTweak.Desktop.exe') -Raw).Trim() -eq $oldExe)
