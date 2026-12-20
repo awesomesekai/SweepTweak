@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.2.0 — ядро (чистый PowerShell, без компиляции C#)
+#  SweepTweak v1.3.0 — ядро (чистый PowerShell, без компиляции C#)
 #  Конфиг, локализация, цели, параллельный скан, безопасное удаление,
 #  отчёты, история, журнал, уведомления.
 #  Совместимо с Windows PowerShell 5.1 и PowerShell 7 на Windows.
@@ -7,7 +7,7 @@
 
 $script:EngineDir = $PSScriptRoot
 $script:AppRoot = Split-Path -Parent $PSScriptRoot
-$script:Version = '1.2.0'
+$script:Version = '1.3.0'
 $script:AppName = 'SweepTweak'
 $script:IsPS7 = ($PSVersionTable.PSVersion.Major -ge 6)
 $script:Settings = $null
@@ -811,25 +811,47 @@ function Get-HistoryFile { return (Join-Path (Get-DataDir) 'history.json') }
 
 function Add-History($Report) {
     $file = Get-HistoryFile
-    $list = @()
-    if (Test-Path -LiteralPath $file) {
-        try {
-            $parsed = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ($null -ne $parsed) { $list = @($parsed) }
+    $mutex = $null
+    $locked = $false
+    try {
+        # Jobs run in parallel runspaces; serialise the read-modify-write so
+        # two cleanups cannot overwrite each other's history entry.
+        $mutex = New-Object System.Threading.Mutex($false, 'Local\SweepTweak-History')
+        try { $locked = $mutex.WaitOne(5000) }
+        catch [System.Threading.AbandonedMutexException] { $locked = $true }
+        if (-not $locked) { return }
+        $list = @()
+        if (Test-Path -LiteralPath $file) {
+            try {
+                $parsed = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($null -ne $parsed) { $list = @($parsed) }
+            }
+            catch { $list = @() }
         }
-        catch { $list = @() }
+        $list += [pscustomobject]@{
+            at         = $Report.finishedAt
+            freed      = [long]$Report.freed
+            freedText  = [string]$Report.freedText
+            items      = @($Report.items).Count
+            reportFile = if ($Report.PSObject.Properties['reportFile']) { [string]$Report.reportFile } else { $null }
+        }
+        $limit = 300
+        try { $limit = [int](Get-Settings).historyLimit } catch { }
+        if ($list.Count -gt $limit) { $list = $list[($list.Count - $limit)..($list.Count - 1)] }
+        try {
+            $tmp = $file + '.tmp'
+            $json = $list | ConvertTo-Json -Depth 4
+            [IO.File]::WriteAllText($tmp, $json, [Text.UTF8Encoding]::new($true))
+            Move-Item -LiteralPath $tmp -Destination $file -Force
+        }
+        catch { }
     }
-    $list += [pscustomobject]@{
-        at         = $Report.finishedAt
-        freed      = [long]$Report.freed
-        freedText  = [string]$Report.freedText
-        items      = @($Report.items).Count
-        reportFile = if ($Report.PSObject.Properties['reportFile']) { [string]$Report.reportFile } else { $null }
+    finally {
+        if ($mutex) {
+            if ($locked) { try { $mutex.ReleaseMutex() } catch { } }
+            try { $mutex.Dispose() } catch { }
+        }
     }
-    $limit = 300
-    try { $limit = [int](Get-Settings).historyLimit } catch { }
-    if ($list.Count -gt $limit) { $list = $list[($list.Count - $limit)..($list.Count - 1)] }
-    try { $list | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $file -Encoding UTF8 } catch { }
 }
 
 function Get-HistorySummary {

@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.2.0 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.3.0 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -28,7 +28,9 @@ $script:BigFileScript = {
         }
         catch { }
     }
-    return $out.ToArray()
+    # Wrap in a unary comma so PowerShell does not enumerate the result:
+    # Invoke-Parallel keeps the first output object of each worker.
+    return ,$out.ToArray()
 }
 
 function Get-HealthReport {
@@ -609,4 +611,272 @@ function New-AppShortcuts {
     }
     catch { Write-Log "Ошибка создания ярлыков: $($_.Exception.Message)" -Level Warn }
     return $created
+}
+
+# ------------------------------------------------------------------
+#  Интернетометр
+# ------------------------------------------------------------------
+function Get-SpeedLatencyStat {
+    param([double[]]$Values)
+    if (-not $Values -or $Values.Count -eq 0) {
+        return [pscustomobject]@{ count = 0; min = 0; avg = 0; max = 0; median = 0; jitter = 0 }
+    }
+    $avg = [math]::Round((($Values | Measure-Object -Average).Average), 1)
+    $min = [math]::Round((($Values | Measure-Object -Minimum).Minimum), 1)
+    $max = [math]::Round((($Values | Measure-Object -Maximum).Maximum), 1)
+    $sum = 0
+    for ($i = 1; $i -lt $Values.Count; $i++) { $sum += [math]::Abs($Values[$i] - $Values[$i - 1]) }
+    $jitter = 0
+    if ($Values.Count -gt 1) { $jitter = [math]::Round(($sum / ($Values.Count - 1)), 1) }
+    $sorted = @($Values | Sort-Object)
+    if ($Values.Count % 2 -eq 1) { $median = $sorted[[int](($Values.Count - 1) / 2)] }
+    else { $median = ($sorted[$Values.Count / 2 - 1] + $sorted[$Values.Count / 2]) / 2 }
+    $median = [math]::Round([double]$median, 1)
+    return [pscustomobject]@{ count = $Values.Count; min = $min; avg = $avg; max = $max; median = $median; jitter = $jitter }
+}
+
+function Invoke-SpeedTest {
+    param(
+        [scriptblock]$Progress = $null,
+        [double]$DownloadSeconds = 8,
+        [double]$UploadSeconds = 6
+    )
+    $emit = { param($stage, $data) if ($Progress) { try { & $Progress $stage $data } catch { } } }
+    $started = Get-Date
+    $oldProgress = $ProgressPreference
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+        $base = 'https://speed.cloudflare.com'
+        $ua = 'SweepTweak/' + [string]$script:Version
+
+        # Warm up DNS/TLS.
+        & $emit 'ping' $null
+        try {
+            $null = Invoke-WebRequest -Uri ($base + '/__down?bytes=0') -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
+        } catch {
+            throw ('Сервер скорости недоступен: ' + $_.Exception.Message)
+        }
+
+        # ICMP ping: 10 samples, publishing the running average after every reply.
+        $icmp = @()
+        $icmpLost = 0
+        try {
+            $pinger = New-Object System.Net.NetworkInformation.Ping
+            $icmpSw = [Diagnostics.Stopwatch]::StartNew()
+            for ($i = 0; $i -lt 10; $i++) {
+                if ($icmpSw.Elapsed.TotalSeconds -ge 4) { break }
+                try {
+                    $reply = $pinger.Send('1.1.1.1', 900)
+                    if ($reply -and ($reply.Status -eq 'Success')) { $icmp += [double]$reply.RoundtripTime }
+                    else { $icmpLost++ }
+                } catch { $icmpLost++ }
+                if ($icmp.Count -gt 0) {
+                    $pnow = Get-SpeedLatencyStat $icmp
+                    $lnow = [math]::Round((100.0 * $icmpLost / ($icmp.Count + $icmpLost)), 1)
+                    & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $pnow.avg; jitter = $pnow.jitter; loss = $lnow; samples = $pnow.count } }
+                }
+            }
+        } catch { $icmpLost = 10 }
+
+        # HTTP latency for details and as a fallback when ICMP is blocked.
+        $http = @()
+        $httpTried = 0
+        $httpSw = [Diagnostics.Stopwatch]::StartNew()
+        for ($i = 0; $i -lt 8; $i++) {
+            if ($http.Count -gt 0 -and $httpSw.Elapsed.TotalSeconds -ge 4) { break }
+            $httpTried++
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            try {
+                $null = Invoke-WebRequest -Uri ($base + '/__down?bytes=0&r=' + [guid]::NewGuid().ToString('N').Substring(0, 8)) -UseBasicParsing -TimeoutSec 12 -ErrorAction Stop
+                $sw.Stop()
+                $http += [double]$sw.Elapsed.TotalMilliseconds
+            } catch { }
+            if ($icmp.Count -eq 0 -and $http.Count -gt 0) {
+                $hnow = Get-SpeedLatencyStat $http
+                $hloss = [math]::Round((100.0 * ($httpTried - $http.Count) / [math]::Max(1, $httpTried)), 1)
+                & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $hnow.avg; jitter = $hnow.jitter; loss = $hloss; samples = $hnow.count } }
+            }
+        }
+        if ($http.Count -eq 0) { throw 'Сервер скорости не ответил на запросы задержки.' }
+        $httpStat = Get-SpeedLatencyStat $http
+        $httpLoss = [math]::Round((100.0 * ($httpTried - $http.Count) / [math]::Max(1, $httpTried)), 1)
+        $pingStat = $null
+        $pingSource = 'icmp'
+        $pingLoss = 0
+        if ($icmp.Count -gt 0) {
+            $pingStat = Get-SpeedLatencyStat $icmp
+            $pingLoss = [math]::Round((100.0 * $icmpLost / ($icmp.Count + $icmpLost)), 1)
+        } else {
+            $pingSource = 'http'
+            $pingStat = $httpStat
+            $pingLoss = $httpLoss
+        }
+        $livePing = @{ avg = $pingStat.avg; jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count }
+
+        # Download: four parallel streams per round; aggregate rate is emitted live after every round.
+        & $emit 'download' $null
+        $downTarget = [math]::Max(1.0, $DownloadSeconds)
+        $downMax = 120MB
+        $downTotal = [long]0
+        $downCount = 0
+        $downChunk = 2MB
+        $downStreams = 4
+        try { Add-Type -AssemblyName System.Net.Http -ErrorAction Stop } catch { }
+        try {
+            $limit = [Net.ServicePointManager]::DefaultConnectionLimit
+            if ($limit -lt 32) { [Net.ServicePointManager]::DefaultConnectionLimit = 32 }
+        } catch { }
+        $downClient = $null
+        $downSw = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $downClient = New-Object System.Net.Http.HttpClient
+            $downClient.Timeout = [TimeSpan]::FromSeconds(120)
+            $downClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+            while ($downSw.Elapsed.TotalSeconds -lt $downTarget -and ($downTotal + ($downStreams * $downChunk)) -le $downMax -and $downCount -lt 80) {
+                $tasks = @()
+                for ($s = 0; $s -lt $downStreams; $s++) {
+                    $url = $base + '/__down?bytes=' + [int]$downChunk + '&r=' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+                    $tasks += $downClient.GetByteArrayAsync($url)
+                }
+                try {
+                    [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
+                } catch {
+                    throw ('Не удалось измерить загрузку: ' + $_.Exception.GetBaseException().Message)
+                }
+                $gotRound = [long]0
+                foreach ($task in $tasks) {
+                    if ($task.IsFaulted) { throw ('Не удалось измерить загрузку: ' + $task.Exception.GetBaseException().Message) }
+                    $gotRound += [long]$task.Result.Length
+                }
+                if ($gotRound -le 0) { throw 'Сервер скорости вернул пустой ответ загрузки.' }
+                $downTotal += $gotRound
+                $downCount++
+                $downElapsed = $downSw.Elapsed.TotalSeconds
+                if ($downElapsed -le 0) { throw 'Не удалось определить время загрузки.' }
+                $downLiveMbps = [math]::Round((([double]$downTotal * 8 / $downElapsed) / 1000000), 2)
+                & $emit 'download' @{ stage = 'download'; ping = $livePing; download = @{ mbps = $downLiveMbps; bytes = $downTotal; seconds = [math]::Round($downElapsed, 2) } }
+            }
+        } finally {
+            $downSw.Stop()
+            if ($downClient) { try { $downClient.Dispose() } catch { } }
+        }
+        if ($downTotal -le 0 -or $downSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить загрузку.' }
+        $downSec = [math]::Round($downSw.Elapsed.TotalSeconds, 2)
+        $downMbps = [math]::Round((([double]$downTotal * 8 / $downSw.Elapsed.TotalSeconds) / 1000000), 2)
+        $liveDownload = @{ mbps = $downMbps; bytes = $downTotal; seconds = $downSec; samples = $downCount; streams = $downStreams }
+        & $emit 'download' @{ stage = 'download'; ping = $livePing; download = $liveDownload }
+
+        # Upload: six parallel streams per round; aggregate rate is emitted live after every round.
+        & $emit 'upload' $null
+        $upTarget = [math]::Max(1.0, $UploadSeconds)
+        $upMax = 96MB
+        $upTotal = [long]0
+        $upCount = 0
+        $upChunk = 1MB
+        $upStreams = 6
+        $rng = New-Object System.Random
+        $upBuffer = New-Object byte[] ([int]$upChunk)
+        $rng.NextBytes($upBuffer)
+        try { Add-Type -AssemblyName System.Net.Http -ErrorAction Stop } catch { }
+        try {
+            $limit = [Net.ServicePointManager]::DefaultConnectionLimit
+            if ($limit -lt 32) { [Net.ServicePointManager]::DefaultConnectionLimit = 32 }
+        } catch { }
+        $upClient = $null
+        $upSw = [Diagnostics.Stopwatch]::StartNew()
+        try {
+            $upClient = New-Object System.Net.Http.HttpClient
+            $upClient.Timeout = [TimeSpan]::FromSeconds(120)
+            $upClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+            $upClient.DefaultRequestHeaders.ExpectContinue = $false
+            while ($upSw.Elapsed.TotalSeconds -lt $upTarget -and ($upTotal + ($upStreams * $upChunk)) -le $upMax -and $upCount -lt 80) {
+                $tasks = @()
+                $contents = @()
+                for ($s = 0; $s -lt $upStreams; $s++) {
+                    $content = New-Object System.Net.Http.ByteArrayContent(, $upBuffer)
+                    $content.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/octet-stream')
+                    $contents += $content
+                    $tasks += $upClient.PostAsync($base + '/__up', $content)
+                }
+                try {
+                    [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
+                } catch {
+                    throw ('Не удалось измерить отдачу: ' + $_.Exception.GetBaseException().Message)
+                }
+                foreach ($task in $tasks) {
+                    if ($task.IsFaulted) { throw ('Не удалось измерить отдачу: ' + $task.Exception.GetBaseException().Message) }
+                    $resp = $task.Result
+                    try {
+                        if (-not $resp.IsSuccessStatusCode) { throw ('Не удалось измерить отдачу: HTTP ' + [int]$resp.StatusCode) }
+                    } finally {
+                        try { $resp.Dispose() } catch { }
+                    }
+                }
+                foreach ($content in $contents) { try { $content.Dispose() } catch { } }
+                $upTotal += [long]($upStreams * $upChunk)
+                $upCount++
+                $upElapsed = $upSw.Elapsed.TotalSeconds
+                if ($upElapsed -le 0) { throw 'Не удалось определить время отдачи.' }
+                $upLiveMbps = [math]::Round((([double]$upTotal * 8 / $upElapsed) / 1000000), 2)
+                & $emit 'upload' @{ stage = 'upload'; ping = $livePing; download = $liveDownload; upload = @{ mbps = $upLiveMbps; bytes = $upTotal; seconds = [math]::Round($upElapsed, 2) } }
+            }
+        } finally {
+            $upSw.Stop()
+            if ($upClient) { try { $upClient.Dispose() } catch { } }
+        }
+        if ($upTotal -le 0 -or $upSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить отдачу.' }
+        $upSec = [math]::Round($upSw.Elapsed.TotalSeconds, 2)
+        $upMbps = [math]::Round((([double]$upTotal * 8 / $upSw.Elapsed.TotalSeconds) / 1000000), 2)
+        $liveUpload = @{ mbps = $upMbps; bytes = $upTotal; seconds = $upSec; samples = $upCount; streams = $upStreams }
+        & $emit 'upload' @{ stage = 'upload'; ping = $livePing; download = $liveDownload; upload = $liveUpload }
+
+                & $emit 'info' $null
+        $conn = [ordered]@{ ip = ''; provider = ''; city = ''; region = ''; country = ''; colo = ''; protocol = ''; server = 'speed.cloudflare.com' }
+        try {
+            $trace = Invoke-WebRequest -Uri ($base + '/cdn-cgi/trace') -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
+            $map = @{}
+            foreach ($line in ([string]$trace.Content -split "`n")) {
+                $eq = $line.IndexOf('=')
+                if ($eq -gt 0) { $map[$line.Substring(0, $eq).Trim()] = $line.Substring($eq + 1).Trim() }
+            }
+            if ($map['ip']) { $conn.ip = [string]$map['ip'] }
+            if ($map['loc']) { $conn.country = [string]$map['loc'] }
+            if ($map['colo']) { $conn.colo = [string]$map['colo'] }
+            $protoParts = @()
+            if ($map['tls']) { $protoParts += [string]$map['tls'] }
+            if ($map['http']) { $protoParts += [string]$map['http'] }
+            $conn.protocol = ($protoParts -join ' / ')
+        } catch { }
+        try {
+            $ipinfo = Invoke-WebRequest -Uri 'https://ipinfo.io/json' -UseBasicParsing -TimeoutSec 8 -Headers @{ 'User-Agent' = $ua } -ErrorAction Stop
+            $ij = $ipinfo.Content | ConvertFrom-Json
+            if ($ij.ip) { $conn.ip = [string]$ij.ip }
+            if ($ij.org) { $conn.provider = [string]$ij.org }
+            if ($ij.city) { $conn.city = [string]$ij.city }
+            if ($ij.region) { $conn.region = [string]$ij.region }
+            if ($ij.country) { $conn.country = [string]$ij.country }
+        } catch { }
+
+        $duration = [math]::Round(((Get-Date) - $started).TotalMilliseconds)
+        return [pscustomobject]@{
+            ok         = $true
+            at         = (Get-Date).ToString('o')
+            durationMs = $duration
+            ping       = [pscustomobject]@{
+                source = $pingSource
+                avg = $pingStat.avg; min = $pingStat.min; max = $pingStat.max
+                jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count
+            }
+            http       = [pscustomobject]@{
+                avg = $httpStat.avg; median = $httpStat.median; min = $httpStat.min; max = $httpStat.max
+                jitter = $httpStat.jitter; loss = $httpLoss; samples = $httpStat.count
+            }
+            download   = [pscustomobject]@{ mbps = $downMbps; bytes = $downTotal; seconds = $downSec; samples = $downCount; streams = $downStreams }
+            upload     = [pscustomobject]@{ mbps = $upMbps; bytes = $upTotal; seconds = $upSec; samples = $upCount; streams = $upStreams }
+            connection = [pscustomobject]$conn
+        }
+    } finally {
+        $ProgressPreference = $oldProgress
+    }
 }
