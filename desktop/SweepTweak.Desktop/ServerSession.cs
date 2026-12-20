@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Http;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SweepTweak.Desktop;
 
@@ -169,6 +171,14 @@ internal sealed class ServerSession : IDisposable
         throw new TimeoutException("Локальный сервер не запустился за 30 секунд.");
     }
 
+    private static bool _diagSanitized;
+
+    private static string Redact(string message)
+    {
+        if (string.IsNullOrEmpty(message)) return message;
+        return Regex.Replace(message, @"(?i)([?&]token=)[^&\s]+", "$1***");
+    }
+
     internal static void Diag(string message)
     {
         try
@@ -176,7 +186,21 @@ internal sealed class ServerSession : IDisposable
             var path = Path.Combine(AppContext.BaseDirectory, "desktop.log");
             lock (DiagLock)
             {
-                File.AppendAllText(path, DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
+                if (!_diagSanitized)
+                {
+                    try
+                    {
+                        if (File.Exists(path))
+                        {
+                            var old = File.ReadAllText(path);
+                            var clean = Redact(old);
+                            if (!string.Equals(old, clean, StringComparison.Ordinal)) File.WriteAllText(path, clean);
+                        }
+                    }
+                    catch { }
+                    _diagSanitized = true;
+                }
+                File.AppendAllText(path, DateTime.Now.ToString("HH:mm:ss.fff") + " " + Redact(message) + Environment.NewLine);
             }
         }
         catch { }
@@ -189,7 +213,11 @@ internal sealed class ServerSession : IDisposable
 
         if (info != null)
         {
-            try { await PostQuitAsync(info).ConfigureAwait(false); } catch { }
+            using var processForInfo = TryGetProcess(info.Pid);
+            if (processForInfo != null && MatchesRuntimeProcess(info, processForInfo))
+            {
+                try { await PostQuitAsync(info).ConfigureAwait(false); } catch { }
+            }
         }
 
         var process = _process;
@@ -210,11 +238,15 @@ internal sealed class ServerSession : IDisposable
         if (info != null)
         {
             using var runtimeProcess = TryGetProcess(info.Pid);
-            if (runtimeProcess != null)
+            if (runtimeProcess != null && MatchesRuntimeProcess(info, runtimeProcess))
             {
                 try
                 {
-                    if (!runtimeProcess.WaitForExit(4000)) runtimeProcess.Kill(entireProcessTree: true);
+                    if (!runtimeProcess.WaitForExit(4000))
+                    {
+                        runtimeProcess.Refresh();
+                        if (MatchesRuntimeProcess(info, runtimeProcess)) runtimeProcess.Kill(entireProcessTree: true);
+                    }
                 }
                 catch { }
             }
@@ -235,9 +267,9 @@ internal sealed class ServerSession : IDisposable
         if (info == null) return;
 
         using var existing = TryGetProcess(info.Pid);
-        if (existing == null) return;
+        if (existing == null || !MatchesRuntimeProcess(info, existing)) return;
 
-        await PostQuitAsync(info).ConfigureAwait(false);
+        try { await PostQuitAsync(info).ConfigureAwait(false); } catch { }
         var deadline = DateTime.UtcNow.AddSeconds(4);
         while (DateTime.UtcNow < deadline)
         {
@@ -249,7 +281,7 @@ internal sealed class ServerSession : IDisposable
 
         try
         {
-            existing.Kill(entireProcessTree: true);
+            if (!existing.HasExited && MatchesRuntimeProcess(info, existing)) existing.Kill(entireProcessTree: true);
             existing.WaitForExit(3000);
         }
         catch { }
@@ -279,7 +311,13 @@ internal sealed class ServerSession : IDisposable
             var url = urlElement.GetString() ?? "";
             var token = tokenElement.GetString() ?? "";
             if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(token)) return null;
-            return new RuntimeInfo(pid, url, token);
+            var processStart = "";
+            if (root.TryGetProperty("processStart", out var startElement) && startElement.ValueKind == JsonValueKind.String)
+                processStart = startElement.GetString() ?? "";
+            // Without processStart we cannot prove that the PID still belongs to
+            // the server that wrote this file, so never kill or trust it.
+            if (string.IsNullOrWhiteSpace(processStart)) return null;
+            return new RuntimeInfo(pid, url, token, processStart);
         }
         catch
         {
@@ -313,11 +351,26 @@ internal sealed class ServerSession : IDisposable
             && uri.Host == "127.0.0.1";
     }
 
+    private static bool MatchesRuntimeProcess(RuntimeInfo info, Process process)
+    {
+        try
+        {
+            process.Refresh();
+            if (process.HasExited) return false;
+            var name = process.ProcessName;
+            if (!string.Equals(name, "powershell", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(name, "pwsh", StringComparison.OrdinalIgnoreCase)) return false;
+            var actual = process.StartTime.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture);
+            return string.Equals(actual, info.ProcessStart, StringComparison.Ordinal);
+        }
+        catch { return false; }
+    }
+
     private static string GetPowerShellPath()
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
         return File.Exists(path) ? path : "powershell.exe";
     }
 
-    private sealed record RuntimeInfo(int Pid, string Url, string Token);
+    private sealed record RuntimeInfo(int Pid, string Url, string Token, string ProcessStart);
 }
