@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -41,6 +41,10 @@ try {
     Check 'Version matches csproj' ($csproj -match ('<Version>' + [regex]::Escape($version) + '</Version>'))
     $manifest = [IO.File]::ReadAllText((Join-Path $root 'desktop\SweepTweak.Desktop\app.manifest'))
     Check 'Manifest requires administrator' ($manifest -match 'requestedExecutionLevel[^>]+requireAdministrator')
+    $manifestVersion = if ($manifest -match 'assemblyIdentity[^>]+version="([^"]+)"') { $Matches[1] } else { '' }
+    Check 'Manifest version matches' ($manifestVersion -eq ($version + '.0'))
+    $targetsCatalog = Import-PowerShellDataFile -LiteralPath (Join-Path $root 'engine\Targets.psd1')
+    Check 'Targets catalog version matches' ([string]$targetsCatalog.Version -eq $version)
 
     Check 'LICENSE exists (MIT)' ((Test-Path -LiteralPath (Join-Path $root 'LICENSE')) -and ([IO.File]::ReadAllText((Join-Path $root 'LICENSE')) -match '^MIT License'))
     Check 'CHANGELOG has current version' ([IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md')) -match ('(?m)^##\s+' + [regex]::Escape($version) + '\b'))
@@ -52,6 +56,13 @@ try {
 
     $serverText = [IO.File]::ReadAllText((Join-Path $root 'web\server.ps1'))
     Check 'Server has legacy desktop bridge' ($serverText -match 'legacyDesktop' -and $serverText -match 'SWEEPTWEAK_DESKTOP')
+    Check 'Server normalises path before auth' ($serverText -match '\$path\s*=\s*\$path\.ToLowerInvariant\(\)')
+    Check 'Server caps request body' ($serverText -match '\$maxBodyBytes\s*=\s*1048576')
+    Check 'Server exposes speedtest API' ($serverText -match '/api/speedtest' -and $serverText -match "'speedtest' \{")
+    $toolsText = [IO.File]::ReadAllText((Join-Path $root 'engine\Tools.ps1'))
+    Check 'Speedtest backend exists' ($toolsText -match 'function Invoke-SpeedTest')
+    $indexText = [IO.File]::ReadAllText((Join-Path $root 'web\index.html'))
+    Check 'Internetometer view is wired' ($indexText -match 'data-view="internet"' -and $indexText -match 'id="net-run"')
     $helperText = [IO.File]::ReadAllText((Join-Path $root 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'))
     Check 'Updater has backup/rollback' ($helperText -match 'backupRoot' -and $helperText -match 'rollback finished')
     Check 'Updater clears pending state' ($helperText -match 'Remove-PendingFiles')
@@ -71,6 +82,21 @@ try {
         }
         Check ('SHA-256 file matches: ' + (Split-Path -Leaf $artifact)) $sumOk
     }
+    $stageDir = Join-Path $root 'dist\github-release'
+    foreach ($leaf in @(
+        ('SweepTweak-v' + $version + '.zip'),
+        ('SweepTweak-v' + $version + '-Setup.exe'),
+        ('SweepTweak-v' + $version + '.zip.sha256'),
+        ('SweepTweak-v' + $version + '-Setup.exe.sha256')
+    )) {
+        $staged = Join-Path $stageDir $leaf
+        $rootFile = Join-Path $root ('dist\' + $leaf)
+        $sameStaged = (Test-Path -LiteralPath $staged) -and (Test-Path -LiteralPath $rootFile) -and
+            ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $rootFile -Algorithm SHA256).Hash)
+        Check ('Staged copy matches: ' + $leaf) $sameStaged
+    }
+    $notesText = [IO.File]::ReadAllText((Join-Path $root 'dist\RELEASE_NOTES.md'))
+    Check 'Release notes include current ZIP hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash))
     foreach ($signedArtifact in @($setup, (Join-Path $root ('dist\SweepTweak-v' + $version + '\SweepTweak.Desktop.exe')))) {
         $sig = Get-AuthenticodeSignature -LiteralPath $signedArtifact
         Check ('Signed: ' + (Split-Path -Leaf $signedArtifact)) ($sig.SignatureType -eq 'Authenticode' -and $null -ne $sig.SignerCertificate)
@@ -84,12 +110,32 @@ try {
         foreach ($rel in @(
             'SweepTweak.Desktop.exe',
             'runtime\web\server.ps1',
+            'runtime\web\redesign.css',
+            'runtime\web\app.js',
             'runtime\engine\Engine.ps1',
             'Update-Desktop.ps1',
             'web\server.ps1',
             'engine\Engine.ps1'
         )) {
             Check ('ZIP contains ' + $rel) ($names -contains ($base + $rel))
+        }
+        foreach ($pair in @(
+            @('runtime\web\server.ps1', 'web\server.ps1'),
+            @('runtime\web\app.js', 'web\app.js'),
+            @('runtime\web\redesign.css', 'web\redesign.css'),
+            @('runtime\web\index.html', 'web\index.html'),
+            @('runtime\engine\Engine.ps1', 'engine\Engine.ps1')
+        )) {
+            $entry = $archive.GetEntry($base + $pair[0])
+            $entryHash = ''
+            if ($entry) {
+                $sha = [Security.Cryptography.SHA256]::Create()
+                $es = $entry.Open()
+                try { $entryHash = [BitConverter]::ToString($sha.ComputeHash($es)).Replace('-', '') }
+                finally { $es.Dispose(); $sha.Dispose() }
+            }
+            $srcHash = (Get-FileHash -LiteralPath (Join-Path $root $pair[1]) -Algorithm SHA256).Hash
+            Check ('ZIP matches source: ' + $pair[0]) ($entryHash -eq $srcHash)
         }
         Check 'ZIP has no dev data profile' (($names -notcontains ($base + 'data-dir.txt')) -and ($names -notcontains ($base + 'desktop.log')))
     } finally {
