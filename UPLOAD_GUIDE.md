@@ -1,4 +1,4 @@
-# Что куда загружать — SweepTweak 1.2.0
+# Что куда загружать — SweepTweak 1.3.0
 
 ## 1. В репозиторий (ветка `main`)
 
@@ -7,7 +7,7 @@
 - `.github/workflows/ci.yml`
 - `desktop/SweepTweak.Desktop/` — исходники C# (без `bin/`, `obj/`)
 - `desktop/README.md`, `desktop/SweepTweak-Desktop.bat`
-- `docs/screenshots/desktop-1.2.0.png`, `docs/screenshots/desktop-boot-1.2.0.png`
+- `docs/screenshots/desktop-1.3.0.png`, `docs/screenshots/desktop-boot-1.3.0.png`, `docs/screenshots/desktop-internet-1.3.0.png`
 - `engine/` — `Engine.ps1`, `Optimization.ps1`, `Strings.psd1`, `Targets.psd1`, `Tools.ps1`
 - `tests/` — `run-smoke.ps1`, `rollback-smoke.ps1`, `installer-smoke.ps1`
 - `tools/build-release.ps1`, `tools/sign-file.ps1`, `tools/installer/SweepTweak.iss`
@@ -25,25 +25,25 @@
 Если загружаешь через git/GitHub Desktop, `.gitignore` уже исключает всё лишнее.
 Если через веб-интерфейс GitHub — выбирай только перечисленные файлы и папки.
 
-## 2. В GitHub Release (`v1.2.0`)
+## 2. В GitHub Release (`v1.3.0`)
 
 1. Открой репозиторий → **Releases** → **Draft a new release**.
-2. Tag: `v1.2.0` (Create new tag on publish). Title: `SweepTweak 1.2.0`.
+2. Tag: `v1.3.0` (Create new tag on publish). Title: `SweepTweak 1.3.0`.
 3. В поле описания вставь текст из `dist/RELEASE_BODY.md`.
 4. В разделе **Attach binaries** загрузи **ровно эти 4 файла** из `dist/github-release/`:
-   - `SweepTweak-v1.2.0-Setup.exe`
-   - `SweepTweak-v1.2.0.zip`
-   - `SweepTweak-v1.2.0-Setup.exe.sha256`
-   - `SweepTweak-v1.2.0.zip.sha256`
+   - `SweepTweak-v1.3.0-Setup.exe`
+   - `SweepTweak-v1.3.0.zip`
+   - `SweepTweak-v1.3.0-Setup.exe.sha256`
+   - `SweepTweak-v1.3.0.zip.sha256`
 5. Опубликуй релиз.
 
 В Release **не загружать**: исходники, `SweepTweak.Desktop.exe` по отдельности,
-распакованную папку `SweepTweak-v1.2.0/`, `tools/installer/*.exe`.
+распакованную папку `SweepTweak-v1.3.0/`, `tools/installer/*.exe`.
 
 ## 3. После публикации
 
 - Открой вкладку **Actions** — CI должен собрать, подписать и прогнать smoke-тесты.
-- Проверь обновление на копии 1.1.1: она должна увидеть 1.2.0, скачать ZIP и
+- Проверь обновление на копии 1.1.1: она должна увидеть 1.3.0, скачать ZIP и
   после перезапуска автоматически открыть окно SweepTweak Desktop.
 
 ## Важно про подпись
