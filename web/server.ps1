@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.2.0 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.3.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -29,6 +29,7 @@ $script:RuntimePath = Join-Path $script:DataDir 'runtime.json'
 $script:CatalogCache = @{ At = [datetime]::MinValue; Items = @() }
 $script:DriveCache = @{ At = [datetime]::MinValue; List = @() }
 $script:UpdateRepoDefault = 'awesomesekai/SweepTweak'
+$script:PcProfileCache = $null
 
 function Get-Mime([string]$Path) {
     switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
@@ -41,6 +42,83 @@ function Get-Mime([string]$Path) {
         '.json' { 'application/json; charset=utf-8' }
         default { 'application/octet-stream' }
     }
+}
+
+function Get-PcProfile {
+    if ($null -ne $script:PcProfileCache) { return $script:PcProfileCache }
+    $p = [ordered]@{
+        cpu = ''; cores = $null; threads = $null; ramBytes = $null; ramSpeedMhz = $null
+        gpu = ''; gpuDriver = ''; board = ''; bios = ''; os = ''
+        display = ''; power = ''; diskModel = ''
+        defender = $null; secureBoot = $null; tpm = $null; vbs = $null
+    }
+    try {
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
+        if ($cpu) {
+            $p.cpu = ([string]$cpu.Name).Trim()
+            $p.cores = [int]$cpu.NumberOfCores
+            $p.threads = [int]$cpu.NumberOfLogicalProcessors
+        }
+    } catch { }
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
+        if ($cs -and $cs.TotalPhysicalMemory) { $p.ramBytes = [long]$cs.TotalPhysicalMemory }
+    } catch { }
+    try {
+        $mem = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop)
+        if ($mem.Count -gt 0) {
+            $speed = $mem | ForEach-Object { [int]$_.Speed } | Where-Object { $_ -gt 0 } | Select-Object -First 1
+            if ($speed) { $p.ramSpeedMhz = [int]$speed }
+        }
+    } catch { }
+    try {
+        $gpu = Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name -and $_.Name -notmatch 'Basic Display|Basic Render' } | Select-Object -First 1
+        if (-not $gpu) { $gpu = Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object -First 1 }
+        if ($gpu) {
+            $p.gpu = ([string]$gpu.Name).Trim()
+            $p.gpuDriver = ([string]$gpu.DriverVersion).Trim()
+            $w = [int]$gpu.CurrentHorizontalResolution
+            $hh = [int]$gpu.CurrentVerticalResolution
+            $hz = [int]$gpu.CurrentRefreshRate
+            if ($w -gt 0 -and $hh -gt 0) {
+                $p.display = "$w × $hh"
+                if ($hz -gt 0) { $p.display += " · $hz Hz" }
+            }
+        }
+    } catch { }
+    try {
+        $board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object -First 1
+        if ($board) { $p.board = (([string]$board.Manufacturer + ' ' + [string]$board.Product).Trim()) }
+    } catch { }
+    try {
+        $bios = Get-CimInstance Win32_BIOS -ErrorAction Stop | Select-Object -First 1
+        if ($bios) { $p.bios = ([string]$bios.SMBIOSBIOSVersion).Trim() }
+    } catch { }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        if ($os) {
+            $caption = ([string]$os.Caption -replace '^Microsoft\s+', '').Trim()
+            $build = [string]$os.BuildNumber
+            $p.os = ($caption + $(if ($build) { ' (' + $build + ')' } else { '' })).Trim()
+        }
+    } catch { }
+    try {
+        $plan = (& powercfg.exe /getactivescheme 2>$null | Out-String).Trim()
+        if ($plan -match '\(([^()]+)\)') { $p.power = [string]$Matches[1] }
+    } catch { }
+    try {
+        $pd = Get-PhysicalDisk -ErrorAction Stop | Select-Object -First 1
+        if ($pd) { $p.diskModel = ([string]$pd.FriendlyName).Trim() }
+    } catch { }
+    try { $p.defender = [bool](Get-MpComputerStatus -ErrorAction Stop).RealTimeProtectionEnabled } catch { }
+    try { $p.secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { }
+    try { $tpm = Get-Tpm -ErrorAction Stop; $p.tpm = [bool]$tpm.TpmPresent } catch { }
+    try {
+        $dg = Get-CimInstance -Namespace 'root\Microsoft\Windows\DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction Stop
+        if ($null -ne $dg.VirtualizationBasedSecurityStatus) { $p.vbs = ([int]$dg.VirtualizationBasedSecurityStatus -gt 0) }
+    } catch { }
+    $script:PcProfileCache = [pscustomobject]$p
+    return $script:PcProfileCache
 }
 
 function Write-Response($Stream, [int]$Status, [string]$ContentType, [byte[]]$Body) {
@@ -336,6 +414,7 @@ function Start-JobRun([string]$Op, $Payload) {
             error    = ''
             items    = $null
             result   = $null
+            live     = $null
         })
     $script:Jobs[$jobId] = @{ State = $state; Done = $false; At = Get-Date }
 
@@ -440,6 +519,31 @@ try {
                     }
                 })
         }
+        'speedtest' {
+            $state['phase'] = 'speedtest'
+            $state['total'] = 4
+            $state['done'] = 0
+            $state['current'] = 'ping'
+            $stageIndex = @{ ping = 1; download = 2; upload = 3; info = 4 }
+            $progressCallback = {
+                param($stageName, $liveData)
+                $stageKey = [string]$stageName
+                if ($stageIndex.ContainsKey($stageKey)) {
+                    $state['current'] = $stageKey
+                    $state['done'] = [int]$stageIndex[$stageKey]
+                }
+                if ($null -ne $liveData) { $state['live'] = $liveData }
+            }
+            $state['result'] = Invoke-SpeedTest -Progress $progressCallback
+            $state['live'] = $null
+            try {
+                $speedFile = Join-Path $dataDir 'speedtest.json'
+                $speedTmp = $speedFile + '.tmp'
+                $speedJson = $state['result'] | ConvertTo-Json -Depth 8 -Compress
+                [IO.File]::WriteAllText($speedTmp, $speedJson, [Text.UTF8Encoding]::new($false))
+                Move-Item -LiteralPath $speedTmp -Destination $speedFile -Force
+            } catch { }
+        }
         'uninstall' {
             $all = @(Get-InstalledPrograms)
             $map = @{}
@@ -496,11 +600,15 @@ finally {
 
 function Read-Request($Client) {
     $stream = $Client.GetStream()
-    $stream.ReadTimeout = 15000
+    $stream.ReadTimeout = 5000
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    $maxHeaderBytes = 65536
+    $maxBodyBytes = 1048576
     $buffer = New-Object byte[] 65536
     $memory = New-Object System.IO.MemoryStream
     $headerEnd = -1
     while ($headerEnd -lt 0) {
+        if ($memory.Length -ge $maxHeaderBytes -or [DateTime]::UtcNow -gt $deadline) { return $null }
         $read = $stream.Read($buffer, 0, $buffer.Length)
         if ($read -le 0) { return $null }
         $memory.Write($buffer, 0, $read)
@@ -523,13 +631,18 @@ function Read-Request($Client) {
         if ($colon -gt 0) { $headers[$lines[$i].Substring(0, $colon).Trim().ToLowerInvariant()] = $lines[$i].Substring($colon + 1).Trim() }
     }
     $contentLength = 0
-    if ($headers.ContainsKey('content-length')) { $contentLength = [int]$headers['content-length'] }
+    if ($headers.ContainsKey('content-length')) {
+        $parsedLength = [long]0
+        if (-not [long]::TryParse([string]$headers['content-length'], [ref]$parsedLength) -or $parsedLength -lt 0 -or $parsedLength -gt $maxBodyBytes) { return $null }
+        $contentLength = [int]$parsedLength
+    }
     $body = New-Object byte[] $contentLength
     $copied = [Math]::Min($bodyBytes, $contentLength)
     if ($copied -gt 0) { [Array]::Copy($all, $idx + 4, $body, 0, $copied) }
     $remaining = $contentLength - $copied
     $offset = $copied
     while ($remaining -gt 0) {
+        if ([DateTime]::UtcNow -gt $deadline) { return $null }
         $read = $stream.Read($body, $offset, $remaining)
         if ($read -le 0) { break }
         $offset += $read
@@ -568,6 +681,7 @@ function Get-JobState([string]$Id) {
         error    = [string]$state['error']
         items    = $items
         result   = $state['result']
+        live     = $state['live']
     }
 }
 
@@ -600,6 +714,9 @@ function Handle-Request($Request) {
     $query = ''
     if ($queryIndex -ge 0) { $query = $path.Substring($queryIndex + 1); $path = $path.Substring(0, $queryIndex) }
     $path = [Uri]::UnescapeDataString($path)
+    # Route checks below are case-insensitive in PowerShell, so normalize the
+    # path once instead of letting /API/... bypass the $isApi auth branch.
+    $path = $path.ToLowerInvariant()
 
     $hostHeader = ''
     if ($Request.Headers.ContainsKey('host')) { $hostHeader = [string]$Request.Headers['host'] }
@@ -642,7 +759,7 @@ function Handle-Request($Request) {
         return $false
     }
 
-    if ($method -eq 'GET' -and $path -in @('/app.css', '/fx.css', '/app.js', '/optimize-data.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
+    if ($method -eq 'GET' -and $path -in @('/app.css', '/redesign.css', '/fx.css', '/app.js', '/optimize-data.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
         $file = Join-Path $script:WebDir $path.TrimStart('/')
         if (-not (Test-Path -LiteralPath $file)) { Write-Text $stream 'not found' 404; return $false }
         Write-Response $stream 200 (Get-Mime $file) ([IO.File]::ReadAllBytes($file))
@@ -846,7 +963,7 @@ function Handle-Request($Request) {
             $remaining = @($allowed.Keys)
             ($remaining | ConvertTo-Json -Depth 3) | Set-Content -LiteralPath $allowedFile -Encoding UTF8
         } catch { }
-        Write-Json $stream @{ ok = $true; deleted = $deleted; skipped = $skipped; freed = $freed; freedText = (Format-Bytes $freed) }
+        Write-Json $stream @{ ok = ($deleted -gt 0); deleted = $deleted; skipped = $skipped; freed = $freed; freedText = (Format-Bytes $freed) }
         return $false
     }
 
@@ -854,6 +971,22 @@ function Handle-Request($Request) {
         $names = @('chrome', 'msedge', 'firefox', 'opera', 'brave', 'vivaldi', 'browser', 'yandex')
         $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $names -contains $_.ProcessName.ToLower() } | Select-Object -ExpandProperty ProcessName -Unique)
         Write-Json $stream @{ running = $running }
+        return $false
+    }
+
+    if ($method -eq 'GET' -and $path -eq '/api/pc') {
+        try { Write-Json $stream (Get-PcProfile) }
+        catch { Write-Json $stream @{ error = 'pc_profile_unavailable' } 500 }
+        return $false
+    }
+
+    if ($method -eq 'GET' -and $path -eq '/api/speedtest') {
+        $speedFile = Join-Path $script:DataDir 'speedtest.json'
+        $savedSpeed = $null
+        if (Test-Path -LiteralPath $speedFile) {
+            try { $savedSpeed = (Get-Content -LiteralPath $speedFile -Raw -Encoding UTF8) | ConvertFrom-Json } catch { $savedSpeed = $null }
+        }
+        Write-Json $stream @{ ok = $true; result = $savedSpeed }
         return $false
     }
 
@@ -1157,9 +1290,10 @@ try {
 
     if ($existingInstance) {
         $existingUrl = [string]$existingInstance.url
+        $existingSafeUrl = $existingUrl -replace '(?i)\?token=[^&]+', ''
         Write-Host ''
         Write-Host '  SweepTweak уже запущен.' -ForegroundColor DarkGray
-        Write-Host ("  Адрес: {0}" -f $existingUrl) -ForegroundColor White
+        Write-Host ("  Адрес: {0}" -f $existingSafeUrl) -ForegroundColor White
         Write-Host ''
         Write-Host '  Это локальный сервер SweepTweak Desktop.' -ForegroundColor DarkGray
     }
@@ -1170,6 +1304,7 @@ try {
         $listener.Start()
         $actualPort = $listener.LocalEndpoint.Port
         $url = "http://127.0.0.1:$actualPort/?token=$($script:Token)"
+        $displayUrl = "http://127.0.0.1:$actualPort/"
         Save-RuntimeInfo -Url $url -Port $actualPort
         if ($env:SWEEPTWEAK_DESKTOP) {
             Write-Host ("  [desktop] dataDir={0}; runtimePath={1}; runtimeExists={2}; env={3}" -f $script:DataDir, $script:RuntimePath, (Test-Path -LiteralPath $script:RuntimePath), $env:SWEEPTWEAK_DATA_DIR)
@@ -1181,7 +1316,7 @@ try {
 
         Write-Host ''
         Write-Host '  SweepTweak — локальный сервер запущен' -ForegroundColor Cyan
-        Write-Host ("  Адрес: {0}" -f $url) -ForegroundColor White
+        Write-Host ("  Адрес: {0}" -f $displayUrl) -ForegroundColor White
         Write-Host '  Остановить: закройте окно SweepTweak Desktop.' -ForegroundColor DarkGray
         Write-Host ''
 

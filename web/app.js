@@ -19,6 +19,11 @@
   var ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ESC_MAP[c]; }); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function afterPaintFor(view, fn) {
+    requestAnimationFrame(function () {
+      setTimeout(function () { if (S.view === view) fn(); }, 0);
+    });
+  }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function isArr(v) { return Array.isArray(v); }
   function arr(v) { return isArr(v) ? v : (v == null ? [] : [v]); }
@@ -38,6 +43,31 @@
       'page.reports.sub': 'История очисток: когда, сколько и сколько пунктов.',
       'page.settings.title': 'Настройки',
       'page.settings.sub': 'Тема, язык и поведение утилиты.',
+      'main.optimizeCta': 'Оптимизировать ПК',
+      'main.safeNote': 'Безопасно · резервные копии перед изменениями',
+      'main.pcQuickAria': 'Состояние защиты ПК',
+      'intel.pcTitle': 'Этот ПК',
+      'intel.planTitle': 'Что будет очищено',
+      'intel.live': 'Онлайн',
+      'intel.cpu': 'Процессор',
+      'intel.cores': 'Ядра / потоки',
+      'intel.ram': 'Оперативная память',
+      'intel.gpu': 'Видеокарта',
+      'intel.gpuDriver': 'Драйвер видеокарты',
+      'intel.board': 'Материнская плата',
+      'intel.bios': 'BIOS',
+      'intel.os': 'Windows',
+      'intel.display': 'Дисплей',
+      'intel.power': 'План питания',
+      'intel.disk': 'Системный диск',
+      'intel.defender': 'Защитник Windows',
+      'intel.planTotal': 'Можно освободить',
+      'intel.safe': 'Документы, история и пароли не затрагиваются.',
+      'intel.planEmpty': 'Запустите сканирование — здесь появится план очистки.',
+      'intel.planMore': 'И ещё категорий: {n}',
+      'intel.on': 'Вкл',
+      'intel.off': 'Выкл',
+      'intel.mhz': 'МГц',
 
       'nav.clean': 'Очистка',
       'nav.tools': 'Инструменты',
@@ -411,7 +441,8 @@
       'quit.title': 'SweepTweak остановлен',
       'quit.body': 'Фоновые процессы завершены. Окно можно закрыть — запустить SweepTweak снова можно через ярлык.',
 
-      'status.ready': 'Готово к работе.',
+    'status.ready': 'Готово к работе.',
+    'aria.progress': 'Прогресс',
       'status.stopping': 'Останавливаю сервер…',
       'status.cleaningNamed': 'Очистка: {name}',
       'status.cleanDry': 'Тест завершён. Освободилось бы {size}',
@@ -449,7 +480,8 @@
       'toast.error': 'Ошибка: {msg}',
       'toast.shortcuts': 'Ярлыки созданы',
       'toast.shortcutFailed': 'Не удалось создать ярлыки — проверьте права',
-      'toast.deleted': 'В корзину: {n} файлов, {size}',
+    'toast.deleted': 'В корзину: {n} файлов, {size}',
+    'toast.deleteNone': 'Файл не удалён: возможно, он уже отсутствует или изменился.',
       'toast.actionDone': 'Готово: {name}',
       'toast.exported': 'CSV сохранён',
       'toast.opened': 'Открыто в проводнике',
@@ -495,7 +527,63 @@
       'modal.quit.busy': 'Сейчас выполняется операция — она будет прервана.',
       'modal.quit.confirm': 'Остановить',
       'modal.word': 'УДАЛИТЬ',
-      'modal.deleteWord': 'УДАЛИТЬ'
+      'modal.deleteWord': 'УДАЛИТЬ',
+      'nav.internet': 'Интернетометр',
+      'page.internet.title': 'Интернетометр',
+      'page.internet.sub': 'Скорость, задержка и стабильность соединения.',
+      'net.headline': 'Скорость интернета',
+      'net.lead': 'Пинг, загрузка и отдача одним тестом. Трафик идёт через Cloudflare Speed Test.',
+      'net.run': 'Запустить тест',
+      'net.rerun': 'Повторить тест',
+      'net.running': 'Идёт тест…',
+      'net.download': 'Загрузка',
+      'net.upload': 'Отдача',
+      'net.ping': 'Пинг',
+      'net.mbps': 'Мбит/с',
+      'net.ms': 'мс',
+      'net.downloadNote': 'Входящая скорость',
+      'net.uploadNote': 'Исходящая скорость',
+      'net.pingNote': 'Сетевая задержка — меньше значит лучше',
+      'net.detailsTitle': 'Подробности замера',
+      'net.detailsSub': 'Скорость, задержка и объём переданных данных',
+      'net.connectionTitle': 'Соединение',
+      'net.connectionSub': 'IP, провайдер и узел, через который идёт тест',
+      'net.empty': 'Запустите тест, чтобы увидеть результат.',
+      'net.emptyHint': 'Тест идёт около 20 секунд; на быстрой сети может израсходовать до ~120 МБ трафика.',
+      'net.liveHint': 'Цифры на спидометрах обновляются в реальном времени.',
+      'net.loading': 'Загружаю последний результат…',
+      'net.stage.ping': 'Проверяю задержку…',
+      'net.stage.download': 'Измеряю загрузку…',
+      'net.stage.upload': 'Измеряю отдачу…',
+      'net.stage.info': 'Собираю данные о соединении…',
+      'net.errorTitle': 'Не удалось выполнить тест',
+      'net.jitter': 'Джиттер',
+      'net.loss': 'Потери пакетов',
+      'net.httpLatency': 'Отклик HTTP',
+      'net.downloadTime': 'Время загрузки',
+      'net.uploadTime': 'Время отдачи',
+      'net.duration': 'Длительность теста',
+      'net.testedAt': 'Дата теста',
+      'net.ip': 'IP-адрес',
+      'net.provider': 'Провайдер',
+      'net.city': 'Город',
+      'net.region': 'Регион',
+      'net.country': 'Страна',
+      'net.server': 'Сервер теста',
+      'net.colo': 'Узел Cloudflare',
+      'net.protocol': 'Протокол',
+      'net.downloaded': 'Скачано',
+      'net.uploaded': 'Отправлено',
+      'net.quality': 'Качество',
+      'net.qualityExcellent': 'Отличное',
+      'net.qualityGood': 'Хорошее',
+      'net.qualityFair': 'Среднее',
+      'net.qualityBad': 'Слабое',
+      'net.sourceNote': 'Тест: Cloudflare Speed Test. Геоданные: ipinfo.io.',
+      'net.downloadAria': 'Скорость загрузки',
+      'net.uploadAria': 'Скорость отдачи',
+      'net.pingAria': 'Задержка сети',
+      'net.noData': '—'
     },
     en: {
       'page.clean.title': 'Clean',
@@ -510,6 +598,31 @@
       'page.reports.sub': 'Cleanup history: when, how much and how many items.',
       'page.settings.title': 'Settings',
       'page.settings.sub': 'Theme, language and behavior of the utility.',
+      'main.optimizeCta': 'Optimize PC',
+      'main.safeNote': 'Safe · backups before changes',
+      'main.pcQuickAria': 'PC protection status',
+      'intel.pcTitle': 'This PC',
+      'intel.planTitle': 'What will be cleaned',
+      'intel.live': 'Live',
+      'intel.cpu': 'Processor',
+      'intel.cores': 'Cores / threads',
+      'intel.ram': 'Memory',
+      'intel.gpu': 'Graphics',
+      'intel.gpuDriver': 'Graphics driver',
+      'intel.board': 'Motherboard',
+      'intel.bios': 'BIOS',
+      'intel.os': 'Windows',
+      'intel.display': 'Display',
+      'intel.power': 'Power plan',
+      'intel.disk': 'System drive',
+      'intel.defender': 'Windows Security',
+      'intel.planTotal': 'Can be freed',
+      'intel.safe': 'Documents, history and passwords are not touched.',
+      'intel.planEmpty': 'Run a scan — your cleanup plan will appear here.',
+      'intel.planMore': 'And {n} more categories',
+      'intel.on': 'On',
+      'intel.off': 'Off',
+      'intel.mhz': 'MHz',
 
       'nav.clean': 'Clean',
       'nav.tools': 'Tools',
@@ -883,7 +996,8 @@
       'quit.title': 'SweepTweak stopped',
       'quit.body': 'Background processes are finished. You can close this window — launch SweepTweak again from its shortcut.',
 
-      'status.ready': 'Ready.',
+    'status.ready': 'Ready.',
+    'aria.progress': 'Progress',
       'status.stopping': 'Stopping server…',
       'status.cleaningNamed': 'Cleaning: {name}',
       'status.cleanDry': 'Dry run finished. Would free {size}',
@@ -921,7 +1035,8 @@
       'toast.error': 'Error: {msg}',
       'toast.shortcuts': 'Shortcuts created',
       'toast.shortcutFailed': 'Could not create shortcuts — check permissions',
-      'toast.deleted': 'To recycle bin: {n} files, {size}',
+    'toast.deleted': 'To recycle bin: {n} files, {size}',
+    'toast.deleteNone': 'Nothing was deleted: the file may be missing or has changed.',
       'toast.actionDone': 'Done: {name}',
       'toast.exported': 'CSV saved',
       'toast.opened': 'Opened in Explorer',
@@ -967,7 +1082,63 @@
       'modal.quit.busy': 'An operation is running right now — it will be interrupted.',
       'modal.quit.confirm': 'Stop',
       'modal.word': 'DELETE',
-      'modal.deleteWord': 'DELETE'
+      'modal.deleteWord': 'DELETE',
+      'nav.internet': 'Speed test',
+      'page.internet.title': 'Speed test',
+      'page.internet.sub': 'Speed, latency and connection stability.',
+      'net.headline': 'Internet speed',
+      'net.lead': 'Ping, download and upload in one test. Traffic goes through Cloudflare Speed Test.',
+      'net.run': 'Start test',
+      'net.rerun': 'Test again',
+      'net.running': 'Testing…',
+      'net.download': 'Download',
+      'net.upload': 'Upload',
+      'net.ping': 'Ping',
+      'net.mbps': 'Mbps',
+      'net.ms': 'ms',
+      'net.downloadNote': 'Incoming speed',
+      'net.uploadNote': 'Outgoing speed',
+      'net.pingNote': 'Network latency — lower is better',
+      'net.detailsTitle': 'Test details',
+      'net.detailsSub': 'Speed, latency and transferred data',
+      'net.connectionTitle': 'Connection',
+      'net.connectionSub': 'IP, provider and the endpoint used for the test',
+      'net.empty': 'Run a test to see the result.',
+      'net.emptyHint': 'The test runs for about 20 seconds and can use up to ~120 MB of traffic on a fast connection.',
+      'net.liveHint': 'The gauges update live while the test runs.',
+      'net.loading': 'Loading the latest result…',
+      'net.stage.ping': 'Checking latency…',
+      'net.stage.download': 'Measuring download…',
+      'net.stage.upload': 'Measuring upload…',
+      'net.stage.info': 'Reading connection details…',
+      'net.errorTitle': 'Could not complete the test',
+      'net.jitter': 'Jitter',
+      'net.loss': 'Packet loss',
+      'net.httpLatency': 'HTTP latency',
+      'net.downloadTime': 'Download time',
+      'net.uploadTime': 'Upload time',
+      'net.duration': 'Test duration',
+      'net.testedAt': 'Test date',
+      'net.ip': 'IP address',
+      'net.provider': 'Provider',
+      'net.city': 'City',
+      'net.region': 'Region',
+      'net.country': 'Country',
+      'net.server': 'Test server',
+      'net.colo': 'Cloudflare colo',
+      'net.protocol': 'Protocol',
+      'net.downloaded': 'Downloaded',
+      'net.uploaded': 'Uploaded',
+      'net.quality': 'Quality',
+      'net.qualityExcellent': 'Excellent',
+      'net.qualityGood': 'Good',
+      'net.qualityFair': 'Fair',
+      'net.qualityBad': 'Weak',
+      'net.sourceNote': 'Test: Cloudflare Speed Test. Geo data: ipinfo.io.',
+      'net.downloadAria': 'Download speed',
+      'net.uploadAria': 'Upload speed',
+      'net.pingAria': 'Network latency',
+      'net.noData': '—'
     }
   };
 
@@ -1250,10 +1421,20 @@
     logLevel: 'all',
     logQ: '',
     about: null,
+    pc: null,
+    pcLoading: false,
+    speed: null,
+    speedLoaded: false,
+    speedLoading: false,
+    speedError: '',
+    speedStage: '',
+    speedLive: null,
+    speedScale: null,
     programs: [],
     programsById: {},
     programsLoaded: false,
     programsLoading: false,
+    programsError: '',
     programQ: '',
     programSelected: new Set(),
     modalOpen: false,
@@ -1277,29 +1458,43 @@
     opts = opts || {};
     var headers = Object.assign({ 'X-Token': TOKEN }, opts.headers || {});
     if (opts.body) headers['Content-Type'] = 'application/json';
-    return fetch(path, {
+    var timeoutId = 0;
+    var controller = null;
+    if (opts.timeoutMs && window.AbortController) {
+      controller = new AbortController();
+      timeoutId = setTimeout(function () { try { controller.abort(); } catch (e) { } }, Number(opts.timeoutMs) || 15000);
+    }
+    var request = fetch(path, {
       method: opts.method || 'GET',
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined,
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
     }).then(function (res) {
       if (res.status === 401) throw new Error('unauthorized');
       return res.json().then(function (data) {
         if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
         return data;
       });
+    }, function (err) {
+      if (err && err.name === 'AbortError') throw new Error('timeout');
+      throw err;
     });
+    if (!timeoutId) return request;
+    return request.then(function (value) { clearTimeout(timeoutId); return value; }, function (err) { clearTimeout(timeoutId); throw err; });
   }
 
   function runJob(op, payload, onTick, timeoutMs) {
     var started = Date.now();
-    var limit = Number(timeoutMs) || 900000;
-    return api('/api/job', { method: 'POST', body: Object.assign({ op: op }, payload || {}) })
+    // sfc + DISM can legitimately run for tens of minutes; 15 minutes made the
+    // UI report a timeout while the server-side job was still working.
+    var limit = Number(timeoutMs) || 5400000;
+    return api('/api/job', { method: 'POST', body: Object.assign({ op: op }, payload || {}), timeoutMs: 20000 })
       .then(function (res) {
         var id = res.id;
         if (!id) throw new Error('job id missing');
         function poll() {
-          return api('/api/job/' + encodeURIComponent(id)).then(function (st) {
+          return api('/api/job/' + encodeURIComponent(id), { timeoutMs: 15000 }).then(function (st) {
             if (onTick) { try { onTick(st); } catch (e) { } }
             if (st.error) throw new Error(st.error);
             if (st.finished) return st;
@@ -1478,7 +1673,11 @@
   /* ---------------- status ---------------- */
   function setStatus(text, busy, mode) {
     var st = $('#status-text');
-    if (st) st.textContent = text || t('status.ready');
+    var displayText = text || t('status.ready');
+    var idle = !busy && displayText === t('status.ready');
+    if (st) st.textContent = idle ? '' : displayText;
+    var bar = $('#statusbar');
+    if (bar) bar.classList.toggle('is-idle', idle);
     var dot = $('#status-dot');
     if (dot) {
       dot.classList.toggle('is-ok', !busy);
@@ -1503,10 +1702,12 @@
     if (!fill) return;
     if (frac == null) {
       fill.style.width = '0%';
+      if (prog) prog.setAttribute('aria-valuenow', '0');
       if (prog) prog.classList.remove('is-busy');
       return;
     }
     if (prog) prog.classList.remove('is-busy');
+    if (prog) prog.setAttribute('aria-valuenow', String(Math.round(clamp(frac, 0, 1) * 100)));
     fill.style.width = clamp(frac * 100, 0, 100).toFixed(1) + '%';
   }
 
@@ -1568,6 +1769,10 @@
       var buttons = $$('[data-act]', root);
       var closeBtn = root.querySelector('.modal-close');
       if (closeBtn) closeBtn.addEventListener('click', function () { close(-1); });
+      function actionValue(index) {
+        var action = actions[index] || {};
+        return action.value === undefined ? index : action.value;
+      }
 
       function close(result) {
         root.classList.remove('show');
@@ -1597,7 +1802,7 @@
         if (cfg.requireWord && a.kind === 'primary') { b.dataset.confirm = '1'; b.disabled = true; }
         b.addEventListener('click', function () {
           if (b.disabled) return;
-          close(a.value === undefined ? idx : a.value);
+          close(actionValue(idx));
         });
       });
 
@@ -1610,11 +1815,12 @@
         if (e.key === 'Escape') { e.preventDefault(); close(-1); }
         if (e.key === 'Enter' && cfg.requireWord && wordInput) {
           var ok = wordInput.value.trim().toUpperCase() === String(cfg.requireWord).toUpperCase();
-          if (ok) close(actions.findIndex(function (a) { return a.kind === 'primary'; }));
+          var primaryIndex = actions.findIndex(function (a) { return a.kind === 'primary'; });
+          if (ok && primaryIndex >= 0) close(actionValue(primaryIndex));
         }
         if (e.key === 'Tab') {
           // Простая фокус-ловушка: Tab не уходит за пределы диалога
-          var items = $$('.modal-footer .btn, .modal-close, .modal-input', root).filter(function (el) {
+          var items = $$('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])', root).filter(function (el) {
             return !el.disabled && el.offsetParent !== null;
           });
           if (!items.length) return;
@@ -1631,9 +1837,47 @@
       backdrop.addEventListener('click', function (e) {
         if (e.target === backdrop) close(-1);
       });
-      var first = root.querySelector('.modal-footer .btn') || closeBtn;
+      var defaultBtn = buttons.filter(function (b) {
+        var a = actions[Number(b.dataset.act)] || {};
+        return a.kind === 'primary' || a.kind === 'danger';
+      })[0];
+      var first = defaultBtn || root.querySelector('.modal-footer .btn') || closeBtn;
       if (first && !cfg.requireWord) setTimeout(function () { first.focus(); }, 40);
     });
+  }
+
+  var customDialogFocus = {};
+
+  function trapFocus(e, container) {
+    var items = $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', container).filter(function (el) {
+      return el.offsetParent !== null;
+    });
+    if (!items.length) return;
+    e.preventDefault();
+    var at = items.indexOf(document.activeElement);
+    var next = at + (e.shiftKey ? -1 : 1);
+    if (next < 0) next = items.length - 1;
+    if (next >= items.length) next = 0;
+    items[next].focus();
+  }
+
+  function customDialogOpened(key) {
+    customDialogFocus[key] = document.activeElement;
+    var app = document.querySelector('.app');
+    if (app) app.setAttribute('inert', '');
+  }
+
+  function customDialogClosed(key) {
+    var app = document.querySelector('.app');
+    if (app) {
+      var another = document.querySelector('#opt-overlay:not([hidden]), #opt-reboot-modal:not([hidden]), #opt-snapshots-modal:not([hidden]), #opt-fail-modal:not([hidden])');
+      if (!another) app.removeAttribute('inert');
+    }
+    var back = customDialogFocus[key];
+    customDialogFocus[key] = null;
+    try {
+      if (back && back !== document.body && document.body.contains(back) && back.offsetParent !== null) back.focus();
+    } catch (e) { }
   }
 
   /* ---------------- rendering: shell ---------------- */
@@ -1647,6 +1891,9 @@
     $$('[data-i18n-ph]').forEach(function (el) {
       var k = el.dataset.i18nPh;
       if (k) el.placeholder = t(k);
+    });
+    $$('input[type="search"], #opt-snap-name').forEach(function (el) {
+      if (el.placeholder) el.setAttribute('aria-label', el.placeholder);
     });
     $$('[data-i18n-title]').forEach(function (el) {
       var k = el.dataset.i18nTitle;
@@ -1666,10 +1913,18 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     updatePageHead();
+    if (S.pc) renderPcProfile();
+    renderToolResults();
+    if (S.logs) renderLogs();
+    if (S.programsLoaded) renderPrograms(true);
   }
 
   function setView(view) {
-    S.view = view || 'clean';
+    var nextView = view || 'clean';
+    var viewChanged = nextView !== S.view;
+    S.view = nextView;
+    if (viewChanged && S.booted) { try { window.scrollTo(0, 0); } catch (e) { } }
+    document.documentElement.classList.toggle('is-optimize-view', S.view === 'optimize');
     if (S.view !== 'optimize' && S.optDetail) closeOptDrawer();
     $$('.nav-item').forEach(function (b) {
       var on = b.dataset.view === S.view;
@@ -1682,12 +1937,13 @@
       v.classList.toggle('is-active', on);
     });
     updatePageHead();
-    if (S.view === 'reports') renderReports();
-    if (S.view === 'settings') renderSettings();
-    if (S.view === 'logs') loadLogs();
-    if (S.view === 'uninstall') loadPrograms();
-    if (S.view === 'about') loadAbout();
-    if (S.view === 'optimize') loadOptimize();
+    if (S.view === 'reports') afterPaintFor('reports', renderReports);
+    if (S.view === 'settings') afterPaintFor('settings', renderSettings);
+    if (S.view === 'logs') afterPaintFor('logs', loadLogs);
+    if (S.view === 'uninstall') afterPaintFor('uninstall', loadPrograms);
+    if (S.view === 'about') afterPaintFor('about', loadAbout);
+    if (S.view === 'optimize') afterPaintFor('optimize', loadOptimize);
+    if (S.view === 'internet') afterPaintFor('internet', loadInternet);
   }
 
   function updatePageHead() {
@@ -1695,6 +1951,251 @@
     var sub = $('#page-sub');
     if (title) title.textContent = t('page.' + S.view + '.title');
     if (sub) sub.textContent = t('page.' + S.view + '.sub');
+  }
+
+  /* ---------------- internetometer ---------------- */
+  var speedFetch = null;
+
+  function loadInternet() {
+    if (S.speedLoading) { renderInternet(); return Promise.resolve(S.speed); }
+    if (S.speedLoaded) { renderInternet(); return Promise.resolve(S.speed); }
+    if (speedFetch) return speedFetch;
+    renderInternet();
+    speedFetch = api('/api/speedtest').then(function (res) {
+      if (res && res.result && res.result.ok) S.speed = res.result;
+      S.speedLoaded = true;
+      renderInternet();
+      return S.speed;
+    }).catch(function () {
+      S.speedLoaded = true;
+      renderInternet();
+      return null;
+    }).then(function (value) { speedFetch = null; return value; });
+    return speedFetch;
+  }
+
+  function startSpeedTest() {
+    if (S.speedLoading) return Promise.resolve();
+    S.speedLoading = true;
+    S.speedError = '';
+    S.speedStage = 'ping';
+    S.speedLive = null;
+    S.speedScale = {};
+    renderInternet();
+    setStatus(t('net.stage.ping'), true);
+    return runJob('speedtest', {}, function (st) {
+      var stage = String(st.current || st.phase || '');
+      if (['ping', 'download', 'upload', 'info'].indexOf(stage) < 0) stage = 'ping';
+      S.speedStage = stage;
+      if (st.live && typeof st.live === 'object') S.speedLive = st.live;
+      renderInternet();
+      var label = t('net.stage.' + stage);
+      if (label.indexOf('net.stage.') === 0) label = t('net.running');
+      setStatus(label, true);
+    }, 300000).then(function (st) {
+      S.speedLoading = false;
+      S.speedStage = '';
+      S.speedLive = null;
+      S.speedScale = null;
+      S.speed = st.result || null;
+      S.speedLoaded = true;
+      setStatus(t('status.ready'), false);
+      renderInternet();
+      return S.speed;
+    }).catch(function (e) {
+      S.speedLoading = false;
+      S.speedStage = '';
+      S.speedLive = null;
+      S.speedScale = null;
+      S.speedError = e.message || String(e);
+      setStatus(t('status.ready'), false);
+      renderInternet();
+      toast(t('net.errorTitle') + ': ' + S.speedError, 'err');
+    });
+  }
+
+  function netSpeedText(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n < 0) return '—';
+    return n >= 100 ? String(Math.round(n)) : n.toFixed(1);
+  }
+
+  function netMsText(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n < 0) return '—';
+    return n < 10 ? n.toFixed(1) : String(Math.round(n));
+  }
+
+  function netSecondsText(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n < 0) return '—';
+    return n.toFixed(n < 10 ? 1 : 0) + ' ' + (LANG === 'en' ? 's' : 'с');
+  }
+
+  function netDateText(v) {
+    if (!v) return '—';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    try { return d.toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return d.toLocaleString(); }
+  }
+
+  function netCountryName(code) {
+    if (!code) return '—';
+    try { if (window.Intl && Intl.DisplayNames) return new Intl.DisplayNames([LANG === 'en' ? 'en' : 'ru'], { type: 'region' }).of(code) || code; } catch (e) { }
+    return code;
+  }
+
+  function netGaugeMax(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return 10;
+    var steps = [1, 2, 5, 10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 750, 1000, 1500, 2000, 2500, 5000, 7500, 10000, 15000, 25000, 50000, 100000];
+    for (var i = 0; i < steps.length; i++) if (steps[i] >= n) return steps[i];
+    return Math.pow(10, Math.ceil(Math.log(n) / Math.LN10));
+  }
+
+  function netSetGauge(name, value, stableScale) {
+    var root = document.querySelector('[data-net-gauge="' + name + '"]');
+    if (!root) return;
+    var has = typeof value === 'number' && isFinite(value) && value >= 0;
+    var max = 10;
+    if (has) {
+      if (stableScale) {
+        S.speedScale = S.speedScale || {};
+        var current = Number(S.speedScale[name]) || 0;
+        if (!current || value > current * 0.98) {
+          current = Math.max(netGaugeMax(value * 2.2), current);
+          S.speedScale[name] = current;
+        }
+        max = current;
+      } else {
+        max = netGaugeMax(value);
+      }
+    }
+    var pct = has ? clamp(value / max * 100, 0, 100) : 0;
+    var num = root.querySelector('.net-gauge-readout strong');
+    var maxEl = root.querySelector('.net-gauge-scale span:last-child');
+    var fill = root.querySelector('.net-gauge-fill');
+    if (num) num.textContent = has ? (name === 'ping' ? netMsText(value) : netSpeedText(value)) : '—';
+    if (maxEl) maxEl.textContent = has ? (name === 'ping' ? netMsText(max) : netSpeedText(max)) : '—';
+    if (fill) {
+      fill.style.strokeDashoffset = String(100 - pct);
+      fill.style.opacity = pct > 0 ? '1' : '0';
+    }
+  }
+
+  function netQuality(result) {
+    var dl = Number(result.download && result.download.mbps) || 0;
+    var ul = Number(result.upload && result.upload.mbps) || 0;
+    var ping = Number(result.ping && result.ping.avg) || 0;
+    if (dl >= 100 && ul >= 20 && ping <= 40) return 'excellent';
+    if (dl >= 30 && ul >= 10 && ping <= 80) return 'good';
+    if (dl >= 10 && ul >= 5 && ping <= 150) return 'fair';
+    return 'bad';
+  }
+
+  function netFactHtml(label, value) {
+    return '<div class="net-fact"><span class="k">' + esc(label) + '</span><span class="v">' + esc(value == null || value === '' ? t('net.noData') : String(value)) + '</span></div>';
+  }
+
+  function renderInternet() {
+    var run = $('#net-run');
+    if (!run) return;
+    var loading = !!S.speedLoading;
+    var result = loading ? null : S.speed;
+    var live = S.speedLive || {};
+    var state = $('#net-run-state');
+    var runSpan = run.querySelector('span');
+    var stageKey = S.speedStage || 'ping';
+    var stageText = t('net.stage.' + stageKey);
+    if (stageText.indexOf('net.stage.') === 0) stageText = t('net.running');
+
+    run.disabled = loading;
+    if (runSpan) runSpan.textContent = loading ? t('net.running') : (result ? t('net.rerun') : t('net.run'));
+    if (state) {
+      state.classList.toggle('is-error', !!S.speedError && !loading);
+      if (loading) state.textContent = stageText;
+      else if (S.speedError) state.textContent = t('net.errorTitle') + ': ' + S.speedError;
+      else if (result) state.textContent = t('net.testedAt') + ': ' + netDateText(result.at);
+      else state.textContent = '';
+    }
+
+    var details = $('#net-details');
+    var conn = $('#net-connection');
+    var quality = $('#net-quality');
+
+    if (loading) {
+      var lp = live.ping || {};
+      var ld = live.download || {};
+      var lu = live.upload || {};
+      netSetGauge('download', ld.mbps == null ? null : Number(ld.mbps), true);
+      netSetGauge('upload', lu.mbps == null ? null : Number(lu.mbps), true);
+      netSetGauge('ping', lp.avg == null ? null : Number(lp.avg), true);
+      if (quality) quality.hidden = true;
+      if (details) details.innerHTML = '<p class="net-empty">' + esc(stageText) + '<small>' + esc(t('net.liveHint')) + '</small></p>';
+      if (conn) conn.innerHTML = '<p class="muted">' + esc(t('net.noData')) + '</p>';
+      return;
+    }
+
+    if (!result) {
+      netSetGauge('download', null);
+      netSetGauge('upload', null);
+      netSetGauge('ping', null);
+      if (quality) quality.hidden = true;
+      if (details) {
+        details.innerHTML = S.speedError
+          ? '<div class="net-error"><svg class="icon"><use href="#i-alert"/></svg><span>' + esc(S.speedError) + '</span></div>'
+          : '<p class="net-empty">' + esc(t('net.empty')) + '<small>' + esc(t('net.emptyHint')) + '</small></p>';
+      }
+      if (conn) conn.innerHTML = '<p class="muted">' + esc(t('net.noData')) + '</p>';
+      return;
+    }
+
+    var p = result.ping || {};
+    var h = result.http || {};
+    var d = result.download || {};
+    var u = result.upload || {};
+    var c = result.connection || {};
+    netSetGauge('download', Number(d.mbps) || 0);
+    netSetGauge('upload', Number(u.mbps) || 0);
+    netSetGauge('ping', Number(p.avg) || 0);
+
+    if (details) {
+      var errHtml = S.speedError ? '<div class="net-error" style="margin-bottom:12px"><svg class="icon"><use href="#i-alert"/></svg><span>' + esc(S.speedError) + '</span></div>' : '';
+      var httpMedian = h.median != null ? h.median : h.avg;
+      var facts = [
+        [t('net.jitter'), netMsText(p.jitter) + ' ' + t('net.ms')],
+        [t('net.loss'), (Number(p.loss) || 0).toFixed(1).replace(/\.0$/, '') + ' %'],
+        [t('net.httpLatency'), netMsText(httpMedian) + ' ' + t('net.ms')],
+        [t('net.duration'), netSecondsText((Number(result.durationMs) || 0) / 1000)],
+        [t('net.downloaded'), fmtBytes(Number(d.bytes) || 0) + ' · ' + netSecondsText(d.seconds)],
+        [t('net.uploaded'), fmtBytes(Number(u.bytes) || 0) + ' · ' + netSecondsText(u.seconds)],
+        [t('net.testedAt'), netDateText(result.at)],
+        [t('net.ping'), p.source === 'icmp' ? 'ICMP 1.1.1.1' : 'HTTP speed.cloudflare.com']
+      ];
+      details.innerHTML = errHtml + '<div class="net-fact-grid">' + facts.map(function (f) { return netFactHtml(f[0], f[1]); }).join('') + '</div>';
+    }
+
+    if (conn) {
+      var cf = [
+        [t('net.ip'), c.ip || '—'],
+        [t('net.provider'), c.provider || '—'],
+        [t('net.city'), c.city || '—'],
+        [t('net.region'), c.region || '—'],
+        [t('net.country'), netCountryName(c.country)],
+        [t('net.server'), c.server || 'speed.cloudflare.com'],
+        [t('net.colo'), c.colo || '—'],
+        [t('net.protocol'), c.protocol || '—']
+      ];
+      conn.innerHTML = '<div class="net-fact-grid">' + cf.map(function (f) { return netFactHtml(f[0], f[1]); }).join('') + '</div>';
+    }
+
+    if (quality) {
+      var q = netQuality(result);
+      quality.hidden = false;
+      quality.className = 'net-quality ' + (q === 'excellent' || q === 'good' ? 'is-good' : q === 'fair' ? 'is-ok' : 'is-bad');
+      quality.textContent = t(q === 'excellent' ? 'net.qualityExcellent' : q === 'good' ? 'net.qualityGood' : q === 'fair' ? 'net.qualityFair' : 'net.qualityBad');
+    }
   }
 
   /* ---------------- rendering: hero ---------------- */
@@ -1785,6 +2286,7 @@
 
     renderDisk();
     renderSelection();
+    renderCleanPlan(groups, total);
   }
 
   function renderDisk() {
@@ -1887,7 +2389,7 @@
       var groups = Array.from(byGroup.entries()).sort(function (a, b) { return b[1].b - a[1].b; }).slice(0, 3);
       chips.innerHTML = groups.filter(function (e) { return e[1].b > 0; }).map(function (e) {
         var g = e[0], o = e[1];
-        return '<span class="pick-chip"><span class="swatch" style="width:7px;height:7px;border-radius:2px;background:' + groupColor(g) + '"></span>' +
+        return '<span class="pick-chip" title="' + esc(o.name + ' — ' + fmtBytes(o.b)) + '"><span class="swatch" style="width:7px;height:7px;border-radius:2px;background:' + groupColor(g) + '"></span>' +
           '<span class="pick-name">' + esc(o.name) + '</span><b>' + esc(fmtBytes(o.b)) + '</b></span>';
       }).join('');
     }
@@ -1898,6 +2400,95 @@
       if (span) span.textContent = S.busy ? t('btn.cleaning') : t('btn.clean');
       cleanBtn.disabled = S.busy || !sel.length;
     }
+  }
+
+  function renderCleanPlan(groups, total) {
+    var host = $('#clean-plan-list');
+    var totalEl = $('#plan-total');
+    if (totalEl) totalEl.textContent = fmtBytes(total || 0);
+    if (!host) return;
+    if (!groups || !groups.length) {
+      host.innerHTML = '<p class="plan-empty">' + esc(t('intel.planEmpty')) + '</p>';
+      return;
+    }
+    var top = groups.slice(0, 5);
+    var html = top.map(function (g) {
+      var tg = S.targets.find(function (x) { return x.group === g[0]; });
+      var name = tg ? tg.groupName : g[0];
+      var on = S.group === g[0];
+      return '<button type="button" class="plan-item' + (on ? ' is-active' : '') + '" data-group="' + esc(g[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="plan-item-dot" style="background:' + groupColor(g[0]) + '"></span>' +
+        '<span class="plan-item-name">' + esc(name) + '</span>' +
+        '<span class="plan-item-value">' + esc(fmtBytes(g[1])) + '</span>' +
+        '</button>';
+    }).join('');
+    if (groups.length > top.length) {
+      html += '<p class="plan-more">' + esc(t('intel.planMore', { n: groups.length - top.length })) + '</p>';
+    }
+    host.innerHTML = html;
+  }
+
+  function setPcText(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var text = value == null ? '' : String(value).trim();
+    el.textContent = text || '—';
+  }
+
+  function renderPcProfile() {
+    var p = S.pc;
+    if (!p || typeof p !== 'object') return;
+
+    setPcText('pc-cpu', p.cpu);
+    setPcText('pc-cores', p.cores != null ? String(p.cores) + ' / ' + (p.threads != null ? String(p.threads) : '—') : '');
+    var ram = p.ramBytes ? fmtBytes(p.ramBytes) : '';
+    if (ram && p.ramSpeedMhz) ram += ' · ' + p.ramSpeedMhz + ' ' + t('intel.mhz');
+    setPcText('pc-ram', ram);
+    setPcText('pc-gpu', p.gpu);
+    setPcText('pc-gpu-driver', p.gpuDriver);
+    setPcText('pc-board', p.board);
+    setPcText('pc-bios', p.bios);
+    setPcText('pc-os', p.os ? String(p.os).replace(/^(Майкрософт|Microsoft)\s+/i, '') : '');
+    setPcText('pc-display', p.display);
+    setPcText('pc-power', p.power);
+
+    var disk = p.diskModel || '';
+    var drives = arr(S.state && S.state.drives);
+    var sys = String((S.state && S.state.systemDrive) || 'C:').slice(0, 1).toUpperCase();
+    var drive = drives.find(function (d) { return String(d.drive || '').toUpperCase().indexOf(sys) === 0; }) || drives[0];
+    if (drive) {
+      var freeText = fmtBytes(drive.free) + ' / ' + fmtBytes(drive.total);
+      disk = disk ? disk + ' · ' + freeText : freeText;
+    }
+    setPcText('pc-disk', disk);
+    setPcText('pc-defender', p.defender === true ? t('intel.on') : (p.defender === false ? t('intel.off') : ''));
+
+    ['secureBoot', 'tpm', 'vbs'].forEach(function (key) {
+      var chip = document.querySelector('.pc-chip[data-pc-chip="' + key + '"]');
+      if (!chip) return;
+      var v = p[key];
+      chip.classList.toggle('is-on', v === true);
+      chip.classList.toggle('is-off', v === false);
+      chip.classList.toggle('is-na', v !== true && v !== false);
+      var b = chip.querySelector('b');
+      if (b) b.textContent = v === true ? t('intel.on') : (v === false ? t('intel.off') : '—');
+    });
+  }
+
+  function loadPcProfile(force) {
+    if (force) S.pc = null;
+    if (S.pc || S.pcLoading) return Promise.resolve(S.pc);
+    S.pcLoading = true;
+    return api('/api/pc').then(function (p) {
+      S.pc = p || {};
+      S.pcLoading = false;
+      renderPcProfile();
+      return S.pc;
+    }).catch(function () {
+      S.pc = null;
+      S.pcLoading = false;
+      return null;
+    });
   }
 
   /* ---------------- rendering: optimization ---------------- */
@@ -2086,6 +2677,7 @@
 
   function openOptDrawer(id) {
     if (!optDef(id)) return;
+    customDialogOpened('opt-drawer');
     S.optDetail = id;
     renderOptDrawer();
     var btn = $('#opt-drawer-close');
@@ -2094,8 +2686,10 @@
 
   function closeOptDrawer() {
     var id = S.optDetail;
+    if (!id) return;
     S.optDetail = null;
     renderOptDrawer();
+    customDialogClosed('opt-drawer');
     if (id) {
       var back = document.querySelector('[data-opt-details="' + id + '"]');
       if (back) back.focus();
@@ -2189,6 +2783,7 @@
   function showRebootModal(bodyKey) {
     var modal = $('#opt-reboot-modal');
     if (!modal) return;
+    if (modal.hidden) customDialogOpened('opt-reboot');
     var now = $('#opt-reboot-now');
     var later = $('#opt-reboot-later');
     var body = $('#opt-reboot-body');
@@ -2208,6 +2803,7 @@
     if (!modal) return;
     modal.hidden = true;
     document.documentElement.classList.remove('opt-reboot-open');
+    customDialogClosed('opt-reboot');
   }
 
   function rebootComputer() {
@@ -2305,6 +2901,7 @@
   function openOptSnapshots() {
     var modal = $('#opt-snapshots-modal');
     if (!modal) return;
+    if (modal.hidden) customDialogOpened('opt-snapshots');
     modal.hidden = false;
     document.documentElement.classList.add('opt-snapshots-open');
     renderOptSnapshots();
@@ -2323,6 +2920,7 @@
     if (!modal) return;
     modal.hidden = true;
     document.documentElement.classList.remove('opt-snapshots-open');
+    customDialogClosed('opt-snapshots');
   }
 
   function createOptimizationSnapshot(ev) {
@@ -2428,6 +3026,7 @@
   function showOptFailures(failed, restore) {
     var modal = $('#opt-fail-modal');
     if (!modal) return;
+    if (modal.hidden) customDialogOpened('opt-fail');
     var titleKey = restore ? 'optimize.failRestoreTitle' : 'optimize.failTitle';
     var leadKey = restore ? 'optimize.failRestoreLead' : 'optimize.failLead';
     var title = $('#opt-fail-title');
@@ -2453,6 +3052,7 @@
     if (!modal) return;
     modal.hidden = true;
     document.documentElement.classList.remove('opt-fail-open');
+    customDialogClosed('opt-fail');
   }
 
   function bindOptimizeEvents() {
@@ -2517,15 +3117,21 @@
       if (del) deleteOptimizationSnapshot(del.getAttribute('data-snap-delete'));
     });
     document.addEventListener('keydown', function (e) {
+      var failModal = $('#opt-fail-modal');
+      var snapModal = $('#opt-snapshots-modal');
+      var modal = $('#opt-reboot-modal');
+      var activeDialog = null;
+      if (failModal && !failModal.hidden) activeDialog = failModal;
+      else if (snapModal && !snapModal.hidden) activeDialog = snapModal;
+      else if (modal && !modal.hidden) activeDialog = modal;
+      else if (S.optDetail && S.view === 'optimize') activeDialog = $('#opt-overlay');
       if (e.key === 'Escape') {
-        var failModal = $('#opt-fail-modal');
         if (failModal && !failModal.hidden) { hideOptFailures(); return; }
-        var snapModal = $('#opt-snapshots-modal');
         if (snapModal && !snapModal.hidden) { closeOptSnapshots(); return; }
-        var modal = $('#opt-reboot-modal');
         if (modal && !modal.hidden) { hideRebootModal(); return; }
         if (S.optDetail && S.view === 'optimize') closeOptDrawer();
       }
+      if (e.key === 'Tab' && activeDialog) trapFocus(e, activeDialog);
     });
   }
 
@@ -2661,8 +3267,11 @@
     var s = String(line);
     var bracket = s.match(/\[([^\]]+)\]/);
     var tag = bracket ? bracket[1].toLowerCase() : '';
-    if (/error|ошибка|fail|err/.test(tag) || /error|ошибка|fail/i.test(s)) return 'err';
-    if (/warn|предупр/.test(tag) || /warn|предупр/i.test(s)) return 'warn';
+    if (/error|ошибка|fail|err/.test(tag)) return 'err';
+    if (/warn|предупр/.test(tag)) return 'warn';
+    if (/info|инфо/.test(tag)) return 'info';
+    if (/error|ошибка|fail/i.test(s)) return 'err';
+    if (/warn|предупр/i.test(s)) return 'warn';
     return 'info';
   }
 
@@ -2759,6 +3368,13 @@
       updateProgramsControls();
       return;
     }
+    if (S.programsError && !S.programsLoaded) {
+      host.innerHTML = '<div class="problem"><svg class="icon"><use href="#i-alert"/></svg><span>' + esc(S.programsError) + '</span></div>';
+      var errorCount = $('#program-count');
+      if (errorCount) errorCount.textContent = '';
+      updateProgramsControls();
+      return;
+    }
     var list = visiblePrograms();
     host.innerHTML = list.length ? list.map(programRowHtml).join('') : '<p class="muted program-empty">' + esc(t('uninstall.empty')) + '</p>';
     if (keepScroll) host.scrollTop = scrollTop;
@@ -2792,14 +3408,25 @@
     }
   }
 
+  var programLoadSeq = 0;
+
   function loadPrograms(force) {
-    if (S.programsLoading) return Promise.resolve();
-    if (S.programsLoaded && !force) { renderPrograms(); return Promise.resolve(); }
+    if (S.programsLoading && !force) {
+      if (S.view === 'uninstall') renderPrograms();
+      return Promise.resolve();
+    }
+    if (S.programsLoaded && !force) {
+      if (S.view === 'uninstall') renderPrograms();
+      return Promise.resolve();
+    }
+    var seq = ++programLoadSeq;
     S.programsLoading = true;
-    renderPrograms();
+    S.programsError = '';
+    if (S.view === 'uninstall') renderPrograms();
     return runJob('programs', {}, function (st) {
-      if (S.view === 'uninstall') setStatus(t('uninstall.loading'), true);
-    }).then(function (st) {
+      if (seq === programLoadSeq && S.view === 'uninstall') setStatus(t('uninstall.loading'), true);
+    }, 60000).then(function (st) {
+      if (seq !== programLoadSeq) return S.programs;
       S.programsLoading = false;
       S.programs = arr(st.result).map(function (p) {
         return {
@@ -2814,13 +3441,16 @@
       S.programs.forEach(function (p) { S.programsById[p.id] = p; });
       Array.from(S.programSelected).forEach(function (id) { if (!S.programsById[id]) S.programSelected.delete(id); });
       S.programsLoaded = true;
-      if (S.view === 'uninstall') setStatus(t('status.ready'), false);
-      renderPrograms();
+      S.programsError = '';
+      if (!S.busy) setStatus(t('status.ready'), false);
+      if (S.view === 'uninstall') renderPrograms();
       return S.programs;
     }).catch(function (e) {
+      if (seq !== programLoadSeq) return;
       S.programsLoading = false;
-      if (S.view === 'uninstall') setStatus(t('status.ready'), false);
-      renderPrograms();
+      if (!S.busy) setStatus(t('status.ready'), false);
+      if (!S.programsLoaded) S.programsError = e.message || String(e);
+      if (S.view === 'uninstall') renderPrograms();
       toast(t('toast.error', { msg: e.message || String(e) }), 'err');
     });
   }
@@ -2893,7 +3523,7 @@
       var done = Number(st.done) || 0;
       if (total > 0) setProgress(done / total);
       if (st.current) setStatus(t('uninstall.running', { name: st.current }), true, 'percent');
-    }, 3600000).then(function (st) {
+    }, 5400000).then(function (st) {
       var results = arr(st.result);
       setProgress(null);
       setBusy(false);
@@ -2978,6 +3608,8 @@
     renderOptimize();
     var count = $('#list-count');
     if (count) count.textContent = String(S.targets.length);
+    loadPcProfile();
+    renderInternet();
   }
 
   /* ---------------- rendering: reports ---------------- */
@@ -3426,7 +4058,7 @@
     }).join('');
   }
 
-  function maintLog(text, kind) {
+  function appendMaintLine(text, kind) {
     var host = $('#maint-log');
     if (!host) return;
     var icon = kind === 'ok' ? 'i-check' : kind === 'err' ? 'i-alert' : 'i-shield';
@@ -3435,6 +4067,25 @@
     line.innerHTML = '<svg class="icon"><use href="#' + icon + '"/></svg><span>' + esc(text) + '</span>';
     host.appendChild(line);
     host.scrollTop = host.scrollHeight;
+  }
+
+  function maintLog(text, kind, key, params) {
+    S.maint = S.maint || [];
+    S.maint.push({ text: text || '', kind: kind || '', key: key || '', params: params || null });
+    appendMaintLine(key ? t(key, params || {}) : text, kind);
+  }
+
+  function renderToolResults() {
+    if (S.health) renderHealth(S.health);
+    if (S.top) renderBars($('#top-body'), S.top);
+    if (S.big) renderBigFiles(S.big);
+    if (S.maint && S.maint.length) {
+      var host = $('#maint-log');
+      if (host) host.innerHTML = '';
+      S.maint.forEach(function (entry) {
+        appendMaintLine(entry.key ? t(entry.key, entry.params || {}) : entry.text, entry.kind);
+      });
+    }
   }
 
   /* ---------------- actions ---------------- */
@@ -3500,6 +4151,7 @@
       var prog2 = $('.progress');
       if (prog2) prog2.classList.remove('is-busy');
       setBusy(false);
+      renderSelection();
       toast(t('toast.error', { msg: e.message || String(e) }), 'err');
       setStatus(t('toast.error', { msg: e.message || String(e) }), false);
     });
@@ -3528,6 +4180,9 @@
 
     // GET /api/browsers — только если выбраны браузерные кэши; null = проверить не удалось
     return (hasBrowserSel ? fetchRunningBrowsers() : Promise.resolve([])).then(function (running) {
+      // While the browser check was in flight the user could untick items.
+      sel = selectedTargets();
+      if (!sel.length) { toast(t('toast.cleanNothing'), 'info'); return { abort: true }; }
       if (running === null) {
         // Проверить не удалось: не пугаем тостом под оверлеем, а предупреждаем внутри окна подтверждения
         return { skipBrowsers: false, browserUnknown: true };
@@ -3552,6 +4207,8 @@
       });
     }).then(function (decision) {
       if (!decision || decision.abort) return;
+      sel = selectedTargets();
+      if (!sel.length) { toast(t('toast.cleanNothing'), 'info'); return; }
       if (decision.skipBrowsers) {
         // Снимаем браузерные кэши с выбора, чтобы «К очистке» совпадало с тем, что реально чистим
         var skipped = [];
@@ -3689,7 +4346,8 @@
   }
 
   function toolHealth() {
-    return runTool('health').then(function (res) {
+    return runTool('health', 'health-body').then(function (res) {
+      if (res == null) return;
       S.health = res;
       renderHealth(res);
     });
@@ -3697,6 +4355,7 @@
 
   function toolTop() {
     return runTool('topfolders', 'top-body').then(function (res) {
+      if (res == null) return;
       var rows = arr(res);
       S.top = rows;
       renderBars($('#top-body'), rows);
@@ -3705,6 +4364,7 @@
 
   function toolBig() {
     return runTool('bigfiles', 'big-body').then(function (res) {
+      if (res == null) return;
       var rows = arr(res);
       S.big = rows;
       renderBigFiles(rows);
@@ -3732,19 +4392,19 @@
       setBusy(true, t('status.action', { name: name }));
       if (prog) prog.classList.add('is-busy');
       setStatus(t('status.action', { name: name }), true);
-      maintLog(t('status.action', { name: name }), 'info');
+      maintLog(t('status.action', { name: name }), 'info', 'status.action', { name: name });
       return runJob('action', { actionId: id }, function () { }).then(function (st) {
         if (prog) prog.classList.remove('is-busy');
         setBusy(false);
         setStatus(t('status.ready'), false);
-        maintLog(t('toast.actionDone', { name: name }), 'ok');
+        maintLog(t('toast.actionDone', { name: name }), 'ok', 'toast.actionDone', { name: name });
         toast(t('toast.actionDone', { name: name }), 'ok');
         return refreshState().then(function () { renderHero(); });
       }).catch(function (e) {
         if (prog) prog.classList.remove('is-busy');
         setBusy(false);
         setStatus(t('status.ready'), false);
-        maintLog(t('toast.error', { msg: e.message || String(e) }), 'err');
+        maintLog(t('toast.error', { msg: e.message || String(e) }), 'err', 'toast.error', { msg: e.message || String(e) });
         toast(t('toast.error', { msg: e.message || String(e) }), 'err');
       });
     });
@@ -3836,11 +4496,18 @@
       if (r !== true) return;
       return api('/api/delete-files', { method: 'POST', body: { files: [{ path: path, bytes: bytes }] } })
         .then(function (res) {
-          toast(t('toast.deleted', { n: res.deleted, size: res.freedText || fmtBytes(res.freed) }), 'ok');
+          var deleted = Number(res && res.deleted) || 0;
+          if (!deleted) { toast(t('toast.deleteNone'), 'err'); return; }
+          toast(t('toast.deleted', { n: deleted, size: res.freedText || fmtBytes(res.freed) }), 'ok');
           if (S.big) {
             S.big = S.big.filter(function (x) { return String(x.Path) !== String(path); });
             renderBigFiles(S.big);
           }
+          return refreshState().then(function (st) {
+            if (st) S.state = st;
+            renderHero();
+            return loadPcProfile(true);
+          });
         });
     }).catch(function (e) {
       toast(t('toast.error', { msg: e.message || String(e) }), 'err');
@@ -3882,6 +4549,12 @@
     $$('.nav-item').forEach(function (b) {
       b.addEventListener('click', function () { setView(b.dataset.view); });
     });
+    $$('[data-go-view]').forEach(function (b) {
+      b.addEventListener('click', function () { setView(b.getAttribute('data-go-view')); });
+    });
+
+    var netRun = $('#net-run');
+    if (netRun) netRun.addEventListener('click', function () { startSpeedTest(); });
 
     $$('[data-theme-set]').forEach(function (b) {
       b.addEventListener('click', function () { applyTheme(b.dataset.themeSet, true); });
@@ -4116,6 +4789,17 @@
         renderList();
       });
     }
+    var planList = $('#clean-plan-list');
+    if (planList) {
+      planList.addEventListener('click', function (e) {
+        var item = e.target.closest('[data-group]');
+        if (!item) return;
+        var g = item.dataset.group;
+        S.group = S.group === g ? null : g;
+        renderHero();
+        renderList();
+      });
+    }
 
     $$('[data-run]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -4203,7 +4887,7 @@
     document.addEventListener('keydown', function (e) {
       var tag = (e.target && e.target.tagName) || '';
       var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (e.key === '/' && !typing) { e.preventDefault(); if (search) search.focus(); }
+      if (e.key === '/' && !typing && !S.modalOpen && !S.optDetail) { e.preventDefault(); if (search) search.focus(); }
       if (e.key === 'Escape') {
         var root = $('#modal-root');
         if (root && root.innerHTML) { root.innerHTML = ''; }

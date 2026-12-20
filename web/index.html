@@ -12,12 +12,19 @@
 <script src="theme.js"></script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="fx.css">
+<link rel="stylesheet" href="redesign.css">
 <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="favicon.ico?v=1" type="image/x-icon">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true">
   <div class="bg-gradient"></div>
+</div>
+<div class="game-bg" aria-hidden="true">
+  <span class="game-aura"></span>
+  <span class="game-beam"></span>
+  <span class="game-grid"></span>
+  <span class="game-scan"></span>
 </div>
 
 <svg class="sprite" aria-hidden="true">
@@ -62,6 +69,7 @@
   <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.3 6.6a7.5 7.5 0 1 0 9.4 0"/></symbol>
   <symbol id="i-package" viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4v9l-8 4-8-4v-9z"/><path d="M4 7.5l8 4 8-4"/><path d="M12 11.5v9"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.8 2.2 4.3 5 4.3 8.4s-1.5 6.2-4.3 8.4c-2.8-2.2-4.3-5-4.3-8.4s1.5-6.2 4.3-8.4z"/></symbol>
 </svg>
 
 <div class="boot-splash" id="boot-splash" role="status" aria-live="polite" aria-busy="true">
@@ -90,15 +98,21 @@
   <header class="app-header">
     <div class="brand">
       <span class="brand-mark"><svg class="icon"><use href="#i-spark"/></svg></span>
-      <span class="brand-name">SweepTweak</span>
+      <span class="brand-copy">
+        <span class="brand-name"><span>Sweep</span><b>Tweak</b></span>
+        <span class="brand-sub">DESKTOP CONTROL</span>
+      </span>
       <span class="brand-ver">v__VERSION__</span>
     </div>
 
     <nav class="nav" aria-label="Navigation" data-i18n-aria-label="a11y.nav">
+      <span class="nav-eyebrow" aria-hidden="true">CONTROL DECK</span>
       <button class="nav-item is-active" data-view="clean"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="nav.clean">Очистка</span></button>
       <button class="nav-item" data-view="tools"><svg class="icon"><use href="#i-sliders"/></svg><span data-i18n="nav.tools">Инструменты</span></button>
+      <button class="nav-item" data-view="internet"><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="nav.internet">Интернетометр</span></button>
       <button class="nav-item" data-view="optimize"><svg class="icon"><use href="#i-cpu"/></svg><span data-i18n="nav.optimize">Оптимизация</span></button>
       <button class="nav-item" data-view="uninstall"><svg class="icon"><use href="#i-package"/></svg><span data-i18n="nav.uninstall">Удаление программ</span></button>
+      <span class="nav-eyebrow nav-eyebrow-mid" aria-hidden="true">SYSTEM</span>
       <button class="nav-item" data-view="reports"><svg class="icon"><use href="#i-clock"/></svg><span data-i18n="nav.reports">Отчёты</span></button>
       <button class="nav-item" data-view="settings"><svg class="icon"><use href="#i-gauge"/></svg><span data-i18n="nav.settings">Настройки</span></button>
       <button class="nav-item" data-view="logs"><svg class="icon"><use href="#i-log"/></svg><span data-i18n="nav.logs">Журнал</span></button>
@@ -127,13 +141,26 @@
   <div class="main">
     <header class="topbar">
       <div class="topbar-text">
+        <div class="topbar-kicker"><span class="topbar-signal" aria-hidden="true"></span><span>SWEEPTWEAK // CONTROL CENTER</span></div>
         <h1 id="page-title">Очистка</h1>
         <p id="page-sub">Временные файлы и кэши. Документы, история и пароли не затрагиваются.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary hero-cta" id="hero-optimize-btn" data-go-view="optimize"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="main.optimizeCta">Оптимизировать ПК</span></button>
+          <span class="hero-trust"><svg class="icon"><use href="#i-shield-check"/></svg><span data-i18n="main.safeNote">Безопасно · резервные копии перед изменениями</span></span>
+        </div>
       </div>
-      <div class="topbar-meta">
-        <span class="topbar-flag"><i class="topbar-dot" aria-hidden="true"></i><span data-i18n="app.env">Локально</span></span>
-        <span class="topbar-version">v__VERSION__</span>
+      <div class="topbar-side">
+        <div class="topbar-meta">
+          <span class="topbar-flag"><i class="topbar-dot" aria-hidden="true"></i><span data-i18n="app.env">Локально</span></span>
+          <span class="topbar-version">v__VERSION__</span>
+        </div>
+        <div class="pc-quick" id="pc-quick" aria-label="PC status" data-i18n-aria-label="main.pcQuickAria">
+          <span class="pc-chip" data-pc-chip="secureBoot"><i class="pc-chip-dot" aria-hidden="true"></i><span>Secure Boot</span><b>·</b></span>
+          <span class="pc-chip" data-pc-chip="tpm"><i class="pc-chip-dot" aria-hidden="true"></i><span>TPM</span><b>·</b></span>
+          <span class="pc-chip" data-pc-chip="vbs"><i class="pc-chip-dot" aria-hidden="true"></i><span>VBS</span><b>·</b></span>
+        </div>
       </div>
+      <div class="hero-wordmark" aria-hidden="true"><span>Sweep</span><span>Tweak</span></div>
     </header>
 
     <div class="content" id="views">
@@ -175,6 +202,49 @@
               <span class="switch-text" data-i18n="btn.dry">Тест-режим</span>
             </label>
           </div>
+        </div>
+
+        <div class="intel-deck">
+          <section class="intel-card intel-pc" aria-labelledby="intel-pc-title">
+            <header class="intel-head">
+              <span class="intel-icon" aria-hidden="true"><svg class="icon"><use href="#i-cpu"/></svg></span>
+              <div class="intel-heading">
+                <span class="intel-eyebrow">HARDWARE // PROFILE</span>
+                <h2 id="intel-pc-title" data-i18n="intel.pcTitle">Этот ПК</h2>
+              </div>
+              <span class="intel-status"><i aria-hidden="true"></i><span data-i18n="intel.live">Онлайн</span></span>
+            </header>
+            <dl class="pc-facts" id="pc-facts">
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-cpu"/></svg><span data-i18n="intel.cpu">Процессор</span></dt><dd id="pc-cpu">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-layers"/></svg><span data-i18n="intel.cores">Ядра / потоки</span></dt><dd id="pc-cores">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-memory"/></svg><span data-i18n="intel.ram">Оперативная память</span></dt><dd id="pc-ram">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-gauge"/></svg><span data-i18n="intel.gpu">Видеокарта</span></dt><dd id="pc-gpu">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-sliders"/></svg><span data-i18n="intel.gpuDriver">Драйвер видеокарты</span></dt><dd id="pc-gpu-driver">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-layers"/></svg><span data-i18n="intel.board">Материнская плата</span></dt><dd id="pc-board">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-info"/></svg><span data-i18n="intel.bios">BIOS</span></dt><dd id="pc-bios">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-gauge"/></svg><span data-i18n="intel.os">Windows</span></dt><dd id="pc-os">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-chart-bar"/></svg><span data-i18n="intel.display">Дисплей</span></dt><dd id="pc-display">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-power"/></svg><span data-i18n="intel.power">План питания</span></dt><dd id="pc-power">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-disk"/></svg><span data-i18n="intel.disk">Системный диск</span></dt><dd id="pc-disk">—</dd></div>
+              <div class="pc-fact"><dt><svg class="icon"><use href="#i-shield-check"/></svg><span data-i18n="intel.defender">Защитник Windows</span></dt><dd id="pc-defender">—</dd></div>
+            </dl>
+          </section>
+          <section class="intel-card intel-plan" aria-labelledby="intel-plan-title">
+            <header class="intel-head">
+              <span class="intel-icon intel-icon--cyan" aria-hidden="true"><svg class="icon"><use href="#i-spark"/></svg></span>
+              <div class="intel-heading">
+                <span class="intel-eyebrow">CLEANUP // PLAN</span>
+                <h2 id="intel-plan-title" data-i18n="intel.planTitle">Что будет очищено</h2>
+              </div>
+              <span class="intel-status intel-status--cyan"><i aria-hidden="true"></i><span data-i18n="intel.live">Онлайн</span></span>
+            </header>
+            <div class="plan-total-row">
+              <span class="plan-total-label" data-i18n="intel.planTotal">Можно освободить</span>
+              <strong class="plan-total" id="plan-total">0 Б</strong>
+            </div>
+            <div class="plan-list" id="clean-plan-list"></div>
+            <div class="plan-foot"><svg class="icon"><use href="#i-shield-check"/></svg><span data-i18n="intel.safe">Документы, история и пароли не затрагиваются.</span></div>
+          </section>
         </div>
 
         <div class="clean-breakdown">
@@ -270,6 +340,92 @@
             </div>
           </section>
         </div>
+      </section>
+
+      <section class="view" data-view="internet" hidden>
+        <section class="card net-hero">
+          <div class="net-hero-main">
+            <span class="net-hero-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"/></svg></span>
+            <div class="net-hero-copy">
+              <span class="net-eyebrow">SPEED // CONNECTION CHECK</span>
+              <h2 data-i18n="net.headline">Скорость интернета</h2>
+              <p data-i18n="net.lead">Пинг, загрузка и отдача одним тестом. Трафик идёт через Cloudflare Speed Test.</p>
+            </div>
+          </div>
+          <div class="net-hero-actions">
+            <button type="button" class="btn btn-primary" id="net-run"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="net.run">Запустить тест</span></button>
+            <span class="net-run-state" id="net-run-state" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <div class="net-gauges">
+          <article class="net-gauge-card is-download" aria-labelledby="net-download-title">
+            <header class="net-gauge-head">
+              <span class="net-gauge-icon" aria-hidden="true"><svg class="icon"><use href="#i-download"/></svg></span>
+              <div><span class="net-gauge-eyebrow">DOWNLOAD</span><h2 id="net-download-title" data-i18n="net.download">Загрузка</h2></div>
+            </header>
+            <div class="net-gauge" data-net-gauge="download">
+              <svg viewBox="0 0 240 150" role="img" data-i18n-aria-label="net.downloadAria" aria-label="Скорость загрузки">
+                <path class="net-gauge-track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/>
+                <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+              </svg>
+              <div class="net-gauge-readout"><strong id="net-download-value">—</strong><span data-i18n="net.mbps">Мбит/с</span></div>
+              <div class="net-gauge-scale"><span>0</span><span id="net-download-max">—</span></div>
+            </div>
+            <p class="net-gauge-note" data-i18n="net.downloadNote">Входящая скорость</p>
+          </article>
+
+          <article class="net-gauge-card is-upload" aria-labelledby="net-upload-title">
+            <header class="net-gauge-head">
+              <span class="net-gauge-icon" aria-hidden="true"><svg class="icon"><use href="#i-upload"/></svg></span>
+              <div><span class="net-gauge-eyebrow">UPLOAD</span><h2 id="net-upload-title" data-i18n="net.upload">Отдача</h2></div>
+            </header>
+            <div class="net-gauge" data-net-gauge="upload">
+              <svg viewBox="0 0 240 150" role="img" data-i18n-aria-label="net.uploadAria" aria-label="Скорость отдачи">
+                <path class="net-gauge-track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/>
+                <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+              </svg>
+              <div class="net-gauge-readout"><strong id="net-upload-value">—</strong><span data-i18n="net.mbps">Мбит/с</span></div>
+              <div class="net-gauge-scale"><span>0</span><span id="net-upload-max">—</span></div>
+            </div>
+            <p class="net-gauge-note" data-i18n="net.uploadNote">Исходящая скорость</p>
+          </article>
+
+          <article class="net-gauge-card is-ping" aria-labelledby="net-ping-title">
+            <header class="net-gauge-head">
+              <span class="net-gauge-icon" aria-hidden="true"><svg class="icon"><use href="#i-gauge"/></svg></span>
+              <div><span class="net-gauge-eyebrow">LATENCY</span><h2 id="net-ping-title" data-i18n="net.ping">Пинг</h2></div>
+            </header>
+            <div class="net-gauge" data-net-gauge="ping">
+              <svg viewBox="0 0 240 150" role="img" data-i18n-aria-label="net.pingAria" aria-label="Задержка сети">
+                <path class="net-gauge-track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/>
+                <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+              </svg>
+              <div class="net-gauge-readout"><strong id="net-ping-value">—</strong><span data-i18n="net.ms">мс</span></div>
+              <div class="net-gauge-scale"><span>0</span><span id="net-ping-max">—</span></div>
+            </div>
+            <p class="net-gauge-note" data-i18n="net.pingNote">Задержка до 1.1.1.1 — меньше значит лучше</p>
+          </article>
+        </div>
+
+        <div class="net-detail-grid">
+          <section class="card net-details-card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-chart-bar"/></svg></span>
+              <div class="card-title"><h2 data-i18n="net.detailsTitle">Подробности замера</h2><p data-i18n="net.detailsSub">Скорость, задержка и объём переданных данных</p></div>
+            </header>
+            <div class="card-body net-details" id="net-details"></div>
+          </section>
+          <section class="card net-conn-card">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-globe"/></svg></span>
+              <div class="card-title"><h2 data-i18n="net.connectionTitle">Соединение</h2><p data-i18n="net.connectionSub">IP, провайдер и узел, через который идёт тест</p></div>
+              <span class="net-quality" id="net-quality" hidden></span>
+            </header>
+            <div class="card-body net-connection" id="net-connection"></div>
+          </section>
+        </div>
+        <p class="net-source-note" data-i18n="net.sourceNote">Тест: Cloudflare Speed Test. Геоданные: ipinfo.io.</p>
       </section>
 
       <section class="view" data-view="optimize" hidden>
@@ -487,9 +643,9 @@
       </section>
     </div>
 
-    <footer class="statusbar" id="statusbar">
-      <div class="progress"><span id="progress-fill"></span></div>
-      <div class="status-left"><span class="dot" id="status-dot"></span><span id="status-text" data-i18n="status.ready">Готово к работе.</span></div>
+    <footer class="statusbar is-idle" id="statusbar">
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Прогресс" data-i18n-aria-label="aria.progress"><span id="progress-fill"></span></div>
+      <div class="status-left" role="status" aria-live="polite" aria-atomic="true"><span class="dot" id="status-dot"></span><span id="status-text" data-i18n="status.ready">Готово к работе.</span></div>
       <div class="status-right"><span id="status-freed"></span></div>
     </footer>
   </div>
