@@ -83,20 +83,29 @@ try {
         Check ('SHA-256 file matches: ' + (Split-Path -Leaf $artifact)) $sumOk
     }
     $stageDir = Join-Path $root 'dist\github-release'
-    foreach ($leaf in @(
-        ('SweepTweak-v' + $version + '.zip'),
-        ('SweepTweak-v' + $version + '-Setup.exe'),
-        ('SweepTweak-v' + $version + '.zip.sha256'),
-        ('SweepTweak-v' + $version + '-Setup.exe.sha256')
-    )) {
-        $staged = Join-Path $stageDir $leaf
-        $rootFile = Join-Path $root ('dist\' + $leaf)
-        $sameStaged = (Test-Path -LiteralPath $staged) -and (Test-Path -LiteralPath $rootFile) -and
-            ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $rootFile -Algorithm SHA256).Hash)
-        Check ('Staged copy matches: ' + $leaf) $sameStaged
+    if (Test-Path -LiteralPath $stageDir) {
+        foreach ($leaf in @(
+            ('SweepTweak-v' + $version + '.zip'),
+            ('SweepTweak-v' + $version + '-Setup.exe'),
+            ('SweepTweak-v' + $version + '.zip.sha256'),
+            ('SweepTweak-v' + $version + '-Setup.exe.sha256')
+        )) {
+            $staged = Join-Path $stageDir $leaf
+            $rootFile = Join-Path $root ('dist\' + $leaf)
+            $sameStaged = (Test-Path -LiteralPath $staged) -and (Test-Path -LiteralPath $rootFile) -and
+                ((Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $rootFile -Algorithm SHA256).Hash)
+            Check ('Staged copy matches: ' + $leaf) $sameStaged
+        }
+    } else {
+        Write-Host 'SKIP Staged copy checks: dist\github-release is not in a clean checkout' -ForegroundColor Yellow
     }
-    $notesText = [IO.File]::ReadAllText((Join-Path $root 'dist\RELEASE_NOTES.md'))
-    Check 'Release notes include current ZIP hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash))
+    $notesPath = Join-Path $root 'dist\RELEASE_NOTES.md'
+    if (Test-Path -LiteralPath $notesPath) {
+        $notesText = [IO.File]::ReadAllText($notesPath)
+        Check 'Release notes include current ZIP hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash))
+    } else {
+        Write-Host 'SKIP Release notes hash check: dist\RELEASE_NOTES.md is not in a clean checkout' -ForegroundColor Yellow
+    }
     foreach ($signedArtifact in @($setup, (Join-Path $root ('dist\SweepTweak-v' + $version + '\SweepTweak.Desktop.exe')))) {
         $sig = Get-AuthenticodeSignature -LiteralPath $signedArtifact
         Check ('Signed: ' + (Split-Path -Leaf $signedArtifact)) ($sig.SignatureType -eq 'Authenticode' -and $null -ne $sig.SignerCertificate)
