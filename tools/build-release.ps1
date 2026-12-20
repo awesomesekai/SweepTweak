@@ -78,7 +78,7 @@ foreach ($need in @($runtimeWeb, $runtimeEngine, $exe)) {
 
 # v1.1.1's updater only accepted archives with web\server.ps1 and engine\Engine.ps1
 # below the archive root. Mirror those two directories at top level so the public
-# 1.1.1 release can install this desktop build; the 1.2.0 app itself uses runtime\.
+# 1.1.1 release can install this desktop build; the 1.3.0 app itself uses runtime\.
 foreach ($legacyName in @('web', 'engine')) {
     $legacySource = Join-Path $releaseDir ('runtime\' + $legacyName)
     $legacyDestination = Join-Path $releaseDir $legacyName
