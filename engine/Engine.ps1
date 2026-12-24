@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.4.0 — ядро (чистый PowerShell, без компиляции C#)
+#  SweepTweak v1.4.1 — ядро (чистый PowerShell, без компиляции C#)
 #  Конфиг, локализация, цели, параллельный скан, безопасное удаление,
 #  отчёты, история, журнал, уведомления.
 #  Совместимо с Windows PowerShell 5.1 и PowerShell 7 на Windows.
@@ -7,7 +7,7 @@
 
 $script:EngineDir = $PSScriptRoot
 $script:AppRoot = Split-Path -Parent $PSScriptRoot
-$script:Version = '1.4.0'
+$script:Version = '1.4.1'
 $script:AppName = 'SweepTweak'
 $script:IsPS7 = ($PSVersionTable.PSVersion.Major -ge 6)
 $script:Settings = $null
@@ -507,10 +507,11 @@ function Remove-PathTree {
 # ------------------------------------------------------------------
 function Get-ScanWorkers {
     $s = Get-Settings
-    if ([string]$s.scanMode -eq 'thorough') { return 1 }
     $w = [int]$s.workers
     if ($w -lt 1) { $w = 1 }
     if ($w -gt 8) { $w = 8 }
+    # "Аккуратный" used to force one worker, doubling scan time with no gain.
+    if ([string]$s.scanMode -eq 'thorough') { return [Math]::Min($w, 4) }
     return $w
 }
 function Invoke-Scan {

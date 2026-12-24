@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.4.0 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.4.1 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -317,13 +317,18 @@ function Invoke-ProgramUninstall {
         if ($file -match '(?i)\\msiexec\.exe$' -and $arguments -match '(\{[0-9A-Fa-f-]{36}\})') {
             $productCode = $Matches[1]
             if (-not $Program.quietUninstallString) { $arguments = '/x ' + $productCode + ' /qn /norestart' }
+            elseif ($arguments -match '(?i)(^|\s)/I(?=\s|$)') {
+                $arguments = ($arguments -replace '(?i)(^|\s)/I(?=\s|$)', '$1/x')
+                if ($arguments -notmatch '(?i)/q') { $arguments += ' /qn /norestart' }
+            }
             elseif ($arguments -notmatch '/q') { $arguments = $arguments + ' /qn /norestart' }
         }
         $params = @{ FilePath = $file; PassThru = $true; ErrorAction = 'Stop' }
         if ($arguments) { $params.ArgumentList = $arguments }
         $proc = Start-Process @params
-        $exited = $proc.WaitForExit(900000)
+        $exited = $proc.WaitForExit(120000)
         if (-not $exited) {
+            try { & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null } catch { }
             try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
             $status = 'timeout'
         } else {
@@ -434,20 +439,28 @@ function Get-OrphanedDrivers {
     try { $drivers = @(Get-WindowsDriver -Online -ErrorAction Stop) } catch { return @() }
     $used = @{}
     try {
-        foreach ($dev in @(Get-PnpDevice -ErrorAction SilentlyContinue)) {
-            try {
-                $prop = Get-PnpDeviceProperty -InstanceId $dev.InstanceId -KeyName 'DEVPKEY_Device_DriverInfPath' -ErrorAction Stop
-                if ($prop -and $prop.Data) { $used[[string]$prop.Data] = $true }
-            }
-            catch { }
+        # One CIM query is faster than Get-PnpDeviceProperty per device
+        # (the old per-device path took ~22s and made the Tools tab look frozen).
+        foreach ($row in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction Stop)) {
+            $infName = [string]$row.InfName
+            if ($infName -and $infName -match '(?i)^oem\d+\.inf$') { $used[$infName.ToLowerInvariant()] = $true }
         }
     }
-    catch { }
+    catch {
+        try {
+            foreach ($dev in @(Get-PnpDevice -ErrorAction SilentlyContinue)) {
+                try {
+                    $prop = Get-PnpDeviceProperty -InstanceId $dev.InstanceId -KeyName 'DEVPKEY_Device_DriverInfPath' -ErrorAction Stop
+                    if ($prop -and $prop.Data) { $used[([string]$prop.Data).ToLowerInvariant()] = $true }
+                } catch { }
+            }
+        } catch { }
+    }
     $orphans = @()
     foreach ($d in $drivers) {
         $inf = [string]$d.Driver
         if ($inf -notmatch '^oem\d+\.inf$') { continue }
-        if ($used.ContainsKey($inf)) { continue }
+        if ($used.ContainsKey($inf.ToLowerInvariant())) { continue }
         $orphans += [pscustomobject]@{
             Driver   = $inf
             Provider = [string]$d.ProviderName
@@ -639,7 +652,7 @@ function Invoke-SpeedTest {
     param(
         [scriptblock]$Progress = $null,
         [double]$DownloadSeconds = 8,
-        [double]$UploadSeconds = 6
+        [double]$UploadSeconds = 8
     )
     $emit = { param($stage, $data) if ($Progress) { try { & $Progress $stage $data } catch { } } }
     $started = Get-Date
@@ -667,72 +680,86 @@ function Invoke-SpeedTest {
         $latencyProbes = @($probes.latency.probes | Where-Object { $_.url } | Select-Object -First 3)
         if ($latencyProbes.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул серверы задержки.' }
 
-        # Pick the lowest-latency latency endpoint (the same warm-up idea as the
-        # Yandex speed pages): try every candidate once, then measure the best.
-        $bestUrl = ''
-        $bestMs = [double]::MaxValue
-        foreach ($lp in $latencyProbes) {
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            try {
-                $null = Invoke-WebRequest -Uri ([string]$lp.url) -UseBasicParsing -Headers $headers -TimeoutSec 3 -ErrorAction Stop
-                $sw.Stop()
-                if ($sw.Elapsed.TotalMilliseconds -lt $bestMs) {
-                    $bestMs = $sw.Elapsed.TotalMilliseconds
-                    $bestUrl = [string]$lp.url
+        # Yandex's LatencyTest measures 4 sequential XHRs per latency host and
+        # reports the minimum Resource Timing TTFB (responseStart - requestStart).
+        # Browser Resource Timing excludes DNS/TCP/TLS. Emulate that with one
+        # pooled HttpClient and ResponseHeadersRead (do not recreate a
+        # connection for every sample, and do not average in connect time).
+        $latencyClient = New-Object System.Net.Http.HttpClient
+        $latencyClient.Timeout = [TimeSpan]::FromSeconds(20)
+        $latencyClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+        $latencyClient.DefaultRequestHeaders.Referrer = [Uri]'https://yandex.ru/internet/'
+        $latencyValues = New-Object System.Collections.ArrayList
+        try {
+            foreach ($lp in $latencyProbes) {
+                $lu = [string]$lp.url
+                try {
+                    $wr = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $lu)
+                    $wresp = $latencyClient.SendAsync($wr, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+                    try { $null = $wresp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult() } catch { }
+                    $wresp.Dispose(); $wr.Dispose()
+                } catch { }
+                for ($li = 0; $li -lt 4; $li++) {
+                    $lr = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $lu)
+                    $lsw = [Diagnostics.Stopwatch]::StartNew()
+                    try {
+                        $lresp = $latencyClient.SendAsync($lr, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+                        $lsw.Stop()
+                        if ($lresp.IsSuccessStatusCode) { [void]$latencyValues.Add([double]$lsw.Elapsed.TotalMilliseconds) }
+                        try { $null = $lresp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult() } catch { }
+                        $lresp.Dispose(); $lr.Dispose()
+                    } catch { try { $lr.Dispose() } catch { }; break }
                 }
-            } catch { }
-        }
-        if (-not $bestUrl) { throw 'Ни один latency-сервер Яндекс.Интернетометра не ответил.' }
-
-        # Warm the chosen connection, then take real latency samples.
-        try { $null = Invoke-WebRequest -Uri $bestUrl -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop } catch { }
-        $pings = @()
-        $pingLost = 0
-        for ($i = 0; $i -lt 8; $i++) {
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            try {
-                $null = Invoke-WebRequest -Uri $bestUrl -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop
-                $sw.Stop()
-                $pings += [double]$sw.Elapsed.TotalMilliseconds
-            } catch { $pingLost++ }
-            if ($pings.Count -gt 0) {
-                $pnow = Get-SpeedLatencyStat $pings
-                $lnow = [math]::Round((100.0 * $pingLost / ($pings.Count + $pingLost)), 1)
-                & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $pnow.avg; jitter = $pnow.jitter; loss = $lnow; samples = $pnow.count } }
             }
-        }
-        if ($pings.Count -eq 0) { throw 'Не удалось измерить задержку до Яндекс CDN.' }
-        $pingStat = Get-SpeedLatencyStat $pings
-        $pingLoss = [math]::Round((100.0 * $pingLost / ($pings.Count + $pingLost)), 1)
-        $livePing = @{ avg = $pingStat.avg; jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count }
+        } finally { try { $latencyClient.Dispose() } catch { } }
+        if ($latencyValues.Count -eq 0) { throw 'Не удалось измерить задержку до Яндекс CDN.' }
+        $pings = @($latencyValues | ForEach-Object { [double]$_ })
+        $rawPing = Get-SpeedLatencyStat $pings
+        $pingStat = [pscustomobject]@{ count = $rawPing.count; min = $rawPing.min; avg = $rawPing.min; max = $rawPing.max; median = $rawPing.min; jitter = $rawPing.jitter }
+        $pingLoss = 0.0
+        $livePing = @{ avg = $pingStat.avg; jitter = $pingStat.jitter; loss = 0; samples = $pingStat.count }
+        & $emit 'ping' @{ stage = 'ping'; ping = $livePing }
 
         # Download: 3 parallel workers take 4 MB ranges from Yandex's 50 MB
         # probes. Each worker cycles over all probe hosts; the aggregate rate
         # is emitted after every round for the live gauges.
         & $emit 'download' $null
-        $downUrls = @($probes.download.probes | Where-Object { $_.url -and ($_.url -notmatch '100kb') } | ForEach-Object { [string]$_.url })
-        if ($downUrls.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул 50MB download-пробы.' }
+        $downUrls = @($probes.download.probes | Where-Object { $_.url } | ForEach-Object { [string]$_.url })
+        if ($downUrls.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул download-пробы.' }
         $downTarget = [math]::Max(1.0, $DownloadSeconds)
-        $downMax = 120MB
+        $downMax = 240MB
         $downChunk = 4MB
-        $downStreams = 3
+        $downStreams = [Math]::Min(6, $downUrls.Count)
         $downTotal = [long]0
         $downCount = 0
         $downStart = 0
+        $downSamples = New-Object System.Collections.ArrayList
         $rng = New-Object System.Random
         $downClient = New-Object System.Net.Http.HttpClient
         $downClient.Timeout = [TimeSpan]::FromSeconds(120)
         $downClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
         $downClient.DefaultRequestHeaders.Referrer = [Uri]'https://yandex.ru/internet/'
+        # Warm TLS/HTTP connections; the browser Resource Timing reference also
+        # excludes connection setup from its throughput window.
+        foreach ($du in @($downUrls | Select-Object -Unique)) {
+            try {
+                $wreq = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $du)
+                if ($du -notmatch '100kb') { [void]$wreq.Headers.TryAddWithoutValidation('Range', 'bytes=0-0') }
+                $wresp = $downClient.SendAsync($wreq, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+                try { $null = $wresp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult() } catch { }
+                $wresp.Dispose(); $wreq.Dispose()
+            } catch { }
+        }
         $downSw = [Diagnostics.Stopwatch]::StartNew()
         try {
             while ($downSw.Elapsed.TotalSeconds -lt $downTarget -and ($downTotal + ($downStreams * $downChunk)) -le $downMax -and $downCount -lt 80) {
+                $roundSw = [Diagnostics.Stopwatch]::StartNew()
                 $tasks = @()
                 $reqs = @()
                 for ($s = 0; $s -lt $downStreams; $s++) {
                     $u = $downUrls[$s % $downUrls.Count]
                     $req = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $u)
-                    [void]$req.Headers.TryAddWithoutValidation('Range', ('bytes=' + $downStart + '-' + ($downStart + $downChunk - 1)))
+                    if ($u -notmatch '100kb') { [void]$req.Headers.TryAddWithoutValidation('Range', ('bytes=' + $downStart + '-' + ($downStart + $downChunk - 1))) }
                     $reqs += $req
                     $tasks += $downClient.SendAsync($req)
                 }
@@ -755,6 +782,8 @@ function Invoke-SpeedTest {
                 if ($gotRound -le 0) { throw 'Яндекс CDN вернул пустой ответ загрузки.' }
                 $downTotal += $gotRound
                 $downCount++
+                $roundSw.Stop()
+                if ($roundSw.Elapsed.TotalSeconds -gt 0) { [void]$downSamples.Add((([double]$gotRound * 8 / $roundSw.Elapsed.TotalSeconds) / 1000000)) }
                 $downStart += $downChunk
                 if (($downStart + $downChunk) -gt (50 * 1024 * 1024)) { $downStart = 0 }
                 $downElapsed = $downSw.Elapsed.TotalSeconds
@@ -768,7 +797,11 @@ function Invoke-SpeedTest {
         }
         if ($downTotal -le 0 -or $downSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить загрузку через Яндекс CDN.' }
         $downSec = [math]::Round($downSw.Elapsed.TotalSeconds, 2)
-        $downMbps = [math]::Round((([double]$downTotal * 8 / $downSw.Elapsed.TotalSeconds) / 1000000), 2)
+        $downUsable = @($downSamples | Select-Object -Skip 1)
+        if ($downUsable.Count -eq 0) { $downUsable = @($downSamples) }
+        $downTail = @($downUsable | Select-Object -Last 6 | Sort-Object)
+        if ($downTail.Count -gt 0) { $downMbps = [math]::Round([double]$downTail[[int][Math]::Floor($downTail.Count / 2)], 2) }
+        else { $downMbps = [math]::Round((([double]$downTotal * 8 / $downSw.Elapsed.TotalSeconds) / 1000000), 2) }
         $liveDownload = @{ mbps = $downMbps; bytes = $downTotal; seconds = $downSec; samples = $downCount; streams = $downStreams }
         & $emit 'download' @{ stage = 'download'; ping = $livePing; download = $liveDownload }
 
@@ -777,11 +810,12 @@ function Invoke-SpeedTest {
         $upUrls = @($probes.upload.probes | Where-Object { $_.postUrl -and $_.size -gt 20000 } | ForEach-Object { [string]$_.postUrl })
         if ($upUrls.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул upload-пробы.' }
         $upTarget = [math]::Max(1.0, $UploadSeconds)
-        $upMax = 96MB
-        $upChunk = 2MB
-        $upStreams = 3
+        $upMax = 384MB
+        $upChunk = 8MB
+        $upStreams = 6
         $upTotal = [long]0
         $upCount = 0
+        $upSamples = New-Object System.Collections.ArrayList
         $upBuffer = New-Object byte[] ([int]$upChunk)
         $rng.NextBytes($upBuffer)
         $upClient = New-Object System.Net.Http.HttpClient
@@ -791,6 +825,7 @@ function Invoke-SpeedTest {
         $upSw = [Diagnostics.Stopwatch]::StartNew()
         try {
             while ($upSw.Elapsed.TotalSeconds -lt $upTarget -and ($upTotal + ($upStreams * $upChunk)) -le $upMax -and $upCount -lt 80) {
+                $upRoundStart = $upSw.Elapsed.TotalSeconds
                 $tasks = @()
                 $contents = @()
                 for ($s = 0; $s -lt $upStreams; $s++) {
@@ -816,6 +851,8 @@ function Invoke-SpeedTest {
                 $upCount++
                 $upElapsed = $upSw.Elapsed.TotalSeconds
                 if ($upElapsed -le 0) { throw 'Не удалось определить время отдачи.' }
+                $upRoundElapsed = $upElapsed - $upRoundStart
+                if ($upRoundElapsed -gt 0) { [void]$upSamples.Add((([double]($upStreams * $upChunk) * 8 / $upRoundElapsed) / 1000000)) }
                 $upLiveMbps = [math]::Round((([double]$upTotal * 8 / $upElapsed) / 1000000), 2)
                 & $emit 'upload' @{ stage = 'upload'; ping = $livePing; download = $liveDownload; upload = @{ mbps = $upLiveMbps; bytes = $upTotal; seconds = [math]::Round($upElapsed, 2) } }
             }
@@ -825,7 +862,11 @@ function Invoke-SpeedTest {
         }
         if ($upTotal -le 0 -or $upSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить отдачу через Яндекс CDN.' }
         $upSec = [math]::Round($upSw.Elapsed.TotalSeconds, 2)
-        $upMbps = [math]::Round((([double]$upTotal * 8 / $upSw.Elapsed.TotalSeconds) / 1000000), 2)
+        $upUsable = @($upSamples | Select-Object -Skip 1)
+        if ($upUsable.Count -eq 0) { $upUsable = @($upSamples) }
+        $upTail = @($upUsable | Select-Object -Last 4 | Sort-Object)
+        if ($upTail.Count -gt 0) { $upMbps = [math]::Round([double]$upTail[[int][Math]::Floor($upTail.Count / 2)], 2) }
+        else { $upMbps = [math]::Round((([double]$upTotal * 8 / $upSw.Elapsed.TotalSeconds) / 1000000), 2) }
         $liveUpload = @{ mbps = $upMbps; bytes = $upTotal; seconds = $upSec; samples = $upCount; streams = $upStreams }
         & $emit 'upload' @{ stage = 'upload'; ping = $livePing; download = $liveDownload; upload = $liveUpload }
 
@@ -1068,7 +1109,7 @@ function Get-HashLookupInfo {
     param([string]$Sha256)
     try {
         $uri = 'https://hashlookup.circl.lu/lookup/sha256/' + $Sha256.ToLowerInvariant()
-        $resp = Invoke-WebRequest -Uri $uri -UseBasicParsing -Headers @{ 'User-Agent' = 'SweepTweak/1.4.0' } -TimeoutSec 10 -ErrorAction Stop
+        $resp = Invoke-WebRequest -Uri $uri -UseBasicParsing -Headers @{ 'User-Agent' = 'SweepTweak/1.4.1' } -TimeoutSec 10 -ErrorAction Stop
         if ($resp.StatusCode -ne 200) { return [pscustomobject]@{ status = 'unknown'; detail = 'hashlookup: HTTP ' + $resp.StatusCode; fileName = '' } }
         $info = $resp.Content | ConvertFrom-Json
         $mal = [string]$info.KnownMalicious
@@ -1356,7 +1397,7 @@ function Invoke-LocalUrlScan {
     $urlscanStatus = 'unknown'; $urlscanDetail = 'urlscan.io недоступен.'
     try {
         $q = [Uri]::EscapeDataString('domain:' + $hostName)
-        $us = Invoke-RestMethod -Uri ('https://urlscan.io/api/v1/search/?q=' + $q + '&size=5') -Headers @{ 'User-Agent' = 'SweepTweak/1.4.0' } -TimeoutSec 10 -ErrorAction Stop
+        $us = Invoke-RestMethod -Uri ('https://urlscan.io/api/v1/search/?q=' + $q + '&size=5') -Headers @{ 'User-Agent' = 'SweepTweak/1.4.1' } -TimeoutSec 10 -ErrorAction Stop
         if (@($us.results).Count -gt 0) {
             $bad = $false
             foreach ($res in @($us.results)) {
