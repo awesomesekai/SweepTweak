@@ -1,16 +1,29 @@
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Web.WebView2.Wpf;
+using Forms = System.Windows.Forms;
+using MediaColor = System.Windows.Media.Color;
 
 namespace SweepTweak.Desktop;
 
-internal sealed class MainForm : Form
+internal sealed class MainForm : Window
 {
-    private readonly WebView2 _webView = new();
+    private const int WM_NCLBUTTONDOWN = 0x00A1;
+    private const int HTCAPTION = 2;
+    private const double SurfaceCornerRadius = 24.0;
+
+    private readonly WebView2CompositionControl _webView = new();
+    private readonly Border _surface = new();
     private readonly ServerSession _server = new();
     private bool _initializing;
     private bool _allowClose;
@@ -19,26 +32,43 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "SweepTweak";
-        AutoScaleMode = AutoScaleMode.Dpi;
-        AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(1380, 860);
-        MinimumSize = new Size(1024, 700);
-        BackColor = Color.FromArgb(9, 10, 16);
-        DoubleBuffered = true;
-        StartPosition = FormStartPosition.Manual;
-        Location = new Point(-32000, -32000);
-        ShowInTaskbar = false;
-        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+        Title = "SweepTweak";
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+        Background = System.Windows.Media.Brushes.Transparent;
+        ResizeMode = ResizeMode.NoResize;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = 1380;
+        Height = 860;
+        MinWidth = MaxWidth = 1380;
+        MinHeight = MaxHeight = 860;
+        Left = -32000;
+        Top = -32000;
 
-        _webView.Dock = DockStyle.Fill;
-        _webView.DefaultBackgroundColor = BackColor;
-        _webView.Visible = false;
-        Controls.Add(_webView);
+        _surface.Background = new SolidColorBrush(MediaColor.FromRgb(9, 10, 16));
+        _surface.CornerRadius = new CornerRadius(SurfaceCornerRadius);
+        _surface.SizeChanged += (_, _) => UpdateSurfaceClip();
+        _surface.Child = _webView;
+        Content = _surface;
 
-        Shown += async (_, _) => await InitializeAsync();
-        FormClosing += MainForm_FormClosing;
-        FormClosed += (_, _) => _server.Dispose();
+        _webView.DefaultBackgroundColor = System.Drawing.Color.Transparent;
+        _webView.Visibility = Visibility.Hidden;
+
+        try
+        {
+            if (Environment.ProcessPath is { } exe)
+            {
+                using var icon = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                if (icon != null)
+                    Icon = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            }
+        }
+        catch { }
+
+        Loaded += async (_, _) => await InitializeAsync();
+        Closing += MainWindow_Closing;
+        Closed += (_, _) => _server.Dispose();
+        StateChanged += (_, _) => OnWindowStateChanged();
     }
 
     private async Task InitializeAsync()
@@ -78,11 +108,7 @@ internal sealed class MainForm : Form
             core.Settings.AreBrowserAcceleratorKeysEnabled = true;
             core.NavigationCompleted += OnNavigationCompleted;
             core.NewWindowRequested += OnNewWindowRequested;
-            core.DocumentTitleChanged += (_, _) =>
-            {
-                var title = core.DocumentTitle;
-                if (!string.IsNullOrWhiteSpace(title)) Text = title;
-            };
+            core.WebMessageReceived += OnWebMessageReceived;
 
             string url;
             try
@@ -120,12 +146,18 @@ internal sealed class MainForm : Form
             return;
         }
 
-        _webView.Visible = true;
-        Text = "SweepTweak";
+        _webView.Visibility = Visibility.Visible;
+        Title = "SweepTweak";
         try
         {
             const string hideServerStop = "(() => { if (document.getElementById('st-desktop-shell-style')) return; const s = document.createElement('style'); s.id = 'st-desktop-shell-style'; s.textContent = '#server-stop-btn, .row-setting:has(#btn-quit-inline) { display: none !important; }'; document.head.appendChild(s); })()";
             await _webView.CoreWebView2.ExecuteScriptAsync(hideServerStop);
+        }
+        catch { }
+        try
+        {
+            await _webView.CoreWebView2.ExecuteScriptAsync(
+                "document.documentElement.classList.add('is-desktop');");
         }
         catch { }
         RevealWindow();
@@ -142,14 +174,11 @@ internal sealed class MainForm : Form
 
     private void RevealWindow()
     {
-        if (_windowRevealed || IsDisposed) return;
+        if (_windowRevealed || !IsLoaded) return;
         _windowRevealed = true;
-        var area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, Width, Height);
-        Location = new Point(
-            area.Left + Math.Max(0, (area.Width - Width) / 2),
-            area.Top + Math.Max(0, (area.Height - Height) / 2));
-        ShowInTaskbar = true;
-        Show();
+        var area = SystemParameters.WorkArea;
+        Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
+        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
         Activate();
     }
 
@@ -168,13 +197,13 @@ internal sealed class MainForm : Form
     private void ShowStartupError(string title, Exception error)
     {
         try { _server.StopAsync().GetAwaiter().GetResult(); } catch { }
-        MessageBox.Show(title + "\r\n\r\n" + error.Message, "SweepTweak", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        System.Windows.MessageBox.Show(title + "\r\n\r\n" + error.Message, "SweepTweak",
+            MessageBoxButton.OK, MessageBoxImage.Error);
         _allowClose = true;
-        if (IsHandleCreated) BeginInvoke(new Action(Close));
-        else Close();
+        Dispatcher.BeginInvoke(new Action(Close));
     }
 
-    private async void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
         if (_allowClose) return;
         e.Cancel = true;
@@ -229,18 +258,119 @@ internal sealed class MainForm : Form
         catch { }
     }
 
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
 
-    protected override void OnHandleCreated(EventArgs e)
+    private void UpdateSurfaceClip()
     {
-        base.OnHandleCreated(e);
+        _surface.CornerRadius = new CornerRadius(SurfaceCornerRadius);
+        var w = _surface.ActualWidth;
+        var h = _surface.ActualHeight;
+        if (w > 0 && h > 0)
+        {
+            _surface.Clip = new RectangleGeometry(new Rect(0, 0, w, h), SurfaceCornerRadius, SurfaceCornerRadius);
+        }
+    }
+
+    private void OnWindowStateChanged()
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            WindowState = WindowState.Normal;
+            return;
+        }
+        UpdateSurfaceClip();
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
         try
         {
-            var dark = 1;
-            if (DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)) != 0)
-                DwmSetWindowAttribute(Handle, 19, ref dark, sizeof(int));
+            using var document = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = document.RootElement;
+            JsonDocument? nested = null;
+            try
+            {
+                if (root.ValueKind == JsonValueKind.String)
+                {
+                    nested = JsonDocument.Parse(root.GetString() ?? "{}");
+                    root = nested.RootElement;
+                }
+                if (root.ValueKind != JsonValueKind.Object) return;
+                if (root.TryGetProperty("type", out var messageType) && messageType.GetString() == "avscan")
+                {
+                    if (root.TryGetProperty("action", out var avAction))
+                    {
+                        var avActionName = avAction.GetString();
+                        if (avActionName == "pickFile") PickAvFile();
+                        else if (avActionName == "pickFolder") PickAvFolder();
+                    }
+                    return;
+                }
+                if (!root.TryGetProperty("type", out var type) || type.GetString() != "titlebar") return;
+                if (!root.TryGetProperty("action", out var action)) return;
+                switch (action.GetString())
+                {
+                    case "drag": BeginNativeWindowDrag(); break;
+                    case "minimize": WindowState = WindowState.Minimized; break;
+                    case "close": Close(); break;
+                }
+            }
+            finally { nested?.Dispose(); }
         }
         catch { }
     }
+
+    private void BeginNativeWindowDrag()
+    {
+        if (!_windowRevealed) return;
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            ReleaseCapture();
+            SendMessage(hwnd, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+        }
+        catch { }
+    }
+
+    private async void PickAvFile()
+    {
+        using var dialog = new Forms.OpenFileDialog
+        {
+            Title = "Выберите файл для проверки",
+            Filter = "Все файлы (*.*)|*.*|Архивы (*.zip;*.rar;*.7z;*.tar;*.gz)|*.zip;*.rar;*.7z;*.tar;*.gz|Исполняемые (*.exe;*.dll;*.msi)|*.exe;*.dll;*.msi",
+            CheckFileExists = true,
+            Multiselect = false,
+            RestoreDirectory = true
+        };
+        if (dialog.ShowDialog() != Forms.DialogResult.OK) return;
+        await SendAvPicked("file", dialog.FileName);
+    }
+
+    private async void PickAvFolder()
+    {
+        using var dialog = new Forms.FolderBrowserDialog
+        {
+            Description = "Выберите папку для проверки",
+            ShowNewFolderButton = false,
+            UseDescriptionForTitle = true
+        };
+        if (dialog.ShowDialog() != Forms.DialogResult.OK) return;
+        await SendAvPicked("folder", dialog.SelectedPath);
+    }
+
+    private async Task SendAvPicked(string kind, string path)
+    {
+        if (!_windowRevealed || _webView.CoreWebView2 is null) return;
+        try
+        {
+            var payload = JsonSerializer.Serialize(new { kind, path });
+            await _webView.CoreWebView2.ExecuteScriptAsync("if (window.stAvPicked) window.stAvPicked(" + payload + ");");
+        }
+        catch { }
+    }
+
 }

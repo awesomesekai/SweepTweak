@@ -29,6 +29,7 @@ internal static class Program
             return;
         }
 
-        Application.Run(new MainForm());
+        var app = new System.Windows.Application();
+        app.Run(new MainForm());
     }
 }
