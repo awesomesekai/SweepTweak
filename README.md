@@ -19,9 +19,6 @@
     <a href="https://github.com/awesomesekai/SweepTweak">Исходники</a>
   </p>
 
-  <img src="docs/screenshots/desktop-1.4.0.png" width="820" alt="SweepTweak Desktop">
-  <img src="docs/screenshots/desktop-internet-1.4.0.png" width="820" alt="Интернетометр">
-  <img src="docs/screenshots/desktop-antivirus-1.4.0.png" width="820" alt="Проверка на вирусы">
 </div>
 
 ---
