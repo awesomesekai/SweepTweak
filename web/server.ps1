@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.3.0 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.4.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -544,6 +544,25 @@ try {
                 Move-Item -LiteralPath $speedTmp -Destination $speedFile -Force
             } catch { }
         }
+        'av-file' {
+            $state['phase'] = 'antivirus'
+            $state['current'] = 'av-hash'
+            $avProgress = { param($stage) $state['current'] = [string]$stage }
+            $state['result'] = Invoke-LocalFileScan -Path ([string]$payload.path) -Progress $avProgress
+        }
+        'av-folder' {
+            $state['phase'] = 'antivirus'
+            $state['current'] = 'av-folder'
+            $avProgress = { param($stage, $info) $state['current'] = [string]$stage; if ($info) { $state['live'] = $info } }
+            $state['result'] = Invoke-LocalFolderScan -Path ([string]$payload.path) -Progress $avProgress
+            $state['live'] = $null
+        }
+        'av-url' {
+            $state['phase'] = 'antivirus'
+            $state['current'] = 'av-url'
+            $avProgress = { param($stage) $state['current'] = [string]$stage }
+            $state['result'] = Invoke-LocalUrlScan -Url ([string]$payload.url) -Progress $avProgress
+        }
         'uninstall' {
             $all = @(Get-InstalledPrograms)
             $map = @{}
@@ -987,6 +1006,12 @@ function Handle-Request($Request) {
             try { $savedSpeed = (Get-Content -LiteralPath $speedFile -Raw -Encoding UTF8) | ConvertFrom-Json } catch { $savedSpeed = $null }
         }
         Write-Json $stream @{ ok = $true; result = $savedSpeed }
+        return $false
+    }
+
+    if ($method -eq 'GET' -and $path -eq '/api/antivirus') {
+        try { Write-Json $stream (Get-AntivirusEngineStatus) }
+        catch { Write-Json $stream @{ ok = $false; error = 'antivirus_status_failed' } 500 }
         return $false
     }
 

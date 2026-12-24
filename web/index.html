@@ -17,6 +17,12 @@
 <link rel="icon" href="favicon.ico?v=1" type="image/x-icon">
 </head>
 <body>
+<header class="app-titlebar" id="app-titlebar" aria-label="Окно SweepTweak">
+  <div class="app-titlebar__controls">
+    <button type="button" class="app-titlebar__btn" data-window-action="minimize" data-i18n-title="titlebar.minimize" data-i18n-aria-label="titlebar.minimize" title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8h9.2"/></svg></button>
+    <button type="button" class="app-titlebar__btn is-close" data-window-action="close" data-i18n-title="titlebar.close" data-i18n-aria-label="titlebar.close" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+</header>
 <div class="bg-fx" aria-hidden="true">
   <div class="bg-gradient"></div>
 </div>
@@ -110,6 +116,7 @@
       <button class="nav-item is-active" data-view="clean"><svg class="icon"><use href="#i-bolt"/></svg><span data-i18n="nav.clean">Очистка</span></button>
       <button class="nav-item" data-view="tools"><svg class="icon"><use href="#i-sliders"/></svg><span data-i18n="nav.tools">Инструменты</span></button>
       <button class="nav-item" data-view="internet"><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="nav.internet">Интернетометр</span></button>
+      <button class="nav-item" data-view="antivirus"><svg class="icon"><use href="#i-shield-check"/></svg><span data-i18n="nav.antivirus">Проверка на вирусы</span></button>
       <button class="nav-item" data-view="optimize"><svg class="icon"><use href="#i-cpu"/></svg><span data-i18n="nav.optimize">Оптимизация</span></button>
       <button class="nav-item" data-view="uninstall"><svg class="icon"><use href="#i-package"/></svg><span data-i18n="nav.uninstall">Удаление программ</span></button>
       <span class="nav-eyebrow nav-eyebrow-mid" aria-hidden="true">SYSTEM</span>
@@ -349,7 +356,7 @@
             <div class="net-hero-copy">
               <span class="net-eyebrow">SPEED // CONNECTION CHECK</span>
               <h2 data-i18n="net.headline">Скорость интернета</h2>
-              <p data-i18n="net.lead">Пинг, загрузка и отдача одним тестом. Трафик идёт через Cloudflare Speed Test.</p>
+              <p data-i18n="net.lead">Пинг, загрузка и отдача одним тестом. Трафик идёт через Яндекс.Интернетометр (Яндекс CDN).</p>
             </div>
           </div>
           <div class="net-hero-actions">
@@ -370,7 +377,6 @@
                 <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
               </svg>
               <div class="net-gauge-readout"><strong id="net-download-value">—</strong><span data-i18n="net.mbps">Мбит/с</span></div>
-              <div class="net-gauge-scale"><span>0</span><span id="net-download-max">—</span></div>
             </div>
             <p class="net-gauge-note" data-i18n="net.downloadNote">Входящая скорость</p>
           </article>
@@ -386,7 +392,6 @@
                 <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
               </svg>
               <div class="net-gauge-readout"><strong id="net-upload-value">—</strong><span data-i18n="net.mbps">Мбит/с</span></div>
-              <div class="net-gauge-scale"><span>0</span><span id="net-upload-max">—</span></div>
             </div>
             <p class="net-gauge-note" data-i18n="net.uploadNote">Исходящая скорость</p>
           </article>
@@ -402,9 +407,8 @@
                 <path class="net-gauge-fill" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
               </svg>
               <div class="net-gauge-readout"><strong id="net-ping-value">—</strong><span data-i18n="net.ms">мс</span></div>
-              <div class="net-gauge-scale"><span>0</span><span id="net-ping-max">—</span></div>
             </div>
-            <p class="net-gauge-note" data-i18n="net.pingNote">Задержка до 1.1.1.1 — меньше значит лучше</p>
+            <p class="net-gauge-note" data-i18n="net.pingNote">Сетевая задержка до Яндекс CDN — меньше значит лучше</p>
           </article>
         </div>
 
@@ -425,10 +429,81 @@
             <div class="card-body net-connection" id="net-connection"></div>
           </section>
         </div>
-        <p class="net-source-note" data-i18n="net.sourceNote">Тест: Cloudflare Speed Test. Геоданные: ipinfo.io.</p>
       </section>
 
-      <section class="view" data-view="optimize" hidden>
+            <section class="view" data-view="antivirus" hidden>
+        <section class="card net-hero av-hero">
+          <div class="net-hero-main">
+            <span class="net-hero-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield-check"/></svg></span>
+            <div class="net-hero-copy">
+              <span class="net-eyebrow">SECURITY // LOCAL SCAN</span>
+              <h2 data-i18n="av.headline">Проверка на вирусы</h2>
+              <p data-i18n="av.lead">Файлы, архивы, папки и ссылки проверяются локально: эвристики, хэш-репутация CIRCL и открытые фишинг-фиды. Без API-ключей и без загрузки файлов.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card av-status-panel" id="av-status-panel">
+          <div class="av-status-head">
+            <span class="av-status-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield-check"/></svg></span>
+            <div class="av-status-copy"><strong data-i18n="av.statusTitle">Встроенная проверка</strong><p id="av-status-summary">Проверяю доступные слои…</p></div>
+            <button type="button" class="btn btn-quiet btn-sm" id="av-refresh" data-i18n="av.refresh">Обновить</button>
+          </div>
+          <div class="av-engine-chips" id="av-engine-chips"></div>
+        </section>
+
+        <div class="av-scan-grid">
+          <section class="card av-scan-card">
+            <header class="av-scan-head">
+              <span class="av-scan-icon" aria-hidden="true"><svg class="icon"><use href="#i-file"/></svg></span>
+              <div><h2 data-i18n="av.fileTitle">Файл или архив</h2><p data-i18n="av.fileDesc">Документы, исполняемые файлы и архивы. ZIP проверяется изнутри.</p></div>
+            </header>
+            <div class="av-scan-body">
+              <input class="av-input" id="av-file-path" type="text" spellcheck="false" data-i18n-ph="av.filePath" placeholder="Полный путь к файлу" aria-label="Путь к файлу">
+              <div class="av-scan-actions">
+                <button type="button" class="btn btn-quiet btn-sm" id="av-file-pick" data-i18n="av.chooseFile">Выбрать файл</button>
+                <button type="button" class="btn btn-primary btn-sm" id="av-file-scan" data-i18n="av.checkFile">Проверить файл</button>
+              </div>
+            </div>
+          </section>
+          <section class="card av-scan-card">
+            <header class="av-scan-head">
+              <span class="av-scan-icon" aria-hidden="true"><svg class="icon"><use href="#i-folder"/></svg></span>
+              <div><h2 data-i18n="av.folderTitle">Папка</h2><p data-i18n="av.folderDesc">Рекурсивная проверка файлов и вложенных ZIP.</p></div>
+            </header>
+            <div class="av-scan-body">
+              <input class="av-input" id="av-folder-path" type="text" spellcheck="false" data-i18n-ph="av.folderPath" placeholder="Полный путь к папке" aria-label="Путь к папке">
+              <div class="av-scan-actions">
+                <button type="button" class="btn btn-quiet btn-sm" id="av-folder-pick" data-i18n="av.chooseFolder">Выбрать папку</button>
+                <button type="button" class="btn btn-primary btn-sm" id="av-folder-scan" data-i18n="av.checkFolder">Проверить папку</button>
+              </div>
+            </div>
+          </section>
+          <section class="card av-scan-card">
+            <header class="av-scan-head">
+              <span class="av-scan-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"/></svg></span>
+              <div><h2 data-i18n="av.urlTitle">Ссылка</h2><p data-i18n="av.urlDesc">Фишинг-фиды, признаки адреса и проверка содержимого до 20 МБ.</p></div>
+            </header>
+            <div class="av-scan-body">
+              <input class="av-input" id="av-url-input" type="url" spellcheck="false" data-i18n-ph="av.urlPlaceholder" placeholder="https://example.com" aria-label="Ссылка для проверки">
+              <div class="av-scan-actions av-scan-actions--end">
+                <button type="button" class="btn btn-primary btn-sm" id="av-url-scan" data-i18n="av.checkUrl">Проверить ссылку</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card av-result-card">
+          <header class="card-head">
+            <span class="card-icon"><svg class="icon"><use href="#i-chart-bar"/></svg></span>
+            <div class="card-title"><h2 data-i18n="av.resultTitle">Результат</h2><p data-i18n="av.resultSub">Вердикт и подробности проверки</p></div>
+            <span class="av-run-state" id="av-run-state" role="status" aria-live="polite"></span>
+          </header>
+          <div class="card-body av-result" id="av-result"></div>
+        </section>
+      </section>
+
+<section class="view" data-view="optimize" hidden>
         <div class="opt-shell">
           <aside class="opt-side">
             <div class="opt-side-head">
