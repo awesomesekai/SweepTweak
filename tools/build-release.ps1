@@ -4,7 +4,7 @@
     Собирает релиз SweepTweak Desktop.
 .DESCRIPTION
     Публикует WinForms + WebView2 оболочку вместе с runtime\web и runtime\engine,
-    затем упаковывает готовое приложение, README, CHANGELOG и docs в ZIP.
+    затем упаковывает готовое приложение, README, CHANGELOG и LICENSE в ZIP.
 #>
 param([switch]$Unsigned)
 
@@ -53,7 +53,7 @@ Write-Host '  Публикация SweepTweak.Desktop...' -ForegroundColor DarkG
 & dotnet publish $project -c Release -r win-x64 --self-contained false -o $releaseDir --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw ('dotnet publish завершился с ошибкой: ' + $LASTEXITCODE) }
 
-foreach ($item in @('README.md', 'CHANGELOG.md', 'LICENSE', 'docs', 'SweepTweak.bat')) {
+foreach ($item in @('README.md', 'CHANGELOG.md', 'LICENSE', 'SweepTweak.bat')) {
     $src = Join-Path $root $item
     if (-not (Test-Path -LiteralPath $src)) { throw ('Нет обязательного файла/папки: ' + $item) }
     $dst = Join-Path $releaseDir $item
@@ -78,7 +78,7 @@ foreach ($need in @($runtimeWeb, $runtimeEngine, $exe)) {
 
 # v1.1.1's updater only accepted archives with web\server.ps1 and engine\Engine.ps1
 # below the archive root. Mirror those two directories at top level so the public
-# 1.1.1 release can install this desktop build; the 1.4.0 app itself uses runtime\.
+# 1.1.1 release can install this desktop build; the 1.4.1 app itself uses runtime\.
 foreach ($legacyName in @('web', 'engine')) {
     $legacySource = Join-Path $releaseDir ('runtime\' + $legacyName)
     $legacyDestination = Join-Path $releaseDir $legacyName
