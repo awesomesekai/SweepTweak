@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.3.0 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.4.0 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -647,97 +647,94 @@ function Invoke-SpeedTest {
     $ProgressPreference = 'SilentlyContinue'
     try {
         try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-        $base = 'https://speed.cloudflare.com'
-        $ua = 'SweepTweak/' + [string]$script:Version
-
-        # Warm up DNS/TLS.
-        & $emit 'ping' $null
-        try {
-            $null = Invoke-WebRequest -Uri ($base + '/__down?bytes=0') -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
-        } catch {
-            throw ('Сервер скорости недоступен: ' + $_.Exception.Message)
-        }
-
-        # ICMP ping: 10 samples, publishing the running average after every reply.
-        $icmp = @()
-        $icmpLost = 0
-        try {
-            $pinger = New-Object System.Net.NetworkInformation.Ping
-            $icmpSw = [Diagnostics.Stopwatch]::StartNew()
-            for ($i = 0; $i -lt 10; $i++) {
-                if ($icmpSw.Elapsed.TotalSeconds -ge 4) { break }
-                try {
-                    $reply = $pinger.Send('1.1.1.1', 900)
-                    if ($reply -and ($reply.Status -eq 'Success')) { $icmp += [double]$reply.RoundtripTime }
-                    else { $icmpLost++ }
-                } catch { $icmpLost++ }
-                if ($icmp.Count -gt 0) {
-                    $pnow = Get-SpeedLatencyStat $icmp
-                    $lnow = [math]::Round((100.0 * $icmpLost / ($icmp.Count + $icmpLost)), 1)
-                    & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $pnow.avg; jitter = $pnow.jitter; loss = $lnow; samples = $pnow.count } }
-                }
-            }
-        } catch { $icmpLost = 10 }
-
-        # HTTP latency for details and as a fallback when ICMP is blocked.
-        $http = @()
-        $httpTried = 0
-        $httpSw = [Diagnostics.Stopwatch]::StartNew()
-        for ($i = 0; $i -lt 8; $i++) {
-            if ($http.Count -gt 0 -and $httpSw.Elapsed.TotalSeconds -ge 4) { break }
-            $httpTried++
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            try {
-                $null = Invoke-WebRequest -Uri ($base + '/__down?bytes=0&r=' + [guid]::NewGuid().ToString('N').Substring(0, 8)) -UseBasicParsing -TimeoutSec 12 -ErrorAction Stop
-                $sw.Stop()
-                $http += [double]$sw.Elapsed.TotalMilliseconds
-            } catch { }
-            if ($icmp.Count -eq 0 -and $http.Count -gt 0) {
-                $hnow = Get-SpeedLatencyStat $http
-                $hloss = [math]::Round((100.0 * ($httpTried - $http.Count) / [math]::Max(1, $httpTried)), 1)
-                & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $hnow.avg; jitter = $hnow.jitter; loss = $hloss; samples = $hnow.count } }
-            }
-        }
-        if ($http.Count -eq 0) { throw 'Сервер скорости не ответил на запросы задержки.' }
-        $httpStat = Get-SpeedLatencyStat $http
-        $httpLoss = [math]::Round((100.0 * ($httpTried - $http.Count) / [math]::Max(1, $httpTried)), 1)
-        $pingStat = $null
-        $pingSource = 'icmp'
-        $pingLoss = 0
-        if ($icmp.Count -gt 0) {
-            $pingStat = Get-SpeedLatencyStat $icmp
-            $pingLoss = [math]::Round((100.0 * $icmpLost / ($icmp.Count + $icmpLost)), 1)
-        } else {
-            $pingSource = 'http'
-            $pingStat = $httpStat
-            $pingLoss = $httpLoss
-        }
-        $livePing = @{ avg = $pingStat.avg; jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count }
-
-        # Download: four parallel streams per round; aggregate rate is emitted live after every round.
-        & $emit 'download' $null
-        $downTarget = [math]::Max(1.0, $DownloadSeconds)
-        $downMax = 120MB
-        $downTotal = [long]0
-        $downCount = 0
-        $downChunk = 2MB
-        $downStreams = 4
         try { Add-Type -AssemblyName System.Net.Http -ErrorAction Stop } catch { }
         try {
-            $limit = [Net.ServicePointManager]::DefaultConnectionLimit
-            if ($limit -lt 32) { [Net.ServicePointManager]::DefaultConnectionLimit = 32 }
+            if ([Net.ServicePointManager]::DefaultConnectionLimit -lt 32) { [Net.ServicePointManager]::DefaultConnectionLimit = 32 }
         } catch { }
-        $downClient = $null
+
+        # The public Yandex Internetometer probe API. This is the same set of
+        # latency/download/upload endpoints used by yandex.ru/internet.
+        $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+        $headers = @{ 'User-Agent' = $ua; 'Referer' = 'https://yandex.ru/internet/' }
+        & $emit 'ping' $null
+        try {
+            $probeResp = Invoke-WebRequest -Uri 'https://yandex.ru/internet/api/v0/get-probes' -UseBasicParsing -Headers $headers -TimeoutSec 20 -ErrorAction Stop
+            $probes = $probeResp.Content | ConvertFrom-Json
+        } catch {
+            throw ('Не удалось получить серверы Яндекс.Интернетометра: ' + $_.Exception.Message)
+        }
+
+        $latencyProbes = @($probes.latency.probes | Where-Object { $_.url } | Select-Object -First 3)
+        if ($latencyProbes.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул серверы задержки.' }
+
+        # Pick the lowest-latency latency endpoint (the same warm-up idea as the
+        # Yandex speed pages): try every candidate once, then measure the best.
+        $bestUrl = ''
+        $bestMs = [double]::MaxValue
+        foreach ($lp in $latencyProbes) {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            try {
+                $null = Invoke-WebRequest -Uri ([string]$lp.url) -UseBasicParsing -Headers $headers -TimeoutSec 3 -ErrorAction Stop
+                $sw.Stop()
+                if ($sw.Elapsed.TotalMilliseconds -lt $bestMs) {
+                    $bestMs = $sw.Elapsed.TotalMilliseconds
+                    $bestUrl = [string]$lp.url
+                }
+            } catch { }
+        }
+        if (-not $bestUrl) { throw 'Ни один latency-сервер Яндекс.Интернетометра не ответил.' }
+
+        # Warm the chosen connection, then take real latency samples.
+        try { $null = Invoke-WebRequest -Uri $bestUrl -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop } catch { }
+        $pings = @()
+        $pingLost = 0
+        for ($i = 0; $i -lt 8; $i++) {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            try {
+                $null = Invoke-WebRequest -Uri $bestUrl -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop
+                $sw.Stop()
+                $pings += [double]$sw.Elapsed.TotalMilliseconds
+            } catch { $pingLost++ }
+            if ($pings.Count -gt 0) {
+                $pnow = Get-SpeedLatencyStat $pings
+                $lnow = [math]::Round((100.0 * $pingLost / ($pings.Count + $pingLost)), 1)
+                & $emit 'ping' @{ stage = 'ping'; ping = @{ avg = $pnow.avg; jitter = $pnow.jitter; loss = $lnow; samples = $pnow.count } }
+            }
+        }
+        if ($pings.Count -eq 0) { throw 'Не удалось измерить задержку до Яндекс CDN.' }
+        $pingStat = Get-SpeedLatencyStat $pings
+        $pingLoss = [math]::Round((100.0 * $pingLost / ($pings.Count + $pingLost)), 1)
+        $livePing = @{ avg = $pingStat.avg; jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count }
+
+        # Download: 3 parallel workers take 4 MB ranges from Yandex's 50 MB
+        # probes. Each worker cycles over all probe hosts; the aggregate rate
+        # is emitted after every round for the live gauges.
+        & $emit 'download' $null
+        $downUrls = @($probes.download.probes | Where-Object { $_.url -and ($_.url -notmatch '100kb') } | ForEach-Object { [string]$_.url })
+        if ($downUrls.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул 50MB download-пробы.' }
+        $downTarget = [math]::Max(1.0, $DownloadSeconds)
+        $downMax = 120MB
+        $downChunk = 4MB
+        $downStreams = 3
+        $downTotal = [long]0
+        $downCount = 0
+        $downStart = 0
+        $rng = New-Object System.Random
+        $downClient = New-Object System.Net.Http.HttpClient
+        $downClient.Timeout = [TimeSpan]::FromSeconds(120)
+        $downClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+        $downClient.DefaultRequestHeaders.Referrer = [Uri]'https://yandex.ru/internet/'
         $downSw = [Diagnostics.Stopwatch]::StartNew()
         try {
-            $downClient = New-Object System.Net.Http.HttpClient
-            $downClient.Timeout = [TimeSpan]::FromSeconds(120)
-            $downClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
             while ($downSw.Elapsed.TotalSeconds -lt $downTarget -and ($downTotal + ($downStreams * $downChunk)) -le $downMax -and $downCount -lt 80) {
                 $tasks = @()
+                $reqs = @()
                 for ($s = 0; $s -lt $downStreams; $s++) {
-                    $url = $base + '/__down?bytes=' + [int]$downChunk + '&r=' + [guid]::NewGuid().ToString('N').Substring(0, 8)
-                    $tasks += $downClient.GetByteArrayAsync($url)
+                    $u = $downUrls[$s % $downUrls.Count]
+                    $req = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, $u)
+                    [void]$req.Headers.TryAddWithoutValidation('Range', ('bytes=' + $downStart + '-' + ($downStart + $downChunk - 1)))
+                    $reqs += $req
+                    $tasks += $downClient.SendAsync($req)
                 }
                 try {
                     [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
@@ -747,11 +744,19 @@ function Invoke-SpeedTest {
                 $gotRound = [long]0
                 foreach ($task in $tasks) {
                     if ($task.IsFaulted) { throw ('Не удалось измерить загрузку: ' + $task.Exception.GetBaseException().Message) }
-                    $gotRound += [long]$task.Result.Length
+                    $resp = $task.Result
+                    try {
+                        if (-not $resp.IsSuccessStatusCode) { throw ('Не удалось измерить загрузку: HTTP ' + [int]$resp.StatusCode) }
+                        $bytes = $resp.Content.ReadAsByteArrayAsync().Result
+                        $gotRound += [long]$bytes.Length
+                    } finally { $resp.Dispose() }
                 }
-                if ($gotRound -le 0) { throw 'Сервер скорости вернул пустой ответ загрузки.' }
+                foreach ($req in $reqs) { try { $req.Dispose() } catch { } }
+                if ($gotRound -le 0) { throw 'Яндекс CDN вернул пустой ответ загрузки.' }
                 $downTotal += $gotRound
                 $downCount++
+                $downStart += $downChunk
+                if (($downStart + $downChunk) -gt (50 * 1024 * 1024)) { $downStart = 0 }
                 $downElapsed = $downSw.Elapsed.TotalSeconds
                 if ($downElapsed -le 0) { throw 'Не удалось определить время загрузки.' }
                 $downLiveMbps = [math]::Round((([double]$downTotal * 8 / $downElapsed) / 1000000), 2)
@@ -759,37 +764,32 @@ function Invoke-SpeedTest {
             }
         } finally {
             $downSw.Stop()
-            if ($downClient) { try { $downClient.Dispose() } catch { } }
+            try { $downClient.Dispose() } catch { }
         }
-        if ($downTotal -le 0 -or $downSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить загрузку.' }
+        if ($downTotal -le 0 -or $downSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить загрузку через Яндекс CDN.' }
         $downSec = [math]::Round($downSw.Elapsed.TotalSeconds, 2)
         $downMbps = [math]::Round((([double]$downTotal * 8 / $downSw.Elapsed.TotalSeconds) / 1000000), 2)
         $liveDownload = @{ mbps = $downMbps; bytes = $downTotal; seconds = $downSec; samples = $downCount; streams = $downStreams }
         & $emit 'download' @{ stage = 'download'; ping = $livePing; download = $liveDownload }
 
-        # Upload: six parallel streams per round; aggregate rate is emitted live after every round.
+        # Upload: Yandex's upload-http endpoints (one per CDN host), POSTed in parallel.
         & $emit 'upload' $null
+        $upUrls = @($probes.upload.probes | Where-Object { $_.postUrl -and $_.size -gt 20000 } | ForEach-Object { [string]$_.postUrl })
+        if ($upUrls.Count -eq 0) { throw 'Яндекс.Интернетометр не вернул upload-пробы.' }
         $upTarget = [math]::Max(1.0, $UploadSeconds)
         $upMax = 96MB
+        $upChunk = 2MB
+        $upStreams = 3
         $upTotal = [long]0
         $upCount = 0
-        $upChunk = 1MB
-        $upStreams = 6
-        $rng = New-Object System.Random
         $upBuffer = New-Object byte[] ([int]$upChunk)
         $rng.NextBytes($upBuffer)
-        try { Add-Type -AssemblyName System.Net.Http -ErrorAction Stop } catch { }
-        try {
-            $limit = [Net.ServicePointManager]::DefaultConnectionLimit
-            if ($limit -lt 32) { [Net.ServicePointManager]::DefaultConnectionLimit = 32 }
-        } catch { }
-        $upClient = $null
+        $upClient = New-Object System.Net.Http.HttpClient
+        $upClient.Timeout = [TimeSpan]::FromSeconds(120)
+        $upClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
+        $upClient.DefaultRequestHeaders.ExpectContinue = $false
         $upSw = [Diagnostics.Stopwatch]::StartNew()
         try {
-            $upClient = New-Object System.Net.Http.HttpClient
-            $upClient.Timeout = [TimeSpan]::FromSeconds(120)
-            $upClient.DefaultRequestHeaders.UserAgent.ParseAdd($ua)
-            $upClient.DefaultRequestHeaders.ExpectContinue = $false
             while ($upSw.Elapsed.TotalSeconds -lt $upTarget -and ($upTotal + ($upStreams * $upChunk)) -le $upMax -and $upCount -lt 80) {
                 $tasks = @()
                 $contents = @()
@@ -797,7 +797,7 @@ function Invoke-SpeedTest {
                     $content = New-Object System.Net.Http.ByteArrayContent(, $upBuffer)
                     $content.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/octet-stream')
                     $contents += $content
-                    $tasks += $upClient.PostAsync($base + '/__up', $content)
+                    $tasks += $upClient.PostAsync($upUrls[$s % $upUrls.Count], $content)
                 }
                 try {
                     [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$tasks)
@@ -809,9 +809,7 @@ function Invoke-SpeedTest {
                     $resp = $task.Result
                     try {
                         if (-not $resp.IsSuccessStatusCode) { throw ('Не удалось измерить отдачу: HTTP ' + [int]$resp.StatusCode) }
-                    } finally {
-                        try { $resp.Dispose() } catch { }
-                    }
+                    } finally { $resp.Dispose() }
                 }
                 foreach ($content in $contents) { try { $content.Dispose() } catch { } }
                 $upTotal += [long]($upStreams * $upChunk)
@@ -823,30 +821,20 @@ function Invoke-SpeedTest {
             }
         } finally {
             $upSw.Stop()
-            if ($upClient) { try { $upClient.Dispose() } catch { } }
+            try { $upClient.Dispose() } catch { }
         }
-        if ($upTotal -le 0 -or $upSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить отдачу.' }
+        if ($upTotal -le 0 -or $upSw.Elapsed.TotalSeconds -le 0) { throw 'Не удалось измерить отдачу через Яндекс CDN.' }
         $upSec = [math]::Round($upSw.Elapsed.TotalSeconds, 2)
         $upMbps = [math]::Round((([double]$upTotal * 8 / $upSw.Elapsed.TotalSeconds) / 1000000), 2)
         $liveUpload = @{ mbps = $upMbps; bytes = $upTotal; seconds = $upSec; samples = $upCount; streams = $upStreams }
         & $emit 'upload' @{ stage = 'upload'; ping = $livePing; download = $liveDownload; upload = $liveUpload }
 
-                & $emit 'info' $null
-        $conn = [ordered]@{ ip = ''; provider = ''; city = ''; region = ''; country = ''; colo = ''; protocol = ''; server = 'speed.cloudflare.com' }
+        & $emit 'info' $null
+        $conn = [ordered]@{ ip = ''; provider = ''; city = ''; region = ''; country = ''; colo = ''; protocol = ''; server = 'Yandex CDN' }
         try {
-            $trace = Invoke-WebRequest -Uri ($base + '/cdn-cgi/trace') -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
-            $map = @{}
-            foreach ($line in ([string]$trace.Content -split "`n")) {
-                $eq = $line.IndexOf('=')
-                if ($eq -gt 0) { $map[$line.Substring(0, $eq).Trim()] = $line.Substring($eq + 1).Trim() }
-            }
-            if ($map['ip']) { $conn.ip = [string]$map['ip'] }
-            if ($map['loc']) { $conn.country = [string]$map['loc'] }
-            if ($map['colo']) { $conn.colo = [string]$map['colo'] }
-            $protoParts = @()
-            if ($map['tls']) { $protoParts += [string]$map['tls'] }
-            if ($map['http']) { $protoParts += [string]$map['http'] }
-            $conn.protocol = ($protoParts -join ' / ')
+            $picked = [Uri]$bestUrl
+            $conn.colo = $picked.Host
+            $conn.protocol = 'HTTPS'
         } catch { }
         try {
             $ipinfo = Invoke-WebRequest -Uri 'https://ipinfo.io/json' -UseBasicParsing -TimeoutSec 8 -Headers @{ 'User-Agent' = $ua } -ErrorAction Stop
@@ -857,20 +845,19 @@ function Invoke-SpeedTest {
             if ($ij.region) { $conn.region = [string]$ij.region }
             if ($ij.country) { $conn.country = [string]$ij.country }
         } catch { }
-
         $duration = [math]::Round(((Get-Date) - $started).TotalMilliseconds)
         return [pscustomobject]@{
             ok         = $true
             at         = (Get-Date).ToString('o')
             durationMs = $duration
             ping       = [pscustomobject]@{
-                source = $pingSource
+                source = 'yandex'
                 avg = $pingStat.avg; min = $pingStat.min; max = $pingStat.max
                 jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count
             }
             http       = [pscustomobject]@{
-                avg = $httpStat.avg; median = $httpStat.median; min = $httpStat.min; max = $httpStat.max
-                jitter = $httpStat.jitter; loss = $httpLoss; samples = $httpStat.count
+                avg = $pingStat.avg; median = $pingStat.median; min = $pingStat.min; max = $pingStat.max
+                jitter = $pingStat.jitter; loss = $pingLoss; samples = $pingStat.count
             }
             download   = [pscustomobject]@{ mbps = $downMbps; bytes = $downTotal; seconds = $downSec; samples = $downCount; streams = $downStreams }
             upload     = [pscustomobject]@{ mbps = $upMbps; bytes = $upTotal; seconds = $upSec; samples = $upCount; streams = $upStreams }
@@ -879,4 +866,574 @@ function Invoke-SpeedTest {
     } finally {
         $ProgressPreference = $oldProgress
     }
+}
+
+# ------------------------------------------------------------------
+#  Built-in local scanner (no API key, no file upload)
+# ------------------------------------------------------------------
+function Get-AntivirusEngineStatus {
+    $defenderAvailable = $false
+    $defenderSignature = ''
+    $defenderUpdated = ''
+    $defenderNote = 'Служба Защитника Windows отключена или недоступна.'
+    try {
+        $status = Get-MpComputerStatus -ErrorAction Stop
+        if ($status.AntivirusEnabled) {
+            $defenderAvailable = $true
+            $defenderSignature = [string]$status.AntivirusSignatureVersion
+            try { if ($status.AntivirusSignatureLastUpdated) { $defenderUpdated = ([datetime]$status.AntivirusSignatureLastUpdated).ToString('o') } } catch { }
+            $defenderNote = 'Доступен как дополнительный движок.'
+        } else {
+            $defenderNote = 'Защитник Windows выключен.'
+        }
+    } catch {
+        try {
+            $svc = Get-Service WinDefend -ErrorAction Stop
+            if ($svc.Status -ne 'Running') { $defenderNote = 'Служба Защитника Windows не запущена.' }
+        } catch { }
+    }
+    return [pscustomobject]@{
+        ok = $true
+        defenderAvailable = $defenderAvailable
+        defenderSignature = $defenderSignature
+        defenderUpdated = $defenderUpdated
+        defenderNote = $defenderNote
+        layers = @('heuristics', 'hashlookup', 'openphish', 'urlscan')
+    }
+}
+
+function Get-FileSha256 {
+    param([string]$Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $sha.Dispose() }
+}
+
+function Get-FileBytesPrefix {
+    param([string]$Path, [int]$MaxBytes = 1048576)
+    $fs = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try {
+        $take = [int][Math]::Min([long]$fs.Length, [long]$MaxBytes)
+        $buf = New-Object byte[] $take
+        $offset = 0
+        while ($offset -lt $take) {
+            $read = $fs.Read($buf, $offset, $take - $offset)
+            if ($read -le 0) { break }
+            $offset += $read
+        }
+        if ($offset -lt $take) {
+            $trim = New-Object byte[] $offset
+            [Array]::Copy($buf, $trim, $offset)
+            return ,$trim
+        }
+        return ,$buf
+    } finally { $fs.Dispose() }
+}
+
+function Get-ContentFindings {
+    param([byte[]]$Bytes, [string]$Name = 'file', [string]$Extension = '')
+    $findings = New-Object System.Collections.ArrayList
+    if ($null -eq $Bytes -or $Bytes.Length -eq 0) { return @() }
+    $lowerName = ([string]$Name).ToLowerInvariant()
+    $ext = [string]$Extension
+    if (-not $ext) { $ext = [IO.Path]::GetExtension($lowerName) }
+    if ($ext) { $ext = $ext.ToLowerInvariant() }
+    $ascii = [Text.Encoding]::ASCII.GetString($Bytes)
+    $unicode = [Text.Encoding]::Unicode.GetString($Bytes)
+    $all = $ascii + "`n" + $unicode
+
+    if ($lowerName -match '\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|bmp|txt|rtf|mp3|mp4|avi|mkv|zip|rar|7z)\.(exe|scr|pif|bat|cmd|com|js|jse|vbs|vbe|ps1|hta|lnk)$') {
+        [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Двойное расширение файла'; detail = $Name })
+    }
+    if ($Name -match '[\u202A-\u202E\u2066-\u2069]') {
+        [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Невидимые символы направления текста в имени'; detail = 'Имя файла может скрывать настоящее расширение.' })
+    }
+
+    $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+    if ($ascii.IndexOf($eicar, [StringComparison]::Ordinal) -ge 0) {
+        [void]$findings.Add([pscustomobject]@{ severity = 'malicious'; name = 'EICAR тестовый вирус'; detail = 'Найдена стандартная безопасная сигнатура для проверки антивируса.' })
+    }
+
+    $isPe = ($Bytes.Length -ge 2 -and $Bytes[0] -eq 0x4D -and $Bytes[1] -eq 0x5A)
+    if ($isPe) {
+        $execExt = @('.exe', '.dll', '.scr', '.sys', '.ocx', '.cpl', '.com', '.efi', '.mui', '.ax')
+        if ($ext -and ($execExt -notcontains $ext) -and ($ext -match '^\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|bmp|txt|rtf|zip|rar|7z|mp3|mp4|avi|mkv|html?|js|vbs|ps1|bat|cmd)$')) {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'PE-файл с расширением ' + $ext; detail = 'Содержимое является исполняемым, хотя расширение говорит о документе или медиа.' })
+        }
+        if ($ascii -match 'UPX0|UPX1|UPX!') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Признак упаковщика UPX'; detail = 'Секция или маркер UPX может скрывать настоящий код.' })
+        }
+        $apiHits = 0
+        foreach ($api in @('VirtualAllocEx', 'WriteProcessMemory', 'CreateRemoteThread', 'SetWindowsHookEx', 'URLDownloadToFile', 'WinExec')) {
+            if ($ascii.IndexOf($api, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $apiHits++ }
+        }
+        if ($apiHits -ge 3) {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Набор опасных Windows API'; detail = 'Найдено ' + $apiHits + ' признаков: VirtualAllocEx, WriteProcessMemory, CreateRemoteThread и другими.' })
+        }
+    }
+
+    if (@('.ps1', '.psm1', '.bat', '.cmd', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.wsh', '.hta') -contains $ext) {
+        $downloads = $all -match '(?i)(DownloadString|DownloadFile|Net\.WebClient|Invoke-WebRequest|Invoke-RestMethod|bitsadmin\s+/transfer|certutil(\.exe)?\s+-urlcache|Start-BitsTransfer)'
+        $executes = $all -match '(?i)(IEX\b|Invoke-Expression\b|FromBase64String|WScript\.Shell|ActiveXObject|ShellExecute)'
+        if ($downloads) {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Скрипт загружает данные из сети'; detail = 'Найдены вызовы загрузки файлов или команд.' })
+        }
+        if ($downloads -and $executes) {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Загрузка и выполнение кода в одном скрипте'; detail = 'Комбинация загрузки и запуска часто используется для доставки вредоносных программ.' })
+        }
+        if ($all -match '(?i)(-WindowStyle\s+Hidden|\s-w\s+h(?:idden)?\b|-enc(?:odedcommand)?\s+[A-Za-z0-9+/=]{16,})') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Скрытый или закодированный запуск'; detail = 'Найдены параметры скрытого окна или закодированной команды.' })
+        }
+        if ($all -match '(?i)(WScript\.Shell|ActiveXObject)') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Использование WScript.Shell / ActiveXObject'; detail = 'Скрипт может запускать другие программы.' })
+        }
+        if ($all -match '(?i)[A-Za-z0-9+/]{400,}={0,2}') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Очень длинный base64-блок'; detail = 'Возможно, внутри скрипта скрыт закодированный код.' })
+        }
+    }
+
+    if (@('.docm', '.xlsm', '.pptm', '.dotm', '.xlsb', '.doc', '.xls', '.ppt') -contains $ext) {
+        if ($all -match '(?i)AutoOpen|Auto_Open|Workbook_Open|Document_Open') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Автозапуск макроса в документе'; detail = 'Найдены признаки макроса, который запускается при открытии.' })
+        }
+        if ($all -match '(?i)(WScript\.Shell|CreateObject\s*\(|Shell\s*\()') {
+            [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Макрос запускает внешние команды'; detail = 'Найдены CreateObject/Shell в документе.' })
+        }
+    }
+    return @($findings)
+}
+
+function Get-ZipScanDetails {
+    param([string]$Path)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $findings = New-Object System.Collections.ArrayList
+    $entries = 0
+    $checked = 0
+    $skipped = 0
+    $truncated = $false
+    $opened = $false
+    try {
+        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        $opened = $true
+        try {
+            $budget = 32MB
+            foreach ($entry in $zip.Entries) {
+                $full = [string]$entry.FullName
+                if (-not $full -or $full.EndsWith('/')) { continue }
+                if ($entries -ge 200) { $truncated = $true; break }
+                $entries++
+                if ($full -match '(^|[\\/])\.\.([\\/]|$)') {
+                    [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Путь архива с выходом из папки'; detail = $full })
+                }
+                if ($full -match '(?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|bmp|txt|rtf|mp3|mp4|avi|mkv|zip|rar|7z)\.(exe|scr|pif|bat|cmd|com|js|jse|vbs|vbe|ps1|hta|lnk)$') {
+                    [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Двойное расширение внутри архива'; detail = $full })
+                }
+                if ($full -match '(?i)(^|[\\/])vbaProject\.bin$') {
+                    [void]$findings.Add([pscustomobject]@{ severity = 'suspicious'; name = 'Документ содержит макросы vbaProject.bin'; detail = $full })
+                }
+                if ($entry.Length -gt 0 -and $entry.Length -le 1MB -and $budget -gt 0) {
+                    $es = $entry.Open()
+                    try {
+                        $ms = New-Object IO.MemoryStream
+                        $buf = New-Object byte[] 65536
+                        $readTotal = 0
+                        while ($readTotal -lt 1MB) {
+                            $r = $es.Read($buf, 0, [Math]::Min(65536, 1MB - $readTotal))
+                            if ($r -le 0) { break }
+                            $ms.Write($buf, 0, $r)
+                            $readTotal += $r
+                        }
+                        $entryBytes = $ms.ToArray()
+                        $ms.Dispose()
+                        $budget -= $entryBytes.Length
+                        $checked++
+                        $sub = @(Get-ContentFindings -Bytes $entryBytes -Name ([IO.Path]::GetFileName($full)) -Extension ([IO.Path]::GetExtension($full)))
+                        foreach ($f in $sub) {
+                            [void]$findings.Add([pscustomobject]@{ severity = $f.severity; name = ($f.name + ' [внутри архива: ' + $full + ']'); detail = $f.detail })
+                        }
+                    } finally { $es.Dispose() }
+                } else {
+                    $skipped++
+                }
+            }
+        } finally { $zip.Dispose() }
+    } catch {
+        return [pscustomobject]@{ opened = $false; entries = $entries; checked = $checked; skipped = $skipped; truncated = $truncated; findings = @($findings); error = $_.Exception.Message }
+    }
+    return [pscustomobject]@{ opened = $opened; entries = $entries; checked = $checked; skipped = $skipped; truncated = $truncated; findings = @($findings); error = '' }
+}
+
+function Get-HashLookupInfo {
+    param([string]$Sha256)
+    try {
+        $uri = 'https://hashlookup.circl.lu/lookup/sha256/' + $Sha256.ToLowerInvariant()
+        $resp = Invoke-WebRequest -Uri $uri -UseBasicParsing -Headers @{ 'User-Agent' = 'SweepTweak/1.4.0' } -TimeoutSec 10 -ErrorAction Stop
+        if ($resp.StatusCode -ne 200) { return [pscustomobject]@{ status = 'unknown'; detail = 'hashlookup: HTTP ' + $resp.StatusCode; fileName = '' } }
+        $info = $resp.Content | ConvertFrom-Json
+        $mal = [string]$info.KnownMalicious
+        if ($mal -and $mal -notmatch '^(?i:false|none|no)$') {
+            return [pscustomobject]@{ status = 'malicious'; detail = ('KnownMalicious: ' + $mal); fileName = [string]$info.FileName }
+        }
+        $known = [string]$info.FileName
+        if ($known) { return [pscustomobject]@{ status = 'found'; detail = ('Есть в открытой базе: ' + $known); fileName = $known } }
+        return [pscustomobject]@{ status = 'found'; detail = 'Хэш есть в открытой базе hashlookup'; fileName = '' }
+    } catch {
+        $code = 0
+        try { $code = [int]$_.Exception.Response.StatusCode.value__ } catch { }
+        if ($code -eq 404) { return [pscustomobject]@{ status = 'notfound'; detail = 'В открытой базе hashlookup не найден'; fileName = '' } }
+        return [pscustomobject]@{ status = 'unknown'; detail = ('hashlookup недоступен: ' + $_.Exception.Message); fileName = '' }
+    }
+}
+
+function Join-LocalScanResult {
+    param([string]$Kind, [string]$Target, [string]$DisplayName, [string]$Sha256, [long]$Size, $Detections, $Checks, [int]$FilesScanned, [int]$SkippedFiles, [int]$TotalFiles, [double]$DurationSec)
+    $mal = @($Detections | Where-Object { $_.category -eq 'malicious' }).Count
+    $sus = @($Detections | Where-Object { $_.category -eq 'suspicious' }).Count
+    $verdict = 'clean'
+    if ($mal -gt 0) { $verdict = 'malicious' }
+    elseif ($sus -gt 0) { $verdict = 'suspicious' }
+    return [pscustomobject]@{
+        ok = $true
+        kind = $Kind
+        target = $Target
+        displayName = $DisplayName
+        sha256 = $Sha256
+        size = $Size
+        verdict = $verdict
+        detections = @($Detections)
+        checks = @($Checks)
+        filesScanned = $FilesScanned
+        skippedFiles = $SkippedFiles
+        totalFiles = $TotalFiles
+        durationSec = [math]::Round($DurationSec, 1)
+        scannedAt = (Get-Date).ToString('o')
+    }
+}
+
+function Get-SweepTweakSelfRoots {
+    $roots = New-Object System.Collections.Generic.List[string]
+    try {
+        if ($PSScriptRoot) {
+            $here = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([char[]]@('\', '/'))
+            $parent = Split-Path -Parent $here
+            if ($parent) {
+                if ((Split-Path -Leaf $parent) -ieq 'runtime') {
+                    $appRoot = Split-Path -Parent $parent
+                    if ($appRoot) { $roots.Add($appRoot.TrimEnd([char[]]@('\', '/')) + [IO.Path]::DirectorySeparatorChar) }
+                }
+                $roots.Add($parent.TrimEnd([char[]]@('\', '/')) + [IO.Path]::DirectorySeparatorChar)
+            }
+        }
+    } catch { }
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if (-not $base) { continue }
+        try {
+            $candidate = Join-Path $base 'SweepTweak'
+            if (Test-Path -LiteralPath $candidate -PathType Container) {
+                $roots.Add(([IO.Path]::GetFullPath($candidate).TrimEnd([char[]]@('\', '/')) + [IO.Path]::DirectorySeparatorChar))
+            }
+        } catch { }
+    }
+    return @($roots | Select-Object -Unique)
+}
+
+function Test-SweepTweakSelfPath {
+    param([string]$Path)
+    if (-not $Path) { return $false }
+    try {
+        $full = [IO.Path]::GetFullPath($Path)
+        foreach ($root in @(Get-SweepTweakSelfRoots)) {
+            if ($full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+    } catch { }
+    return $false
+}
+
+function Invoke-LocalFileScan {
+    param([string]$Path, [scriptblock]$Progress = $null, [string]$Kind = 'file', [string]$DisplayName = '', [switch]$SkipHashLookup)
+    $emit = { param($stage) if ($Progress) { try { & $Progress $stage } catch { } } }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw ('Файл не найден: ' + $Path) }
+    $file = Get-Item -LiteralPath $Path
+    if ($file.Length -le 0) { throw 'Файл пустой — проверять нечего.' }
+    if (-not $DisplayName) { $DisplayName = $file.Name }
+    if (Test-SweepTweakSelfPath -Path $file.FullName) {
+        $sha = Get-FileSha256 $file.FullName
+        $sw.Stop()
+        $selfChecks = @([pscustomobject]@{ name = 'Собственный файл SweepTweak'; status = 'ok'; detail = 'Файл входит в состав SweepTweak — эвристики к нему не применяются.' })
+        return Join-LocalScanResult -Kind $Kind -Target $file.FullName -DisplayName $DisplayName -Sha256 $sha -Size $file.Length -Detections @() -Checks $selfChecks -FilesScanned 1 -SkippedFiles 0 -TotalFiles 1 -DurationSec $sw.Elapsed.TotalSeconds
+    }
+    & $emit 'av-hash'
+    $sha = Get-FileSha256 $file.FullName
+    & $emit 'av-heuristics'
+    $bytes = Get-FileBytesPrefix -Path $file.FullName -MaxBytes 1MB
+    $findings = @(Get-ContentFindings -Bytes $bytes -Name $file.Name -Extension ([IO.Path]::GetExtension($file.FullName)))
+    $detections = New-Object System.Collections.ArrayList
+    $checks = New-Object System.Collections.ArrayList
+    foreach ($finding in $findings) {
+        [void]$detections.Add([pscustomobject]@{ engine = 'SweepTweak Heuristics'; category = $finding.severity; result = $finding.name })
+    }
+    $archive = $null
+    $ext = ([IO.Path]::GetExtension($file.FullName)).ToLowerInvariant()
+    if ($ext -eq '.zip' -and $file.Length -le 300MB) {
+        $archive = Get-ZipScanDetails -Path $file.FullName
+        if ($archive.opened) {
+            foreach ($finding in $archive.findings) {
+                [void]$detections.Add([pscustomobject]@{ engine = 'SweepTweak ZIP'; category = $finding.severity; result = $finding.name })
+            }
+        }
+    }
+    $susp = @($detections | Where-Object { $_.category -eq 'suspicious' }).Count
+    $mal = @($detections | Where-Object { $_.category -eq 'malicious' }).Count
+    $hstatus = 'ok'; $hdetail = 'Подозрительных признаков не найдено.'
+    if ($mal -gt 0) { $hstatus = 'bad'; $hdetail = 'Найдено угроз: ' + $mal }
+    elseif ($susp -gt 0) { $hstatus = 'warn'; $hdetail = 'Подозрительных признаков: ' + $susp }
+    [void]$checks.Add([pscustomobject]@{ name = 'Эвристика SweepTweak'; status = $hstatus; detail = $hdetail })
+    if ($archive) {
+        if ($archive.opened) {
+            $ast = 'ok'; $adet = ('ZIP: файлов ' + $archive.entries + ', проверено ' + $archive.checked)
+            if ($archive.findings.Count -gt 0) { $ast = 'warn' } elseif ($archive.skipped -gt 0 -or $archive.truncated) { $ast = 'unknown' }
+            if ($archive.skipped -gt 0) { $adet += ', пропущено крупных ' + $archive.skipped }
+            if ($archive.truncated) { $adet += ', лимит 200 записей' }
+            [void]$checks.Add([pscustomobject]@{ name = 'Архив ZIP'; status = $ast; detail = $adet })
+        } else {
+            [void]$checks.Add([pscustomobject]@{ name = 'Архив ZIP'; status = 'unknown'; detail = ('Не удалось открыть: ' + $archive.error) })
+        }
+    } elseif (@('.rar', '.7z', '.tar', '.gz', '.bz2', '.xz') -contains $ext) {
+        [void]$checks.Add([pscustomobject]@{ name = 'Архив'; status = 'unknown'; detail = 'Содержимое RAR/7z/TAR не разбирается без внешнего движка; проверен сам архив по хэшу.' })
+    }
+    if (-not $SkipHashLookup) {
+        & $emit 'av-reputation'
+        $rep = Get-HashLookupInfo -Sha256 $sha
+        if ($rep.status -eq 'malicious') {
+            [void]$detections.Add([pscustomobject]@{ engine = 'CIRCL hashlookup'; category = 'malicious'; result = ('Хэш известен как вредоносный (' + $rep.detail + ')') })
+        }
+        $rstatus = 'unknown'
+        if ($rep.status -eq 'malicious') { $rstatus = 'bad' }
+        elseif ($rep.status -eq 'found') { $rstatus = 'ok' }
+        [void]$checks.Add([pscustomobject]@{ name = 'Хэш-репутация CIRCL'; status = $rstatus; detail = $rep.detail })
+    }
+    $sw.Stop()
+    return Join-LocalScanResult -Kind $Kind -Target $file.FullName -DisplayName $DisplayName -Sha256 $sha -Size $file.Length -Detections @($detections) -Checks @($checks) -FilesScanned 1 -SkippedFiles 0 -TotalFiles 1 -DurationSec $sw.Elapsed.TotalSeconds
+}
+
+function Invoke-LocalFolderScan {
+    param([string]$Path, [scriptblock]$Progress = $null)
+    $emit = { param($stage, $info) if ($Progress) { try { & $Progress $stage $info } catch { } } }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { throw ('Папка не найдена: ' + $Path) }
+    $root = (Resolve-Path -LiteralPath $Path).Path
+    $all = @(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue)
+    if ($all.Count -eq 0) { throw 'В папке нет файлов для проверки.' }
+    $limit = 1200
+    $selected = @($all | Select-Object -First $limit)
+    $filesScanned = 0
+    $ownFiles = 0
+    $errors = 0
+    $detections = New-Object System.Collections.ArrayList
+    $hashCandidates = New-Object System.Collections.ArrayList
+    $checkPaths = @{ '.exe' = $true; '.dll' = $true; '.scr' = $true; '.sys' = $true; '.ocx' = $true; '.cpl' = $true; '.com' = $true; '.msi' = $true; '.ps1' = $true; '.bat' = $true; '.cmd' = $true; '.vbs' = $true; '.js' = $true; '.hta' = $true; '.jar' = $true; '.zip' = $true }
+    $i = 0
+    foreach ($file in $selected) {
+        $i++
+        if (Test-SweepTweakSelfPath -Path $file.FullName) {
+            $ownFiles++
+            $filesScanned++
+            if (($i % 50) -eq 0) { & $emit 'av-folder' @{ index = $i; total = $selected.Count } }
+            continue
+        }
+        try {
+            $ext = ([IO.Path]::GetExtension($file.FullName)).ToLowerInvariant()
+            $bytes = Get-FileBytesPrefix -Path $file.FullName -MaxBytes 262144
+            $findings = @(Get-ContentFindings -Bytes $bytes -Name $file.Name -Extension $ext)
+            $archive = $null
+            if ($ext -eq '.zip' -and $file.Length -le 200MB) {
+                $archive = Get-ZipScanDetails -Path $file.FullName
+                if ($archive.opened) {
+                    foreach ($finding in $archive.findings) { $findings += [pscustomobject]@{ severity = $finding.severity; name = ($finding.name + ' [в ' + $file.Name + ']'); detail = $finding.detail } }
+                }
+            }
+            foreach ($finding in $findings) {
+                [void]$detections.Add([pscustomobject]@{ engine = 'SweepTweak Heuristics'; category = $finding.severity; result = ($finding.name + ' — ' + $file.Name) })
+            }
+            if ($findings.Count -gt 0 -or $checkPaths.ContainsKey($ext)) {
+                [void]$hashCandidates.Add([pscustomobject]@{ file = $file; findings = $findings.Count; sha = '' })
+            }
+        } catch { $errors++ }
+        $filesScanned++
+        if (($i % 50) -eq 0) { & $emit 'av-folder' @{ index = $i; total = $selected.Count } }
+    }
+    $lookupCount = 0
+    $lookupMal = 0
+    $lookupCandidates = @($hashCandidates | Where-Object { $_.file.Length -le 200MB } | Sort-Object { if ($_.findings -gt 0) { 0 } else { 1 } } | Select-Object -First 8)
+    if ($lookupCandidates.Count -gt 0) {
+        & $emit 'av-reputation' $null
+        foreach ($candidate in $lookupCandidates) {
+            try {
+                $candidate.sha = Get-FileSha256 $candidate.file.FullName
+                $rep = Get-HashLookupInfo -Sha256 $candidate.sha
+                $lookupCount++
+                if ($rep.status -eq 'malicious') {
+                    $lookupMal++
+                    [void]$detections.Add([pscustomobject]@{ engine = 'CIRCL hashlookup'; category = 'malicious'; result = ('Хэш известен как вредоносный: ' + $candidate.file.Name + ' (' + $rep.detail + ')') })
+                }
+            } catch { $errors++ }
+        }
+    }
+    $skipped = [Math]::Max(0, $all.Count - $filesScanned)
+    $mal = @($detections | Where-Object { $_.category -eq 'malicious' }).Count
+    $sus = @($detections | Where-Object { $_.category -eq 'suspicious' }).Count
+    $checks = @(
+        [pscustomobject]@{ name = 'Файлы'; status = $(if ($mal -gt 0 -or $sus -gt 0) { 'warn' } else { 'ok' }); detail = ('Проверено ' + $filesScanned + ' из ' + $all.Count) },
+        [pscustomobject]@{ name = 'Хэш-репутация CIRCL'; status = $(if ($lookupMal -gt 0) { 'bad' } elseif ($lookupCount -gt 0) { 'ok' } else { 'unknown' }); detail = $(if ($lookupCount -gt 0) { 'Проверено файлов: ' + $lookupCount + ', вредоносных: ' + $lookupMal } else { 'Подходящих файлов для хэш-проверки не найдено' }) },
+        [pscustomobject]@{ name = 'Ошибки чтения'; status = $(if ($errors -gt 0) { 'unknown' } else { 'ok' }); detail = $(if ($errors -gt 0) { 'Не удалось прочитать файлов: ' + $errors } else { 'Ошибок чтения нет' }) }
+    )
+    if ($ownFiles -gt 0) {
+        $checks += [pscustomobject]@{ name = 'Собственные файлы SweepTweak'; status = 'ok'; detail = ('Доверено файлов SweepTweak: ' + $ownFiles) }
+    }
+    $sw.Stop()
+    return Join-LocalScanResult -Kind 'folder' -Target $root -DisplayName (Split-Path -Leaf $root) -Sha256 '' -Size 0 -Detections @($detections) -Checks $checks -FilesScanned $filesScanned -SkippedFiles $skipped -TotalFiles $all.Count -DurationSec $sw.Elapsed.TotalSeconds
+}
+
+function Invoke-LocalUrlScan {
+    param([string]$Url, [scriptblock]$Progress = $null)
+    try { Add-Type -AssemblyName System.Net.Http -ErrorAction Stop } catch { }
+    $emit = { param($stage) if ($Progress) { try { & $Progress $stage } catch { } } }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $uri = $null
+    if (-not [Uri]::TryCreate($Url, [UriKind]::Absolute, [ref]$uri) -or ($uri.Scheme -ne 'http' -and $uri.Scheme -ne 'https')) {
+        throw 'Введите полный http(s)-адрес ссылки.'
+    }
+    $checks = New-Object System.Collections.ArrayList
+    $detections = New-Object System.Collections.ArrayList
+    $targetUrl = $uri.AbsoluteUri
+    $hostName = $uri.Host
+
+    $flags = New-Object System.Collections.ArrayList
+    if ($uri.Scheme -ne 'https') { [void]$flags.Add('нет HTTPS') }
+    $ip = $null
+    if ([Net.IPAddress]::TryParse($hostName, [ref]$ip)) { [void]$flags.Add('IP-адрес вместо домена') }
+    if ($hostName.StartsWith('xn--') -or $hostName.Contains('.xn--')) { [void]$flags.Add('punycode-домен') }
+    if ($uri.UserInfo) { [void]$flags.Add('логин или пароль в адресе') }
+    if ($uri.Port -ne 80 -and $uri.Port -ne 443) { [void]$flags.Add('нестандартный порт') }
+    if ($targetUrl.Length -gt 200) { [void]$flags.Add('очень длинный адрес') }
+    $hostLower = $hostName.ToLowerInvariant()
+    if ($hostLower -match '(?i)(^|\.)(bit\.ly|tinyurl\.com|t\.co|is\.gd|v\.gd|cutt\.ly|shorturl\.at|s\.id|clck\.ru)$') { [void]$flags.Add('сокращатель ссылок') }
+    if ($hostLower -match '\.(top|xyz|click|work|gq|tk|ml|cf|buzz|rest|cam|monster|quest|sbs|cfd|icu|lol|shop|live|support|club)$') { [void]$flags.Add('домен повышенного риска') }
+    if (($targetUrl -match '(?i)(login|signin|verify|account|secure|update|confirm|password|wallet)') -and ($hostLower -match '\d' -or $hostLower.Split('.').Count -ge 4)) { [void]$flags.Add('фишинговые слова в адресе') }
+    $urlStatus = 'ok'; $urlDetail = 'Явных признаков фишинга не найдено.'
+    if ($flags.Count -ge 2) {
+        $urlStatus = 'warn'; $urlDetail = 'Подозрительные признаки: ' + ($flags -join ', ')
+        [void]$detections.Add([pscustomobject]@{ engine = 'Анализ ссылки'; category = 'suspicious'; result = $urlDetail })
+    } elseif ($flags.Count -eq 1) {
+        $urlStatus = 'ok'; $urlDetail = 'Есть особенность: ' + $flags[0]
+    }
+    [void]$checks.Add([pscustomobject]@{ name = 'Анализ ссылки'; status = $urlStatus; detail = $urlDetail })
+
+    & $emit 'av-url'
+    $phishStatus = 'unknown'; $phishDetail = 'Фишинг-фид недоступен.'
+    try {
+        $feed = Invoke-WebRequest -Uri 'https://openphish.com/feed.txt' -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
+        $lines = @($feed.Content -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $matched = $false
+        foreach ($line in $lines) {
+            if ($line -eq $targetUrl -or $line -eq $Url.Trim()) { $matched = $true; break }
+            try {
+                $lu = [Uri]$line
+                if ($lu.Host -eq $hostName -and $targetUrl.StartsWith($line.TrimEnd('/'), [StringComparison]::OrdinalIgnoreCase)) { $matched = $true; break }
+            } catch { }
+        }
+        if ($matched) {
+            $phishStatus = 'bad'; $phishDetail = 'Ссылка найдена в OpenPhish.'
+            [void]$detections.Add([pscustomobject]@{ engine = 'OpenPhish'; category = 'malicious'; result = 'Ссылка есть в актуальном фишинг-фиде.' })
+        } else {
+            $phishStatus = 'ok'; $phishDetail = 'В OpenPhish не найдена (фид ' + $lines.Count + ' ссылок).'
+        }
+    } catch { $phishDetail = 'OpenPhish недоступен: ' + $_.Exception.Message }
+    [void]$checks.Add([pscustomobject]@{ name = 'OpenPhish'; status = $phishStatus; detail = $phishDetail })
+
+    $urlscanStatus = 'unknown'; $urlscanDetail = 'urlscan.io недоступен.'
+    try {
+        $q = [Uri]::EscapeDataString('domain:' + $hostName)
+        $us = Invoke-RestMethod -Uri ('https://urlscan.io/api/v1/search/?q=' + $q + '&size=5') -Headers @{ 'User-Agent' = 'SweepTweak/1.4.0' } -TimeoutSec 10 -ErrorAction Stop
+        if (@($us.results).Count -gt 0) {
+            $bad = $false
+            foreach ($res in @($us.results)) {
+                try { if ($res.verdicts.overall.malicious) { $bad = $true; break } } catch { }
+            }
+            if ($bad) {
+                $urlscanStatus = 'bad'; $urlscanDetail = 'В публичных отчётах urlscan.io есть вредоносная оценка.'
+                [void]$detections.Add([pscustomobject]@{ engine = 'urlscan.io'; category = 'suspicious'; result = $urlscanDetail })
+            } else {
+                $urlscanStatus = 'ok'; $urlscanDetail = 'Публичные отчёты urlscan.io без вредоносной оценки.'
+            }
+        } else { $urlscanStatus = 'unknown'; $urlscanDetail = 'В urlscan.io нет публичных отчётов по домену.' }
+    } catch { $urlscanDetail = 'urlscan.io недоступен: ' + $_.Exception.Message }
+    [void]$checks.Add([pscustomobject]@{ name = 'urlscan.io'; status = $urlscanStatus; detail = $urlscanDetail })
+
+    & $emit 'av-download'
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('SweepTweak-url-' + [guid]::NewGuid().ToString('N') + '.bin')
+    $downloaded = $false
+    $contentSha = ''
+    $contentSize = 0
+    $downloadStatus = 'unknown'
+    $downloadDetail = ''
+    $client = $null
+    $resp = $null
+    $fs = $null
+    try {
+        $client = New-Object System.Net.Http.HttpClient
+        $client.Timeout = [TimeSpan]::FromSeconds(25)
+        $client.DefaultRequestHeaders.UserAgent.ParseAdd('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36')
+        $resp = $client.GetAsync($uri, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        if (-not $resp.IsSuccessStatusCode) {
+            $downloadDetail = 'Сервер вернул HTTP ' + [int]$resp.StatusCode + ' — содержимое не скачано.'
+        } else {
+            $contentType = ''
+            try { if ($resp.Content.Headers.ContentType) { $contentType = $resp.Content.Headers.ContentType.MediaType } } catch { }
+            $len = $resp.Content.Headers.ContentLength
+            if ($len -and $len -gt 20MB) {
+                $downloadDetail = 'Ответ больше 20 МБ — содержимое не скачано, проверены только ссылка и фиды.'
+            } else {
+                $stream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+                $fs = [IO.File]::Create($tmp)
+                $buf = New-Object byte[] 65536
+                $total = [long]0
+                $tooBig = $false
+                while (($r = $stream.Read($buf, 0, 65536)) -gt 0) {
+                    $total += $r
+                    if ($total -gt 20MB) { $tooBig = $true; break }
+                    $fs.Write($buf, 0, $r)
+                }
+                if ($tooBig) {
+                    $downloadDetail = 'Содержимое больше 20 МБ — скачивание остановлено, проверены только ссылка и фиды.'
+                } else {
+                    $downloaded = $true
+                    $contentSize = $total
+                    $downloadStatus = 'ok'
+                    $downloadDetail = 'Скачано ' + [math]::Round($total / 1KB, 1) + ' КБ (' + $contentType + ').'
+                }
+            }
+        }
+    } catch { $downloadDetail = 'Не удалось скачать содержимое: ' + $_.Exception.Message }
+    finally {
+        if ($fs) { try { $fs.Dispose() } catch { } }
+        if ($resp) { try { $resp.Dispose() } catch { } }
+        if ($client) { try { $client.Dispose() } catch { } }
+    }
+    [void]$checks.Add([pscustomobject]@{ name = 'Содержимое ссылки'; status = $downloadStatus; detail = $downloadDetail })
+    if ($downloaded) {
+        try {
+            $fileResult = Invoke-LocalFileScan -Path $tmp -Progress $Progress -Kind 'file' -DisplayName $hostName
+            foreach ($d in $fileResult.detections) { [void]$detections.Add($d) }
+            foreach ($c in $fileResult.checks) { [void]$checks.Add($c) }
+            $contentSha = $fileResult.sha256
+            $contentSize = [long]$fileResult.size
+        } catch {
+            [void]$checks.Add([pscustomobject]@{ name = 'Локальный анализ содержимого'; status = 'unknown'; detail = $_.Exception.Message })
+        } finally { try { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } catch { } }
+    }
+    $sw.Stop()
+    return Join-LocalScanResult -Kind 'url' -Target $Url -DisplayName $hostName -Sha256 $contentSha -Size $contentSize -Detections @($detections) -Checks @($checks) -FilesScanned $(if ($downloaded) { 1 } else { 0 }) -SkippedFiles 0 -TotalFiles $(if ($downloaded) { 1 } else { 0 }) -DurationSec $sw.Elapsed.TotalSeconds
 }
