@@ -473,6 +473,7 @@
       'whatsNew.sub': 'Вот что изменилось в новой версии:',
 
       'toast.scanDone': 'Скан завершён: {size}',
+      'toast.busyWait': 'Дождитесь завершения текущей операции — действие начнётся автоматически.',
       'toast.cleanDone': 'Освобождено {size}',
       'toast.cleanDry': 'Тест: освободилось бы {size}',
       'toast.cleanNothing': 'Нечего очищать',
@@ -1101,6 +1102,7 @@
       'whatsNew.sub': 'Here is what changed in the new version:',
 
       'toast.scanDone': 'Scan finished: {size}',
+      'toast.busyWait': 'Please wait for the current operation — your action will start automatically.',
       'toast.cleanDone': 'Freed {size}',
       'toast.cleanDry': 'Dry run: would free {size}',
       'toast.cleanNothing': 'Nothing to clean',
@@ -1594,6 +1596,7 @@
     programQ: '',
     programSelected: new Set(),
     modalOpen: false,
+    pendingTool: null,
     stopping: false,
     updateResult: null,
     lastFreed: 0,
@@ -1880,6 +1883,20 @@
     if (on) setStatus(label || t('status.scanning'), true);
     else setStatus(t('status.ready'), false);
     if (typeof updateProgramsControls === 'function') updateProgramsControls();
+    if (!on) setTimeout(flushPendingTool, 60);
+  }
+
+  function flushPendingTool() {
+    if (!S.pendingTool || S.busy || S.modalOpen) return;
+    var fn = S.pendingTool;
+    S.pendingTool = null;
+    setTimeout(function () {
+      if (S.busy || S.modalOpen) {
+        if (!S.pendingTool) S.pendingTool = fn;
+        return;
+      }
+      try { fn(); } catch (e) { }
+    }, 60);
   }
 
   /* ---------------- modal ---------------- */
@@ -1942,6 +1959,7 @@
         S.modalOpen = false;
         syncFxPaused();
         resolve(result);
+        setTimeout(flushPendingTool, 60);
       }
 
       function syncWord() {
@@ -4539,7 +4557,8 @@
   }
 
   function doScan() {
-    if (S.busy || S.modalOpen) return Promise.resolve();
+    if (S.modalOpen) return Promise.resolve();
+    if (S.busy) { toast(t('toast.busyWait'), 'info'); return Promise.resolve(); }
     setBusy(true, t('status.scanning'));
     var prog = $('.progress');
     if (prog) prog.classList.add('is-busy');
@@ -4736,7 +4755,8 @@
   }
 
   function runTool(op, hostId) {
-    if (S.busy || S.modalOpen) return Promise.resolve();
+    if (S.modalOpen) return Promise.resolve();
+    if (S.busy) { S.pendingTool = function () { return runTool(op, hostId); }; toast(t('toast.busyWait'), 'info'); return Promise.resolve(); }
     S.busy = true;
     var host = hostId ? $('#' + hostId) : null;
     if (host) host.innerHTML = '<p class="muted">' + esc(t('tool.running')) + '</p>';
@@ -4785,7 +4805,8 @@
   }
 
   function doAction(id, name, risky) {
-    if (S.busy || S.modalOpen) return Promise.resolve();
+    if (S.modalOpen) return Promise.resolve();
+    if (S.busy) { S.pendingTool = function () { return doAction(id, name, risky); }; toast(t('toast.busyWait'), 'info'); return Promise.resolve(); }
     var go = Promise.resolve(true);
     if (risky) {
       go = openModal({
@@ -4824,7 +4845,8 @@
   }
 
   function previewOrphans() {
-    if (S.busy || S.modalOpen) return Promise.resolve();
+    if (S.modalOpen) return Promise.resolve();
+    if (S.busy) { S.pendingTool = previewOrphans; toast(t('toast.busyWait'), 'info'); return Promise.resolve(); }
     var prog = $('.progress');
     setBusy(true, t('status.orphans'));
     if (prog) prog.classList.add('is-busy');
@@ -4860,7 +4882,8 @@
   }
 
   function previewDrivers() {
-    if (S.busy || S.modalOpen) return Promise.resolve();
+    if (S.modalOpen) return Promise.resolve();
+    if (S.busy) { S.pendingTool = previewDrivers; toast(t('toast.busyWait'), 'info'); return Promise.resolve(); }
     var prog = $('.progress');
     setBusy(true, t('status.drivers'));
     if (prog) prog.classList.add('is-busy');
