@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.4.1 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.5.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -241,6 +241,76 @@ function Get-LocalChangelog([string]$Version) {
     }
 }
 
+function Get-ReleaseInfoFallback {
+    param([string]$Repo, [string]$Current)
+    $info = [ordered]@{
+        ok = $false; repo = $Repo; currentVersion = $Current; latestVersion = ''
+        hasUpdate = $false; url = ''; name = ''; publishedAt = ''; notes = ''
+        changelog = ''; assetUrl = ''; assetName = ''; zipUrl = ''
+        noReleases = $false; error = ''
+    }
+    try {
+        # github.com/releases/latest redirects to the newest release without
+        # using api.github.com, so an anonymous API rate limit (403) cannot
+        # break update checks. This is the fallback for exactly that case.
+        $headers = @{ 'User-Agent' = ('SweepTweak/' + $script:Version) }
+        $page = Invoke-WebRequest -Uri ('https://github.com/' + $Repo + '/releases/latest') -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop
+        $final = ''
+        try { $final = [string]$page.BaseResponse.ResponseUri.AbsoluteUri } catch { }
+        $tag = ''
+        if ($final -match '/releases/tag/([^/?#]+)') { $tag = [Uri]::UnescapeDataString($Matches[1]) }
+        if (-not $tag -and [string]$page.Content -match '/releases/tag/([^"''<>/?#]+)') { $tag = [Uri]::UnescapeDataString($Matches[1]) }
+        if (-not $tag) { return $null }
+        $clean = $tag.Trim().TrimStart('v', 'V')
+        if (-not $clean) { return $null }
+        $info.ok = $true
+        $info.latestVersion = $clean
+        $info.name = $clean
+        $info.url = if ($final) { $final } else { 'https://github.com/' + $Repo + '/releases/tag/' + $tag }
+        if ([string]$page.Content -match '<relative-time[^>]*datetime="([^"]+)"') { $info.publishedAt = [string]$Matches[1] }
+        $assetHrefs = [regex]::Matches([string]$page.Content, 'href="([^"]*?/releases/download/[^"#?]+)"')
+        foreach ($m in $assetHrefs) {
+            $candidate = [System.Net.WebUtility]::HtmlDecode([string]$m.Groups[1].Value)
+            if ($candidate.StartsWith('/')) { $candidate = 'https://github.com' + $candidate }
+            $leaf = [Uri]::UnescapeDataString(($candidate -split '/')[-1])
+            if ($leaf -match '\.zip$' -and $leaf -match 'SweepTweak' -and $leaf -notmatch 'Setup') {
+                $info.assetUrl = $candidate
+                $info.assetName = $leaf
+                break
+            }
+        }
+        if (-not $info.assetUrl) {
+            # The release page loads its Assets block lazily from this fragment.
+            try {
+                $assetPage = Invoke-WebRequest -Uri ('https://github.com/' + $Repo + '/releases/expanded_assets/' + $tag) -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop
+                $fragHrefs = [regex]::Matches([string]$assetPage.Content, 'href="([^"]*?/releases/download/[^"#?]+)"')
+                foreach ($m in $fragHrefs) {
+                    $candidate = [System.Net.WebUtility]::HtmlDecode([string]$m.Groups[1].Value)
+                    if ($candidate.StartsWith('/')) { $candidate = 'https://github.com' + $candidate }
+                    $leaf = [Uri]::UnescapeDataString(($candidate -split '/')[-1])
+                    if ($leaf -match '\.zip$' -and $leaf -match 'SweepTweak' -and $leaf -notmatch 'Setup') {
+                        $info.assetUrl = $candidate
+                        $info.assetName = $leaf
+                        break
+                    }
+                }
+            } catch { }
+        }
+        if (-not $info.assetUrl) {
+            # Release assets follow a stable name; verify it exists before use.
+            $guess = 'https://github.com/{0}/releases/download/{1}/SweepTweak-{2}.zip' -f $Repo, $tag, $clean
+            try {
+                $h = Invoke-WebRequest -Uri $guess -Method Head -UseBasicParsing -Headers $headers -TimeoutSec 8 -ErrorAction Stop
+                if ($h.StatusCode -eq 200) { $info.assetUrl = $guess; $info.assetName = 'SweepTweak-' + $clean + '.zip' }
+            } catch { }
+        }
+        $info.hasUpdate = Test-VersionGreater $info.latestVersion $Current
+        return [pscustomobject]$info
+    } catch {
+        return $null
+    }
+}
+
 function Get-ReleaseInfo {
     param([string]$Repo)
     $repoName = if ($Repo) { $Repo } else { Get-UpdateRepo }
@@ -269,6 +339,11 @@ function Get-ReleaseInfo {
     }
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
     $headers = @{ 'User-Agent' = ('SweepTweak/' + $script:Version); 'Accept' = 'application/vnd.github+json' }
+    try {
+        # Prefer public release pages: no anonymous GitHub API rate limit (403).
+        $htmlInfo = Get-ReleaseInfoFallback $repoName $current
+        if ($htmlInfo -and $htmlInfo.ok) { return $htmlInfo }
+    } catch { }
     $checkError = ''
     $tagError = ''
     $release = $null
@@ -320,6 +395,10 @@ function Get-ReleaseInfo {
         $info.url = 'https://github.com/' + $repoName + '/releases'
         return [pscustomobject]$info
     }
+    try {
+        $fallback = Get-ReleaseInfoFallback $repoName $current
+        if ($fallback -and $fallback.ok) { return $fallback }
+    } catch { }
     $info.error = ($(if ($checkError) { $checkError } else { $tagError }) -replace '\s+$', '')
     return [pscustomobject]$info
 }

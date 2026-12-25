@@ -44,6 +44,32 @@
       'page.settings.title': 'Настройки',
       'page.settings.sub': 'Тема, язык и поведение утилиты.',
       'main.optimizeCta': 'Оптимизировать ПК',
+      'quiz.chooseTitle': 'Как оптимизировать ПК?',
+      'quiz.chooseBody': 'Ответьте на несколько вопросов — или откройте полный список твиков и настройте всё вручную.',
+      'quiz.eyebrow': 'Настройка под ваш сценарий',
+      'quiz.recommended': 'Рекомендуем',
+      'quiz.expertKicker': 'Для уверенных пользователей',
+      'quiz.noviceDesc': 'Простые вопросы о том, как вы пользуетесь ПК. На их основе я соберу безопасный набор настроек.',
+      'quiz.expertDesc': 'Полный каталог твиков: изучайте описания и риски, выбирайте нужное вручную.',
+      'quiz.noviceMeta': '{n} вопроса · около 2 минут',
+      'quiz.expertMeta': '{n} твиков · полный контроль',
+      'quiz.noviceCta': 'Подобрать настройки',
+      'quiz.expertCta': 'Открыть все твики',
+      'quiz.trust': 'Ничего не применится без вашего подтверждения. Изменения можно откатить.',
+      'quiz.changesLabel': 'Что изменится',
+      'quiz.backHint': 'Ответ можно изменить кнопкой «Назад».',
+      'quiz.novice': 'Неопытный',
+      'quiz.expert': 'Эксперт',
+      'quiz.title': 'Оптимизатор',
+      'quiz.stepTitle': 'Вопрос {n} из {total}',
+      'quiz.yes': 'Да',
+      'quiz.no': 'Нет',
+      'quiz.back': 'Назад',
+      'quiz.confirmTitle': 'Подтвердить оптимизацию?',
+      'quiz.confirmBody': 'Будут применены настройки ({n}):',
+      'quiz.confirmNone': 'Изменения не требуются: подходящие настройки уже применены или недоступны.',
+      'quiz.confirmBtn': 'Подтвердить оптимизацию',
+      'quiz.confirmHint': 'После применения изменения можно откатить в разделе «Оптимизация» — там сохраняется снимок.',
       'main.safeNote': 'Безопасно · резервные копии перед изменениями',
       'main.pcQuickAria': 'Состояние защиты ПК',
       'intel.pcTitle': 'Этот ПК',
@@ -673,6 +699,32 @@
       'page.settings.title': 'Settings',
       'page.settings.sub': 'Theme, language and behavior of the utility.',
       'main.optimizeCta': 'Optimize PC',
+      'quiz.chooseTitle': 'How should we optimize this PC?',
+      'quiz.chooseBody': 'Answer a few simple questions — or open the full tweak list and configure everything manually.',
+      'quiz.eyebrow': 'Tailored to how you use your PC',
+      'quiz.recommended': 'Recommended',
+      'quiz.expertKicker': 'For confident users',
+      'quiz.noviceDesc': 'Simple questions about how you use this PC. I will use them to build a safe set of settings.',
+      'quiz.expertDesc': 'The complete tweak catalogue: read descriptions and risks, then pick exactly what you need.',
+      'quiz.noviceMeta': '{n} questions · about 2 minutes',
+      'quiz.expertMeta': '{n} tweaks · full control',
+      'quiz.noviceCta': 'Build my preset',
+      'quiz.expertCta': 'Open all tweaks',
+      'quiz.trust': 'Nothing is applied without your confirmation. Every change can be reverted.',
+      'quiz.changesLabel': 'What will change',
+      'quiz.backHint': 'Use Back to change a previous answer.',
+      'quiz.novice': 'Novice',
+      'quiz.expert': 'Expert',
+      'quiz.title': 'Optimizer',
+      'quiz.stepTitle': 'Question {n} of {total}',
+      'quiz.yes': 'Yes',
+      'quiz.no': 'No',
+      'quiz.back': 'Back',
+      'quiz.confirmTitle': 'Confirm optimization?',
+      'quiz.confirmBody': 'These settings will be applied ({n}):',
+      'quiz.confirmNone': 'No changes needed: suitable tweaks are already applied or unavailable.',
+      'quiz.confirmBtn': 'Confirm optimization',
+      'quiz.confirmHint': 'You can revert the changes in Optimization — a snapshot is saved automatically.',
       'main.safeNote': 'Safe · backups before changes',
       'main.pcQuickAria': 'PC protection status',
       'intel.pcTitle': 'This PC',
@@ -1911,6 +1963,7 @@
       var icon = cfg.icon || 'i-alert';
       var iconClass = cfg.danger ? 'is-danger' : (cfg.accent ? 'is-accent' : '');
       var actions = cfg.actions || [];
+      var modalClass = cfg.className ? (' ' + String(cfg.className).replace(/[^a-zA-Z0-9 _-]/g, '')) : '';
       var actionsHtml = actions.map(function (a, i) {
         var kind = a.kind === 'primary' ? 'btn-primary' : a.kind === 'danger' ? 'btn-danger' : 'btn-secondary';
         return '<button class="btn ' + kind + '" data-act="' + i + '">' + esc(a.label) + '</button>';
@@ -1925,7 +1978,7 @@
       var opener = document.activeElement; // куда вернуть фокус после закрытия
       root.innerHTML =
         '<div class="modal-backdrop" data-modal="' + id + '">' +
-        '<div class="modal-card" role="dialog" aria-modal="true" aria-label="' + esc(cfg.title) + '">' +
+        '<div class="modal-card' + modalClass + '" role="dialog" aria-modal="true" aria-label="' + esc(cfg.title) + '">' +
         '<div class="modal-header">' +
         '<span class="modal-icon ' + iconClass + '"><svg class="icon"><use href="#' + icon + '"/></svg></span>' +
         '<h2 class="modal-title">' + esc(cfg.title) + '</h2>' +
@@ -3485,6 +3538,172 @@
     customDialogClosed('opt-fail');
   }
 
+  /* ---------------- novice optimization questionnaire ---------------- */
+  function openOptimizationChooser() {
+    if (S.modalOpen) return Promise.resolve(null);
+    var noviceCard =
+      '<button type="button" class="opt-mode-card is-novice" data-act="0">' +
+        '<span class="opt-mode-aura" aria-hidden="true"></span>' +
+        '<span class="opt-mode-top">' +
+          '<span class="opt-mode-icon"><svg class="icon"><use href="#i-spark"/></svg></span>' +
+          '<span class="opt-mode-badge">' + esc(t('quiz.recommended')) + '</span>' +
+        '</span>' +
+        '<span class="opt-mode-name">' + esc(t('quiz.novice')) + '</span>' +
+        '<span class="opt-mode-desc">' + esc(t('quiz.noviceDesc')) + '</span>' +
+        '<span class="opt-mode-meta"><svg class="icon"><use href="#i-clock"/></svg>' +
+          esc(t('quiz.noviceMeta', { n: OPT_QUIZ.length })) + '</span>' +
+        '<span class="opt-mode-go">' + esc(t('quiz.noviceCta')) +
+          '<svg class="icon"><use href="#i-chevron-right"/></svg></span>' +
+      '</button>';
+    var expertCard =
+      '<button type="button" class="opt-mode-card is-expert" data-act="1">' +
+        '<span class="opt-mode-aura" aria-hidden="true"></span>' +
+        '<span class="opt-mode-top">' +
+          '<span class="opt-mode-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>' +
+          '<span class="opt-mode-kicker">' + esc(t('quiz.expertKicker')) + '</span>' +
+        '</span>' +
+        '<span class="opt-mode-name">' + esc(t('quiz.expert')) + '</span>' +
+        '<span class="opt-mode-desc">' + esc(t('quiz.expertDesc')) + '</span>' +
+        '<span class="opt-mode-meta"><svg class="icon"><use href="#i-layers"/></svg>' +
+          esc(t('quiz.expertMeta', { n: OPT_TWEAKS.length })) + '</span>' +
+        '<span class="opt-mode-go">' + esc(t('quiz.expertCta')) +
+          '<svg class="icon"><use href="#i-chevron-right"/></svg></span>' +
+      '</button>';
+    var body =
+      '<div class="opt-mode-lead">' +
+        '<span class="opt-mode-eyebrow">' + esc(t('quiz.eyebrow')) + '</span>' +
+        '<p>' + esc(t('quiz.chooseBody')) + '</p>' +
+      '</div>' +
+      '<div class="opt-mode-grid">' + noviceCard + expertCard + '</div>' +
+      '<div class="opt-mode-trust">' +
+        '<svg class="icon"><use href="#i-shield-check"/></svg>' +
+        '<span>' + esc(t('quiz.trust')) + '</span>' +
+      '</div>';
+    return openModal({
+      title: t('quiz.chooseTitle'),
+      body: body,
+      icon: 'i-bolt',
+      accent: true,
+      className: 'opt-mode-modal',
+      actions: [
+        { label: t('quiz.novice'), kind: 'primary', value: 'novice' },
+        { label: t('quiz.expert'), kind: 'quiet', value: 'expert' },
+        { label: t('btn.cancel'), kind: 'quiet', value: false }
+      ]
+    }).then(function (choice) {
+      if (choice === 'expert') { setView('optimize'); return null; }
+      if (choice === 'novice') {
+        return loadOptimize(true).then(function () { return quizAsk(0, {}); });
+      }
+      return null;
+    });
+  }
+
+  function quizAsk(index, answers) {
+    if (index >= OPT_QUIZ.length) return quizConfirm(answers);
+    if (S.modalOpen) return Promise.resolve(null);
+    var q = OPT_QUIZ[index];
+    var loc = (LANG === 'en' ? q.en : q.ru) || q.ru;
+    var total = OPT_QUIZ.length;
+    var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var segs = '';
+    for (var si = 0; si < total; si++) {
+      segs += '<span class="quiz-seg' + (si < index ? ' is-done' : (si === index ? ' is-current' : '')) + '"></span>';
+    }
+    var body = '<div class="quiz-shell">' +
+      '<div class="quiz-top">' +
+        '<span class="quiz-eyebrow">' + esc(t('quiz.eyebrow')) + '</span>' +
+        '<span class="quiz-count"><b>' + pad2(index + 1) + '</b><span>/ ' + pad2(total) + '</span></span>' +
+      '</div>' +
+      '<div class="quiz-progressbar" role="progressbar" aria-label="' + esc(t('quiz.stepTitle', { n: index + 1, total: total })) + '" aria-valuemin="1" aria-valuemax="' + total + '" aria-valuenow="' + (index + 1) + '">' + segs + '</div>' +
+      '<div class="quiz-stage">' +
+        '<span class="quiz-stage-icon"><svg class="icon"><use href="#' + (q.icon || 'i-spark') + '"/></svg></span>' +
+        '<h3 class="quiz-question">' + esc(loc.question) + '</h3>' +
+        '<p class="quiz-hint">' + esc(loc.hint) + '</p>' +
+      '</div>' +
+      '<p class="quiz-footnote"><svg class="icon"><use href="#i-' + (index > 0 ? 'chevron-left' : 'shield-check') + '"/></svg>' +
+        esc(index > 0 ? t('quiz.backHint') : t('quiz.trust')) + '</p>' +
+    '</div>';
+    var actions = [];
+    if (index > 0) actions.push({ label: t('quiz.back'), kind: 'quiet', value: 'back' });
+    actions.push({ label: t('quiz.yes'), kind: 'primary', value: true });
+    actions.push({ label: t('quiz.no'), kind: 'quiet', value: false });
+    return openModal({ title: t('quiz.title'), body: body, icon: 'i-spark', accent: true, className: 'quiz-modal', actions: actions })
+      .then(function (answer) {
+        if (answer === 'back' && index > 0) return quizAsk(index - 1, answers);
+        if (answer === true || answer === false) {
+          answers[q.id] = answer;
+          return quizAsk(index + 1, answers);
+        }
+        return null;
+      });
+  }
+
+  function quizWantedIds(answers) {
+    var wanted = {};
+    OPT_QUIZ.forEach(function (q) {
+      var answer = answers[q.id];
+      var ids = answer === true ? q.yes : (answer === false ? q.no : []);
+      arr(ids).forEach(function (id) { wanted[id] = true; });
+    });
+    return Object.keys(wanted).filter(function (id) {
+      var def = optDef(id);
+      var st = optState(id);
+      if (!def || !st || st.active || st.available === false) return false;
+      if (def.admin && !(S.optimize && S.optimize.admin)) return false;
+      return true;
+    });
+  }
+
+  function quizConfirm(answers) {
+    if (S.modalOpen) return Promise.resolve(null);
+    var ids = quizWantedIds(answers);
+    if (!ids.length) {
+      return openModal({
+        title: t('quiz.confirmTitle'),
+        body: '<div class="quiz-empty"><span class="quiz-empty-icon"><svg class="icon"><use href="#i-check"/></svg></span><p>' + esc(t('quiz.confirmNone')) + '</p></div>',
+        icon: 'i-check',
+        accent: true,
+        className: 'quiz-confirm-modal',
+        actions: [{ label: t('btn.close'), kind: 'primary', value: true }]
+      });
+    }
+    var changes = ids.map(function (id) {
+      var def = optDef(id);
+      var cat = optCat(def.cat);
+      var catName = cat ? optText(cat).title : '';
+      return '<div class="quiz-change">' +
+        '<span class="quiz-change-mark"><svg class="icon"><use href="#i-check"/></svg></span>' +
+        '<span class="quiz-change-copy"><b>' + esc(optText(def).title) + '</b>' +
+          (catName ? '<span>' + esc(catName) + '</span>' : '') + '</span></div>';
+    }).join('');
+    var body = '<div class="quiz-confirm-summary">' +
+        '<span class="quiz-confirm-icon"><svg class="icon"><use href="#i-shield-check"/></svg></span>' +
+        '<div><p class="quiz-confirm-lead">' + esc(t('quiz.confirmBody', { n: ids.length })) + '</p>' +
+        '<p class="quiz-hint">' + esc(t('quiz.confirmHint')) + '</p></div>' +
+      '</div>' +
+      '<div class="quiz-changes-head"><span>' + esc(t('quiz.changesLabel')) + '</span><span class="quiz-changes-count">' + ids.length + '</span></div>' +
+      '<div class="quiz-changes">' + changes + '</div>';
+    return openModal({
+      title: t('quiz.confirmTitle'),
+      body: body,
+      icon: 'i-shield-check',
+      accent: true,
+      className: 'quiz-confirm-modal',
+      actions: [
+        { label: t('btn.cancel'), kind: 'quiet', value: false },
+        { label: t('quiz.confirmBtn'), kind: 'primary', value: true }
+      ]
+    }).then(function (answer) {
+      if (answer !== true) return null;
+      S.optSelected = {};
+      ids.forEach(function (id) { S.optSelected[id] = true; });
+      setView('optimize');
+      applyOptimizationSelection();
+      return null;
+    });
+  }
+
   function bindOptimizeEvents() {
     var view = document.querySelector('.view[data-view="optimize"]');
     if (!view) return;
@@ -4988,7 +5207,10 @@
       b.addEventListener('click', function () { setView(b.dataset.view); });
     });
     $$('[data-go-view]').forEach(function (b) {
-      b.addEventListener('click', function () { setView(b.getAttribute('data-go-view')); });
+      b.addEventListener('click', function () {
+        if (b.id === 'hero-optimize-btn') { openOptimizationChooser(); return; }
+        setView(b.getAttribute('data-go-view'));
+      });
     });
 
     var netRun = $('#net-run');

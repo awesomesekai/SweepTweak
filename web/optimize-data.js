@@ -318,3 +318,146 @@ var OPT_TIERS = {
   'service-tabletinput': 'sit',
   'service-fax': 'sit'
 };
+
+/* Опросник «Неопытный» для кнопки «Оптимизировать ПК».
+   Ответ Да/Нет добавляет соответствующие id твиков в план. */
+var OPT_QUIZ = [
+  {
+    id: 'printer', icon: 'i-file',
+    ru: { question: 'Вы пользуетесь принтером или сканером?', hint: 'Если нет — отключим службы печати и факса.' },
+    en: { question: 'Do you use a printer or scanner?', hint: 'If not, we will disable the print and fax services.' },
+    yes: [], no: ['spooler-off', 'service-fax']
+  },
+  {
+    id: 'touchscreen', icon: 'i-layers',
+    ru: { question: 'Используете ли вы сенсорный экран или планшет?', hint: 'Если нет — отключим службу сенсорной клавиатуры и планшета.' },
+    en: { question: 'Do you use a touchscreen or tablet?', hint: 'If not, we will disable the touch keyboard and tablet service.' },
+    yes: [], no: ['service-tabletinput']
+  },
+  {
+    id: 'maps', icon: 'i-globe',
+    ru: { question: 'Нужны ли вам карты и определение местоположения в Windows?', hint: 'Если нет — отключим загружаемые карты MapsBroker.' },
+    en: { question: 'Do you need Maps and location services in Windows?', hint: 'If not, we will disable the downloadable maps service.' },
+    yes: [], no: ['mapsbroker-off']
+  },
+  {
+    id: 'games', icon: 'i-spark',
+    ru: { question: 'Играете ли вы на этом компьютере?', hint: 'Если да — включим игровой режим и уберём фоновые ограничения сети и мультимедиа.' },
+    en: { question: 'Do you play games on this computer?', hint: 'If yes, we will enable Game Mode and remove background network and multimedia throttling.' },
+    yes: ['game-mode', 'system-responsiveness', 'network-throttling'], no: []
+  },
+  {
+    id: 'search', icon: 'i-search',
+    ru: { question: 'Пользуетесь ли вы поиском по файлам в Проводнике?', hint: 'Если нет — отключим фоновую индексацию Windows Search.' },
+    en: { question: 'Do you use file search in Explorer?', hint: 'If not, we will disable Windows Search indexing.' },
+    yes: [], no: ['search-indexing']
+  },
+  {
+    id: 'networkshare', icon: 'i-globe',
+    ru: { question: 'Нужен ли вам общий доступ к файлам по локальной сети?', hint: 'Если нет — отключим LLMNR (разрешение имён в локальной сети).' },
+    en: { question: 'Do you need local-network file sharing?', hint: 'If not, we will disable LLMNR (local name resolution).' },
+    yes: [], no: ['llmnr-off']
+  },
+  {
+    id: 'longpaths', icon: 'i-folder',
+    ru: { question: 'Работаете ли вы с глубоко вложенными папками или длинными путями?', hint: 'Если да — включим поддержку длинных путей Windows.' },
+    en: { question: 'Do you work with deeply nested folders or long file paths?', hint: 'If yes, we will enable Windows long-path support.' },
+    yes: ['long-paths'], no: []
+  },
+  {
+    id: 'privacy', icon: 'i-shield-check',
+    ru: { question: 'Хотите ли вы отключить телеметрию, рекламный ID и запросы отзывов Windows?', hint: 'Если да — уменьшим телеметрию, рекламу, отчёты об ошибках и историю действий.' },
+    en: { question: 'Do you want to disable telemetry, the advertising ID and Windows feedback prompts?', hint: 'If yes, we will reduce telemetry, ads, error reports and activity history.' },
+    yes: ['telemetry', 'advertising-id', 'tailored-experiences', 'windows-feedback', 'activity-history', 'error-reporting', 'track-recent'], no: []
+  },
+  {
+    id: 'background', icon: 'i-package',
+    ru: { question: 'Нужны ли вам фоновые приложения и push-уведомления Магазина?', hint: 'Если нет — отключим фоновые UWP-приложения, WAP и службу push-уведомлений.' },
+    en: { question: 'Do you need background Store apps and push notifications?', hint: 'If not, we will disable background UWP apps, WAP and the Windows push notifications service.' },
+    yes: [], no: ['background-apps', 'dmwappush-off', 'service-wpnservice']
+  },
+  {
+    id: 'remote', icon: 'i-globe',
+    ru: { question: 'Пользуетесь ли вы удалённым доступом к этому ПК?', hint: 'Если нет — отключим удалённый реестр, помощника и RemoteAccess.' },
+    en: { question: 'Do you use remote access to this PC?', hint: 'If not, we will disable Remote Registry, Remote Assistance and RemoteAccess.' },
+    yes: [], no: ['remote-registry-off', 'remote-assistance', 'service-remoteaccess']
+  },
+  {
+    id: 'delivery', icon: 'i-download',
+    ru: { question: 'Хотите ли отключить P2P-раздачу обновлений Windows другим компьютерам?', hint: 'Если да — Delivery Optimization перестанет раздавать обновления по сети.' },
+    en: { question: 'Do you want to disable P2P sharing of Windows updates with other PCs?', hint: 'If yes, Delivery Optimization will stop sharing updates over the network.' },
+    yes: ['delivery-optimization'], no: []
+  },
+  {
+    id: 'faststartup', icon: 'i-power',
+    ru: { question: 'Хотите ли отключить «Быстрый запуск» Windows?', hint: 'Если да — выключение станет полным; это иногда помогает драйверам и обновлениям.' },
+    en: { question: 'Do you want to disable Windows Fast Startup?', hint: 'If yes, shutdown will be complete; this may help with drivers and updates.' },
+    yes: ['fast-startup-off'], no: []
+  },
+  {
+    id: 'storeupdate', icon: 'i-package',
+    ru: { question: 'Нужно ли автоматически обновлять приложения Microsoft Store?', hint: 'Если нет — отключим автообновление приложений Магазина.' },
+    en: { question: 'Should Microsoft Store apps update automatically?', hint: 'If not, we will disable automatic Store app updates.' },
+    yes: [], no: ['store-auto-update']
+  },
+  {
+    id: 'automaintenance', icon: 'i-auto',
+    ru: { question: 'Отключить автоматическое обслуживание Windows в простое?', hint: 'Если да — Windows не будет сама запускать обслуживание и оптимизацию диска.' },
+    en: { question: 'Disable automatic Windows maintenance when idle?', hint: 'If yes, Windows will not run maintenance and drive optimization automatically.' },
+    yes: ['auto-maintenance'], no: []
+  },
+  {
+    id: 'visual', icon: 'i-layers',
+    ru: { question: 'Хотите ли ускорить интерфейс за счёт анимаций и прозрачности?', hint: 'Если да — отключим эффекты окна и панели задач.' },
+    en: { question: 'Do you want a snappier interface by reducing animations and transparency?', hint: 'If yes, we will turn off window and taskbar effects.' },
+    yes: ['window-animations', 'transparency-off', 'menu-delay'], no: []
+  },
+  {
+    id: 'extensions', icon: 'i-file',
+    ru: { question: 'Показывать расширения файлов в Проводнике?', hint: 'Если да — у файлов всегда будет видно расширение (.exe, .txt и другие).' },
+    en: { question: 'Show file extensions in Explorer?', hint: 'If yes, file extensions such as .exe and .txt will always be visible.' },
+    yes: ['file-ext'], no: []
+  },
+  {
+    id: 'taskbarsec', icon: 'i-clock',
+    ru: { question: 'Показывать секунды в часах на панели задач?', hint: 'Если да — в системных часах появятся секунды.' },
+    en: { question: 'Show seconds in the taskbar clock?', hint: 'If yes, the system clock will display seconds.' },
+    yes: ['taskbar-seconds'], no: []
+  },
+  {
+    id: 'websearch', icon: 'i-search',
+    ru: { question: 'Отключить веб-подсказки в поиске Windows?', hint: 'Если да — поиск перестанет отправлять запросы в интернет.' },
+    en: { question: 'Disable web suggestions in Windows Search?', hint: 'If yes, Windows Search will stop sending queries to the internet.' },
+    yes: ['web-search-off'], no: []
+  },
+  {
+    id: 'widgets', icon: 'i-layers',
+    ru: { question: 'Нужны ли вам виджеты Windows?', hint: 'Если нет — отключим панель виджетов в Windows 11.' },
+    en: { question: 'Do you need Windows widgets?', hint: 'If not, we will disable the widgets panel in Windows 11.' },
+    yes: [], no: ['widgets-off']
+  },
+  {
+    id: 'copilot', icon: 'i-spark',
+    ru: { question: 'Пользуетесь ли вы Windows Copilot?', hint: 'Если нет — скроем и отключим Copilot в Windows 11.' },
+    en: { question: 'Do you use Windows Copilot?', hint: 'If not, we will hide and disable Copilot in Windows 11.' },
+    yes: [], no: ['copilot-off']
+  },
+  {
+    id: 'endtask', icon: 'i-sliders',
+    ru: { question: 'Добавить «Завершить задачу» в контекстное меню панели задач?', hint: 'Если да — зависшее приложение можно будет закрыть прямо с панели задач.' },
+    en: { question: 'Add “End task” to the taskbar context menu?', hint: 'If yes, you can close a frozen app directly from the taskbar.' },
+    yes: ['taskbar-end-task'], no: []
+  },
+  {
+    id: 'launchthispc', icon: 'i-folder',
+    ru: { question: 'Открывать «Этот компьютер» по умолчанию в Проводнике?', hint: 'Если да — Проводник будет запускаться со списка дисков, а не с быстрого доступа.' },
+    en: { question: 'Open “This PC” by default in Explorer?', hint: 'If yes, Explorer will start with drives instead of Quick Access.' },
+    yes: ['launch-this-pc'], no: []
+  },
+  {
+    id: 'hiddenfiles', icon: 'i-file',
+    ru: { question: 'Показывать скрытые файлы и папки в Проводнике?', hint: 'Если да — скрытые объекты станут видны (не удаляйте их без необходимости).' },
+    en: { question: 'Show hidden files and folders in Explorer?', hint: 'If yes, hidden items become visible (do not delete them unless you know what they are).' },
+    yes: ['hidden-files'], no: []
+  }
+];
