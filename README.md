@@ -8,7 +8,7 @@
   <p>
     <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-2f7896?style=flat">
     <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5c6bc0?style=flat">
-    <img alt="Версия 1.4.1" src="https://img.shields.io/badge/version-1.4.1-6d4cff?style=flat">
+    <img alt="Версия 1.5.0" src="https://img.shields.io/badge/version-1.5.0-6d4cff?style=flat">
     <img alt="Интерфейс: WinForms + WebView2" src="https://img.shields.io/badge/interface-WinForms%20%2B%20WebView2-2f7896?style=flat">
     <img alt="Локально" src="https://img.shields.io/badge/dependencies-local-22a06b?style=flat">
   </p>
@@ -25,16 +25,17 @@
 
 ## Установка
 
-1. Скачать `SweepTweak-v1.4.1-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
+1. Скачать `SweepTweak-v1.5.0-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
 2. Запустить установщик. Он поставит SweepTweak в `Program Files\SweepTweak`, создаст ярлыки на рабочем столе и в «Пуске», а также установит недостающие WebView2 Runtime и .NET 8 Desktop Runtime.
 3. Удаление — через «Параметры → Приложения» или ярлык «Удалить SweepTweak» в меню «Пуск». Пользовательские данные в `%LOCALAPPDATA%\SweepTweak` при удалении сохраняются.
 
-Портативный вариант: скачать `SweepTweak-v1.4.1.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
+Портативный вариант: скачать `SweepTweak-v1.5.0.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
 
 Закрытие окна автоматически останавливает локальный сервер. Кнопки «Остановить сервер» внутри интерфейса для desktop-версии скрыты.
 
-## Что нового в 1.4.1
+## Что нового в 1.5.0
 
+- **Оптимизатор для неопытных и режим эксперта.** Кнопка «Оптимизировать ПК» открывает выбор: «Неопытный» задаёт 23 простых вопроса о сценарии использования (принтер, игры, сеть, обновления, Проводник, панель задач, Windows 11 и другое), показывает прогресс, поддерживает «Назад» и перед применением выводит подтверждение со списком изменений. «Эксперт» сразу открывает вкладку «Оптимизация».
 - **Без верхнего баннера.** Кастомная шапка с логотипом, названием и версией удалена. Вверху остаётся только прозрачная область для перетаскивания и компактные кнопки свернуть/закрыть справа. Окно фиксированное 1380×860: разворачивание, полный экран и изменение размера отключены.
 - **Скруглённые углы.** Окно стало прозрачным WPF-окном с `WebView2CompositionControl`: углы рисуются геометрией WPF с антиалиасингом, радиус — 24 DIP. Никакого ступенчатого `SetWindowRgn`.
 - **Интернетометр переведён на Яндекс.Интернетометр.** Загружает три latency-хоста, выбирает лучший, затем измеряет задержку, многопоточную загрузку через 50 MB Range-пробы и отдачу через `postUrl` Яндекс CDN. Live-показания, джиттер, потери и геоданные сохранены; подписи min/max со спидометров убраны.
@@ -89,7 +90,7 @@
 powershell -ExecutionPolicy Bypass -File .\tools\build-release.ps1
 ```
 
-Скрипт публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine` в `dist\SweepTweak-v1.4.1.zip`, собирает `dist\SweepTweak-v1.4.1-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `engine\Engine.ps1` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
+Скрипт публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine` в `dist\SweepTweak-v1.5.0.zip`, собирает `dist\SweepTweak-v1.5.0-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `engine\Engine.ps1` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
 
 Сборка подписывает exe, управляемую DLL, Setup и uninstaller. По умолчанию ищется сертификат Code Signing с `SweepTweak` в Subject в `Cert:\CurrentUser\My` или `Cert:\LocalMachine\My`; можно задать отпечаток в `SWEEPTWEAK_SIGN_THUMBPRINT`. Для публичного релиза нужен доверенный сертификат от центра сертификации; self-signed dev-сертификат проверяет только механику подписи и не убирает предупреждение SmartScreen. Для dev-сборки без подписи: `.\tools\build-release.ps1 -Unsigned`.
 
