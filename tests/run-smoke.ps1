@@ -95,6 +95,11 @@ try {
     Check 'Updater has backup/rollback' ($helperText -match 'backupRoot' -and $helperText -match 'rollback finished')
     Check 'Updater clears pending state' ($helperText -match 'Remove-PendingFiles')
 
+    Check 'Update check is API-free capable (HTML fallback)' ($serverText -match 'function Get-ReleaseInfoFallback' -and $serverText -match 'releases/latest' -and $serverText -match 'expanded_assets' -and $serverText -match 'Prefer public release pages')
+    $optDataText = [IO.File]::ReadAllText((Join-Path $root 'web\optimize-data.js'))
+    Check 'Optimization chooser and novice questionnaire are wired' ($appText -match 'function openOptimizationChooser' -and $appText -match 'function quizAsk' -and $appText -match 'function quizConfirm' -and $appText -match "b\.id === 'hero-optimize-btn'")
+    Check 'Questionnaire has 23 questions and real tweak mappings' ($optDataText -match 'var OPT_QUIZ = \[' -and ([regex]::Matches($optDataText, 'question:')).Count -ge 23 -and $optDataText -match 'spooler-off' -and $optDataText -match 'game-mode' -and $optDataText -match 'search-indexing' -and $optDataText -match 'window-animations')
+    Check 'Questionnaire styles exist' ($cssText -match '\.quiz-question' -and $cssText -match '\.quiz-progressbar' -and $cssText -match '\.quiz-changes')
     $zip = Join-Path $root ('dist\SweepTweak-v' + $version + '.zip')
     $setup = Join-Path $root ('dist\SweepTweak-v' + $version + '-Setup.exe')
     Check 'Release ZIP exists' (Test-Path -LiteralPath $zip)
