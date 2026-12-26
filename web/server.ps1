@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.5.1 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.6.0 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -31,6 +31,8 @@ $script:DriveCache = @{ At = [datetime]::MinValue; List = @() }
 $script:UpdateRepoDefault = 'awesomesekai/SweepTweak'
 $script:ReleaseInfoCache = @{}
 $script:ReleaseInfoCacheSeconds = 600
+$script:ReleaseInfoErrorCache = @{}
+$script:ReleaseInfoErrorSeconds = 20
 $script:PcProfileCache = $null
 
 function Get-Mime([string]$Path) {
@@ -406,13 +408,23 @@ function Get-ReleaseInfo {
 }
 
 function Get-ReleaseInfoCached {
-    param([string]$Repo)
+    param([string]$Repo, [switch]$Force)
     $repoName = if ($Repo) { $Repo } else { Get-UpdateRepo }
     $key = $repoName + '|' + [string]$script:Version
-    $hit = $script:ReleaseInfoCache[$key]
-    if ($hit -and ((Get-Date) - $hit.At).TotalSeconds -lt $script:ReleaseInfoCacheSeconds) { return $hit.Info }
+    $now = Get-Date
+    if (-not $Force) {
+        $hit = $script:ReleaseInfoCache[$key]
+        if ($hit -and ($now - $hit.At).TotalSeconds -lt $script:ReleaseInfoCacheSeconds) { return $hit.Info }
+        $miss = $script:ReleaseInfoErrorCache[$key]
+        if ($miss -and ($now - $miss.At).TotalSeconds -lt $script:ReleaseInfoErrorSeconds) { return $miss.Info }
+    }
     $info = Get-ReleaseInfo $repoName
-    if ($info -and $info.ok) { $script:ReleaseInfoCache[$key] = @{ At = Get-Date; Info = $info } }
+    if ($info -and $info.ok -and -not $info.noReleases -and (-not $info.hasUpdate -or $info.assetUrl -or $info.zipUrl)) {
+        $script:ReleaseInfoCache[$key] = @{ At = Get-Date; Info = $info }
+        $script:ReleaseInfoErrorCache.Remove($key)
+    } elseif ($info -and -not $info.ok) {
+        $script:ReleaseInfoErrorCache[$key] = @{ At = Get-Date; Info = $info }
+    }
     return $info
 }
 
@@ -486,6 +498,9 @@ function Prepare-DesktopUpdate {
             Where-Object { $_.FullName -ne $pendingDir } |
             ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue } catch { } }
 
+        $cacheKey = $repo + '|' + [string]$script:Version
+        $script:ReleaseInfoCache.Remove($cacheKey)
+        $script:ReleaseInfoErrorCache.Remove($cacheKey)
         return @{ ok = $true; version = $stagedVersion; desktopUpdate = $true; restartRequired = $true; package = $pendingDir }
     } catch {
         return @{ ok = $false; error = $_.Exception.Message }
@@ -742,6 +757,10 @@ function Read-Request($Client) {
         if ($colon -gt 0) { $headers[$lines[$i].Substring(0, $colon).Trim().ToLowerInvariant()] = $lines[$i].Substring($colon + 1).Trim() }
     }
     $contentLength = 0
+    if ($headers.ContainsKey('transfer-encoding')) {
+        try { Write-Text $stream 'Length required' 411 } catch { }
+        return $null
+    }
     if ($headers.ContainsKey('content-length')) {
         $parsedLength = [long]0
         if (-not [long]::TryParse([string]$headers['content-length'], [ref]$parsedLength) -or $parsedLength -lt 0 -or $parsedLength -gt $maxBodyBytes) { return $null }
@@ -759,6 +778,7 @@ function Read-Request($Client) {
         $offset += $read
         $remaining -= $read
     }
+    if ($remaining -gt 0) { return $null }
     return [pscustomobject]@{
         Stream = $stream
         Method = $method
@@ -818,6 +838,17 @@ function Stop-AllJobs {
 #  Обработка запросов
 # ------------------------------------------------------------------
 function Handle-Request($Request) {
+    try { return (Handle-RequestCore $Request) }
+    catch {
+        Write-Log ("Ошибка обработчика запроса: " + $_.Exception.Message) -Level Warn
+        if ($Request -and $Request.Stream) {
+            try { Write-Json $Request.Stream @{ ok = $false; error = 'internal_error' } 500 } catch { }
+        }
+        return $false
+    }
+}
+
+function Handle-RequestCore($Request) {
     $stream = $Request.Stream
     $method = $Request.Method
     $path = $Request.Path
@@ -1271,7 +1302,8 @@ function Handle-Request($Request) {
     }
 
     if ($method -eq 'GET' -and $path -eq '/api/update-check') {
-        $info = Get-ReleaseInfoCached (Get-UpdateRepo)
+        $freshCheck = $query -match '(?:^|&)(?:fresh|force)=1'
+        $info = if ($freshCheck) { Get-ReleaseInfoCached (Get-UpdateRepo) -Force } else { Get-ReleaseInfoCached (Get-UpdateRepo) }
         Write-Json $stream $info
         return $false
     }

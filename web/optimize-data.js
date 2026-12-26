@@ -254,7 +254,909 @@ OPT_EXTRA = OPT_EXTRA.concat([
   {
     id: 'service-fax', cat: 'services', admin: true, reboot: false, risk: false,
     ru: { title: 'Факс (Fax)', summary: 'Отключает устаревшую службу отправки и приёма факсов.', what: 'Переводит Fax в отключённое состояние и останавливает службу.', why: 'Не используется современными пользователями; меньше фоновых служб.', caution: 'Встроенный раздел «Факс и сканирование» перестанет работать. Если служба отсутствует, твик показан недоступным.' },
-    en: { title: 'Fax service', summary: 'Disables the legacy fax sending and receiving service.', what: 'Sets Fax to disabled and stops the service.', why: 'Not used by modern users; fewer background services.', caution: 'The built-in Fax and Scan feature will stop working. If the service is absent, the tweak is shown as unavailable.' }
+    en: { title: 'Fax service', summary: 'Disables the legacy fax sending and receiving service.', what: 'Sets Fax to disabled and stops the service.', why: 'Not used by modern users; fewer background services.', caution: 'The built-in Fax and Scan feature will stop working. If the service is absent, the tweak is shown as unavailable.' }  },
+  {
+    "id": "app-location",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к геолокации",
+      "summary": "Запрещает приложениям Магазина получать местоположение.",
+      "what": "Устанавливает Deny для разрешения location в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to location",
+      "summary": "Blocks Store apps from receiving your location.",
+      "what": "Sets Deny for the location permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-contacts",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к контактам",
+      "summary": "Запрещает приложениям Магазина читать контакты.",
+      "what": "Устанавливает Deny для разрешения contacts в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to contacts",
+      "summary": "Blocks Store apps from reading contacts.",
+      "what": "Sets Deny for the contacts permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-appointments",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к календарю",
+      "summary": "Запрещает приложениям Магазина читать календарь.",
+      "what": "Устанавливает Deny для разрешения appointments в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to calendar",
+      "summary": "Blocks Store apps from reading the calendar.",
+      "what": "Sets Deny for the appointments permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-email",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к почте",
+      "summary": "Запрещает приложениям Магазина читать и отправлять почту.",
+      "what": "Устанавливает Deny для разрешения email в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to email",
+      "summary": "Blocks Store apps from reading and sending email.",
+      "what": "Sets Deny for the email permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-chat",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к сообщениям",
+      "summary": "Запрещает приложениям Магазина читать и отправлять сообщения.",
+      "what": "Устанавливает Deny для разрешения chat в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to messaging",
+      "summary": "Blocks Store apps from reading and sending messages.",
+      "what": "Sets Deny for the chat permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-phone-calls",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к звонкам",
+      "summary": "Запрещает приложениям Магазина совершать звонки.",
+      "what": "Устанавливает Deny для разрешения phoneCall в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to phone calls",
+      "summary": "Blocks Store apps from making phone calls.",
+      "what": "Sets Deny for the phoneCall permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-call-history",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к истории звонков",
+      "summary": "Запрещает приложениям Магазина читать историю звонков.",
+      "what": "Устанавливает Deny для разрешения phoneCallHistory в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to call history",
+      "summary": "Blocks Store apps from reading call history.",
+      "what": "Sets Deny for the phoneCallHistory permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-radios",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к радиомодулям",
+      "summary": "Запрещает приложениям Магазина управлять Wi‑Fi и Bluetooth.",
+      "what": "Устанавливает Deny для разрешения radios в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to radios",
+      "summary": "Blocks Store apps from controlling Wi‑Fi and Bluetooth radios.",
+      "what": "Sets Deny for the radios permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-diagnostics",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к диагностике",
+      "summary": "Запрещает приложениям Магазина получать диагностику других приложений.",
+      "what": "Устанавливает Deny для разрешения appDiagnostics в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to diagnostics",
+      "summary": "Blocks Store apps from reading diagnostics about other apps.",
+      "what": "Sets Deny for the appDiagnostics permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-documents",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к «Документам»",
+      "summary": "Запрещает приложениям Магазина читать папку «Документы».",
+      "what": "Устанавливает Deny для разрешения documentsLibrary в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to Documents",
+      "summary": "Blocks Store apps from reading the Documents folder.",
+      "what": "Sets Deny for the documentsLibrary permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-pictures",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к «Изображениям»",
+      "summary": "Запрещает приложениям Магазина читать папку «Изображения».",
+      "what": "Устанавливает Deny для разрешения picturesLibrary в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to Pictures",
+      "summary": "Blocks Store apps from reading the Pictures folder.",
+      "what": "Sets Deny for the picturesLibrary permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-videos",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к «Видео»",
+      "summary": "Запрещает приложениям Магазина читать папку «Видео».",
+      "what": "Устанавливает Deny для разрешения videosLibrary в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to Videos",
+      "summary": "Blocks Store apps from reading the Videos folder.",
+      "what": "Sets Deny for the videosLibrary permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-file-system",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений ко всей файловой системе",
+      "summary": "Запрещает приложениям Магазина широкий доступ к файлам вне своих папок.",
+      "what": "Устанавливает Deny для разрешения broadFileSystemAccess в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to the file system",
+      "summary": "Blocks broad file-system access for Store apps outside their own folders.",
+      "what": "Sets Deny for the broadFileSystemAccess permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "app-account-info",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Доступ приложений к данным учётной записи",
+      "summary": "Запрещает приложениям Магазина читать имя, фото и другие данные учётной записи.",
+      "what": "Устанавливает Deny для разрешения userAccountInformation в ConsentStore пользователя.",
+      "why": "Приложения Магазина больше не получают этот доступ; меньше фоновой активности и риска для приватности.",
+      "caution": "Приложения, которым нужен этот доступ, могут потерять часть функций. Изменение можно откатить."
+    },
+    "en": {
+      "title": "App access to account information",
+      "summary": "Blocks Store apps from reading your name, picture and other account data.",
+      "what": "Sets Deny for the userAccountInformation permission in the user ConsentStore.",
+      "why": "Store apps no longer get this access; less background activity and better privacy.",
+      "caution": "Apps that need this access may lose some features. The change can be reverted."
+    }
+  },
+  {
+    "id": "location-provider-off",
+    "cat": "privacy",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Системная геолокация и служба lfsvc",
+      "summary": "Отключает службу геолокации и системное разрешение на местоположение.",
+      "what": "Останавливает службу lfsvc и ставит Deny для системного ConsentStore\\location.",
+      "why": "Приложения и службы не смогут определять местоположение; меньше фоновых запросов.",
+      "caution": "Погода, карты, автоматический часовой пояс и «Найти устройство» могут потерять геолокацию. Браузеры используют собственное разрешение."
+    },
+    "en": {
+      "title": "System geolocation and lfsvc service",
+      "summary": "Disables the location service and system-wide location consent.",
+      "what": "Stops the lfsvc service and sets Deny for the system ConsentStore\\location.",
+      "why": "Apps and system services cannot determine your location; fewer background requests.",
+      "caution": "Weather, maps, automatic time zone and Find My Device may lose location. Browsers use their own permission."
+    }
+  },
+  {
+    "id": "ceip-sqm-off",
+    "cat": "privacy",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "CEIP и SQM — сбор статистики использования",
+      "summary": "Отключает Customer Experience Improvement Program и SQM.",
+      "what": "Устанавливает CEIPEnable=0 в SQMClient\\Windows и в политике SQMClient\\Windows.",
+      "why": "Windows перестаёт собирать статистику использования для программы улучшения качества.",
+      "caution": "Часть диагностических отчётов станет неполной."
+    },
+    "en": {
+      "title": "CEIP and SQM usage statistics",
+      "summary": "Disables the Customer Experience Improvement Program and SQM.",
+      "what": "Sets CEIPEnable=0 in SQMClient\\Windows and in the SQMClient policy key.",
+      "why": "Windows stops collecting usage statistics for the Customer Experience Improvement Program.",
+      "caution": "Some diagnostic reports may become less complete."
+    }
+  },
+  {
+    "id": "ink-typing-personalization-off",
+    "cat": "privacy",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Персонализация рукописного и текстового ввода",
+      "summary": "Отключает сбор набранного текста и рукописного ввода для словаря и подсказок.",
+      "what": "Устанавливает RestrictImplicitTextCollection=1, RestrictImplicitInkCollection=1, AcceptedPrivacyPolicy=0 и HarvestContacts=0.",
+      "why": "Ввод не используется для построения персонального словаря и подсказок.",
+      "caution": "Персонализированные подсказки ввода могут стать менее точными."
+    },
+    "en": {
+      "title": "Inking and typing personalization",
+      "summary": "Stops text and handwriting collection for the personal dictionary and suggestions.",
+      "what": "Sets RestrictImplicitTextCollection=1, RestrictImplicitInkCollection=1, AcceptedPrivacyPolicy=0 and HarvestContacts=0.",
+      "why": "Your typing and handwriting are no longer used to build a personal dictionary and suggestions.",
+      "caution": "Personalized typing suggestions may become less accurate."
+    }
+  },
+  {
+    "id": "task-view-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Кнопка «Представление задач»",
+      "summary": "Скрывает кнопку представления задач и рабочих столов на панели задач.",
+      "what": "Устанавливает ShowTaskViewButton=0 в настройках Проводника.",
+      "why": "Панель задач становится компактнее, если представление задач не используется.",
+      "caution": "Открыть представление задач можно сочетанием Win+Tab."
+    },
+    "en": {
+      "title": "Task View button",
+      "summary": "Hides the Task View and virtual desktops button from the taskbar.",
+      "what": "Sets ShowTaskViewButton=0 in Explorer advanced settings.",
+      "why": "The taskbar becomes cleaner if you do not use Task View.",
+      "caution": "You can still open Task View with Win+Tab."
+    }
+  },
+  {
+    "id": "taskbar-chat-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Кнопка Chat на панели задач",
+      "summary": "Скрывает кнопку чата на панели задач Windows 11.",
+      "what": "Устанавливает TaskbarMn=0 в настройках Проводника.",
+      "why": "Убирает лишний значок с панели задач.",
+      "caution": "Chat останется доступен через меню «Пуск» и приложения. На Windows 10 параметр может не действовать."
+    },
+    "en": {
+      "title": "Taskbar Chat button",
+      "summary": "Hides the Chat button from the Windows 11 taskbar.",
+      "what": "Sets TaskbarMn=0 in Explorer advanced settings.",
+      "why": "Removes an extra icon from the taskbar.",
+      "caution": "Chat is still available from the Start menu and apps. On Windows 10 the value may have no effect."
+    }
+  },
+  {
+    "id": "taskbar-tray-all",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Показывать все значки в области уведомлений",
+      "summary": "Отключает сворачивание новых значков панели задач в скрытую область.",
+      "what": "Устанавливает EnableAutoTray=0 в настройках Проводника.",
+      "why": "Значки работающих приложений всегда видны и не прячутся в стрелку.",
+      "caution": "Если приложений много, область уведомлений станет шире."
+    },
+    "en": {
+      "title": "Show all notification-area icons",
+      "summary": "Stops new system tray icons from being hidden in the overflow area.",
+      "what": "Sets EnableAutoTray=0 in Explorer settings.",
+      "why": "Running app icons stay visible instead of hiding in the overflow arrow.",
+      "caution": "With many background apps the notification area will become wider."
+    }
+  },
+  {
+    "id": "cortana-off",
+    "cat": "ui",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Cortana",
+      "summary": "Отключает голосового помощника Cortana политикой Windows Search.",
+      "what": "Устанавливает AllowCortana=0 в политике Windows Search.",
+      "why": "Cortana не запускается и не работает в фоне.",
+      "caution": "Голосовой помощник и его поиск перестанут работать. Действие актуально в основном для Windows 10."
+    },
+    "en": {
+      "title": "Cortana",
+      "summary": "Disables the Cortana assistant through Windows Search policy.",
+      "what": "Sets AllowCortana=0 in the Windows Search policy.",
+      "why": "Cortana no longer starts or runs in the background.",
+      "caution": "The assistant and its search will stop working. Mostly relevant on Windows 10."
+    }
+  },
+  {
+    "id": "lock-screen-off",
+    "cat": "ui",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Экран блокировки",
+      "summary": "Отключает промежуточный экран блокировки при входе в систему.",
+      "what": "Устанавливает NoLockScreen=1 в политике персонализации.",
+      "why": "После сна или блокировки сразу показывается вход в систему без лишнего экрана.",
+      "caution": "С экрана блокировки больше не будут видны часы и заметки; это не отключает пароль."
+    },
+    "en": {
+      "title": "Lock screen",
+      "summary": "Disables the intermediate lock screen when signing in.",
+      "what": "Sets NoLockScreen=1 in the personalization policy.",
+      "why": "After sleep or lock you go straight to sign-in without the extra screen.",
+      "caution": "The clock and notes on the lock screen are no longer shown; this does not disable your password."
+    }
+  },
+  {
+    "id": "mobility-center-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Центр мобильности Windows",
+      "summary": "Скрывает устаревший центр мобильности из панели управления.",
+      "what": "Устанавливает NoMobilityCenter=1 в политике MobilityCenter.",
+      "why": "Убирает неиспользуемый элемент для ноутбуков из меню.",
+      "caution": "Пригодится, только если вы пользовались центром мобильности."
+    },
+    "en": {
+      "title": "Windows Mobility Center",
+      "summary": "Hides the legacy Mobility Center from Control Panel.",
+      "what": "Sets NoMobilityCenter=1 in the MobilityCenter policy.",
+      "why": "Removes an unused laptop-oriented Control Panel item.",
+      "caution": "Only matters if you use Mobility Center."
+    }
+  },
+  {
+    "id": "spotlight-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Windows Spotlight на экране блокировки",
+      "summary": "Отключает ротацию рекламных обоев и подсказок Windows Spotlight.",
+      "what": "Отключает RotatingLockScreenEnabled, RotatingLockScreenOverlayEnabled и SubscribedContent-338387Enabled.",
+      "why": "Экран блокировки не тянет новые изображения и рекламные подсказки.",
+      "caution": "Останется выбранный вами фон экрана блокировки."
+    },
+    "en": {
+      "title": "Windows Spotlight on the lock screen",
+      "summary": "Disables rotating Spotlight wallpaper and suggestion content.",
+      "what": "Turns off RotatingLockScreenEnabled, RotatingLockScreenOverlayEnabled and SubscribedContent-338387Enabled.",
+      "why": "The lock screen no longer downloads new pictures and promotional suggestions.",
+      "caution": "Your selected lock-screen background will remain."
+    }
+  },
+  {
+    "id": "wallpaper-quality",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Качество сжатия обоев",
+      "summary": "Сохраняет обои в JPEG без потери качества при смене.",
+      "what": "Устанавливает JPEGImportQuality=100 для рабочего стола.",
+      "why": "Система перестаёт пережимать изображения обоев с потерей качества.",
+      "caution": "Обои могут занимать немного больше места в кэше."
+    },
+    "en": {
+      "title": "Wallpaper compression quality",
+      "summary": "Keeps wallpapers at full JPEG quality when they are changed.",
+      "what": "Sets JPEGImportQuality=100 for the desktop.",
+      "why": "Windows stops recompressing wallpaper images with quality loss.",
+      "caution": "Wallpapers may use slightly more cache space."
+    }
+  },
+  {
+    "id": "start-show-frequent-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Частые и недавние элементы в меню «Пуск»",
+      "summary": "Скрывает списки часто используемых приложений и недавних элементов.",
+      "what": "Устанавливает ShowFrequentList=0 и ShowRecentList=0 в разделе Start.",
+      "why": "Меньше лишних рекомендаций и элементов в меню «Пуск».",
+      "caution": "Приложения и недавние файлы придётся искать вручную."
+    },
+    "en": {
+      "title": "Frequent and recent items in Start",
+      "summary": "Hides frequently used apps and recent items from Start.",
+      "what": "Sets ShowFrequentList=0 and ShowRecentList=0 under Start.",
+      "why": "Less clutter and fewer suggestions in the Start menu.",
+      "caution": "You will have to find recent files and apps manually."
+    }
+  },
+  {
+    "id": "toast-notifications-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Всплывающие уведомления Windows",
+      "summary": "Отключает toast-уведомления приложений на рабочем столе.",
+      "what": "Устанавливает ToastEnabled=0 в разделе PushNotifications.",
+      "why": "Никакие приложения не показывают всплывающие баннеры уведомлений.",
+      "caution": "Вы можете пропустить сообщения и события. Сами приложения и их фоновые службы не отключаются."
+    },
+    "en": {
+      "title": "Windows toast notifications",
+      "summary": "Disables app toast banners on the desktop.",
+      "what": "Sets ToastEnabled=0 under PushNotifications.",
+      "why": "No app shows pop-up notification banners.",
+      "caution": "You may miss messages and events. Apps and their background services are not disabled."
+    }
+  },
+  {
+    "id": "start-recommendations-off",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Рекомендации в меню «Пуск» (Windows 11)",
+      "summary": "Отключает блок рекомендаций и уведомления учётной записи.",
+      "what": "Устанавливает Start_IrisRecommendations=0 и Start_AccountNotifications=0.",
+      "why": "Меню «Пуск» не подмешивает рекомендованные приложения и рекламные блоки.",
+      "caution": "Параметр рассчитан на Windows 11; в Windows 10 он может не действовать."
+    },
+    "en": {
+      "title": "Start menu recommendations (Windows 11)",
+      "summary": "Disables the recommended block and account notifications.",
+      "what": "Sets Start_IrisRecommendations=0 and Start_AccountNotifications=0.",
+      "why": "The Start menu no longer mixes in recommended apps and promotional blocks.",
+      "caution": "The setting targets Windows 11; it may have no effect on Windows 10."
+    }
+  },
+  {
+    "id": "taskbar-search-hidden",
+    "cat": "ui",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Поле поиска на панели задач",
+      "summary": "Полностью скрывает поле поиска с панели задач.",
+      "what": "Устанавливает SearchboxTaskbarMode=0 в разделе Search.",
+      "why": "Освобождает место на панели задач; поиск остаётся доступен по Win и в меню «Пуск».",
+      "caution": "Поле поиска исчезнет с панели задач."
+    },
+    "en": {
+      "title": "Taskbar search box",
+      "summary": "Completely hides the search box from the taskbar.",
+      "what": "Sets SearchboxTaskbarMode=0 under Search.",
+      "why": "Frees space on the taskbar; search remains available via Win and Start.",
+      "caution": "The taskbar search box will disappear."
+    }
+  },
+  {
+    "id": "global-fso-off",
+    "cat": "games",
+    "admin": false,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Глобально отключить оптимизацию полноэкранных игр",
+      "summary": "Переводит игры в эксклюзивный полноэкранный режим вместо FSO.",
+      "what": "Меняет GameDVR_FSEBehaviorMode на 2, GameDVR_HonorUserFSEBehaviorMode на 1, GameDVR_DXGIHonorFSEWindowsCompatible на 1.",
+      "why": "Оптимизация полноэкранного режима Windows отключается для всех игр.",
+      "caution": "Действует на игры, использующие FSO; нужен перезапуск игры. Возможны отличия на разных драйверах и в Windows 11."
+    },
+    "en": {
+      "title": "Disable fullscreen optimizations globally",
+      "summary": "Switches games to exclusive fullscreen instead of FSO.",
+      "what": "Sets GameDVR_FSEBehaviorMode to 2, GameDVR_HonorUserFSEBehaviorMode to 1 and GameDVR_DXGIHonorFSEWindowsCompatible to 1.",
+      "why": "Windows fullscreen optimization is disabled for all games.",
+      "caution": "Applies to games that use FSO; restart the game. Results may vary with drivers and Windows 11."
+    }
+  },
+  {
+    "id": "hibernation-off",
+    "cat": "power",
+    "admin": true,
+    "reboot": true,
+    "risk": false,
+    "ru": {
+      "title": "Гибернация Windows",
+      "summary": "Отключает гибернацию через HibernateEnabled=0.",
+      "what": "Устанавливает HibernateEnabled=0 в параметрах питания Windows.",
+      "why": "Убирает гибернацию из меню питания и запрещает её использование.",
+      "caution": "После перезагрузки гибернация станет недоступна. Файл hiberfil.sys удаляется системой не сразу — для немедленного освобождения места используйте powercfg /h off."
+    },
+    "en": {
+      "title": "Windows hibernation",
+      "summary": "Disables hibernation via HibernateEnabled=0.",
+      "what": "Sets HibernateEnabled=0 in the Windows power settings.",
+      "why": "Removes Hibernate from the power menu and prevents its use.",
+      "caution": "Hibernation will be unavailable after a restart. hiberfil.sys is not removed immediately — use powercfg /h off to free the space now."
+    }
+  },
+  {
+    "id": "xbox-auth-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Xbox Live Auth Manager",
+      "summary": "Служба авторизации Xbox Live.",
+      "what": "Переводит службу XblAuthManager в отключённое состояние и останавливает её.",
+      "why": "Убирает фоновую службу Xbox, если вы не пользуетесь играми Xbox.",
+      "caution": "Не отключайте, если играете в игры Xbox/Game Pass или пользуетесь Xbox Live."
+    },
+    "en": {
+      "title": "Xbox Live Auth Manager",
+      "summary": "Xbox Live authorization service.",
+      "what": "Sets the XblAuthManager service to disabled and stops it.",
+      "why": "Removes a background Xbox service if you do not use Xbox games.",
+      "caution": "Do not disable it if you use Xbox Live, Game Pass or games that depend on it."
+    }
+  },
+  {
+    "id": "xbox-save-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Xbox Live Game Save",
+      "summary": "Служба сохранения игр Xbox Live в облаке.",
+      "what": "Переводит службу XblGameSave в отключённое состояние и останавливает её.",
+      "why": "Убирает фоновую службу Xbox, если вы не пользуетесь играми Xbox.",
+      "caution": "Сохранения Xbox Live перестанут синхронизироваться. Не отключайте, если играете в игры Xbox."
+    },
+    "en": {
+      "title": "Xbox Live Game Save",
+      "summary": "Xbox Live cloud game-save service.",
+      "what": "Sets the XblGameSave service to disabled and stops it.",
+      "why": "Removes a background Xbox service if you do not use Xbox games.",
+      "caution": "Do not disable it if you use Xbox Live, Game Pass or games that depend on it."
+    }
+  },
+  {
+    "id": "xbox-gip-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Xbox GIP Driver Service",
+      "summary": "Служба драйверов игрового ввода Xbox (GIP).",
+      "what": "Переводит службу XboxGipSvc в отключённое состояние и останавливает её.",
+      "why": "Убирает фоновую службу Xbox, если вы не пользуетесь играми Xbox.",
+      "caution": "Перестанут работать контроллеры и аксессуары Xbox, управляемые через GIP."
+    },
+    "en": {
+      "title": "Xbox GIP Driver Service",
+      "summary": "Xbox gaming input (GIP) driver service.",
+      "what": "Sets the XboxGipSvc service to disabled and stops it.",
+      "why": "Removes a background Xbox service if you do not use Xbox games.",
+      "caution": "Xbox controllers and accessories managed through GIP will stop working."
+    }
+  },
+  {
+    "id": "xbox-netapi-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Xbox Live Networking Service",
+      "summary": "Сетевая служба Xbox Live.",
+      "what": "Переводит службу XboxNetApiSvc в отключённое состояние и останавливает её.",
+      "why": "Убирает фоновую службу Xbox, если вы не пользуетесь играми Xbox.",
+      "caution": "Не отключайте, если играете в игры с Xbox Live или Game Pass."
+    },
+    "en": {
+      "title": "Xbox Live Networking Service",
+      "summary": "Xbox Live networking service.",
+      "what": "Sets the XboxNetApiSvc service to disabled and stops it.",
+      "why": "Removes a background Xbox service if you do not use Xbox games.",
+      "caution": "Do not disable it if you use Xbox Live, Game Pass or games that depend on it."
+    }
+  },
+  {
+    "id": "retail-demo-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Служба Retail Demo",
+      "summary": "Отключает демонстрационную службу магазинных устройств.",
+      "what": "Переводит службу RetailDemo в отключённое состояние и останавливает её.",
+      "why": "Демонстрационный режим Retail Demo не нужен обычному пользователю.",
+      "caution": "Магазинный демонстрационный режим перестанет работать."
+    },
+    "en": {
+      "title": "Retail Demo service",
+      "summary": "Disables the store-device demonstration service.",
+      "what": "Sets the RetailDemo service to disabled and stops it.",
+      "why": "The Retail Demo mode is not needed on a regular home PC.",
+      "caution": "The retail demonstration mode will stop working."
+    }
+  },
+  {
+    "id": "alljoyn-router-off",
+    "cat": "services",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Маршрутизатор AllJoyn (AJRouter)",
+      "summary": "Отключает службу AllJoyn Router Service для устройств IoT.",
+      "what": "Переводит AJRouter в отключённое состояние и останавливает службу.",
+      "why": "Не нужна большинству пользователей без устройств AllJoyn.",
+      "caution": "Устройства и приложения AllJoyn перестанут обнаруживаться."
+    },
+    "en": {
+      "title": "AllJoyn Router (AJRouter)",
+      "summary": "Disables the AllJoyn Router Service for IoT devices.",
+      "what": "Sets AJRouter to disabled and stops it.",
+      "why": "Not needed for most users who have no AllJoyn devices.",
+      "caution": "AllJoyn devices and apps will no longer be discovered."
+    }
+  },
+  {
+    "id": "edge-background-mode-off",
+    "cat": "network",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Microsoft Edge в фоне",
+      "summary": "Запрещает Edge работать в фоновом режиме после закрытия.",
+      "what": "Устанавливает BackgroundModeEnabled=0 в политике Microsoft Edge.",
+      "why": "Edge не остаётся в фоне и не держит процессы после закрытия окна.",
+      "caution": "Ускорит закрытие фоновых процессов, но фоновые расширения и уведомления Edge могут не работать."
+    },
+    "en": {
+      "title": "Microsoft Edge background mode",
+      "summary": "Stops Edge from continuing to run after its window is closed.",
+      "what": "Sets BackgroundModeEnabled=0 in the Microsoft Edge policy.",
+      "why": "Edge does not stay in the background after its window is closed.",
+      "caution": "Background extensions and Edge notifications may stop working."
+    }
+  },
+  {
+    "id": "edge-startup-boost-off",
+    "cat": "network",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Microsoft Edge: ускорение запуска",
+      "summary": "Отключает предзагрузку процесса Edge при старте Windows.",
+      "what": "Устанавливает StartupBoostEnabled=0 в политике Microsoft Edge.",
+      "why": "Меньше фоновых процессов и накопительного потребления памяти при входе.",
+      "caution": "Первый запуск Edge может стать чуть медленнее."
+    },
+    "en": {
+      "title": "Microsoft Edge startup boost",
+      "summary": "Disables preloading of Edge processes at Windows startup.",
+      "what": "Sets StartupBoostEnabled=0 in the Microsoft Edge policy.",
+      "why": "Fewer background processes and less memory use after sign-in.",
+      "caution": "The first Edge launch may be slightly slower."
+    }
+  },
+  {
+    "id": "edge-network-prediction-off",
+    "cat": "network",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Microsoft Edge: предзагрузка страниц",
+      "summary": "Отключает сетевые предсказания и предзагрузку страниц Edge.",
+      "what": "Устанавливает NetworkPredictionOptions=2 в политике Microsoft Edge.",
+      "why": "Браузер заранее не подгружает возможные страницы и не тратит трафик.",
+      "caution": "Переходы по страницам могут ощущаться чуть медленнее."
+    },
+    "en": {
+      "title": "Microsoft Edge network prediction",
+      "summary": "Disables Edge network prediction and page preloading.",
+      "what": "Sets NetworkPredictionOptions=2 in the Microsoft Edge policy.",
+      "why": "Edge no longer preloads likely pages or spends extra traffic.",
+      "caution": "Navigating to pages may feel slightly slower."
+    }
+  },
+  {
+    "id": "onedrive-sync-off",
+    "cat": "system",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Синхронизация OneDrive",
+      "summary": "Отключает интеграцию OneDrive для хранения файлов через политику Windows.",
+      "what": "Устанавливает DisableFileSyncNGSC=1: Windows запрещает использовать OneDrive для файлов и синхронизации.",
+      "why": "OneDrive не синхронизирует файлы и не предлагается как место хранения в Проводнике и диалогах сохранения.",
+      "caution": "OneDrive перестанет синхронизироваться и может исчезнуть из Проводника и диалогов сохранения. Облачные файлы не удаляются."
+    },
+    "en": {
+      "title": "OneDrive sync",
+      "summary": "Disables OneDrive file-storage integration through Windows policy.",
+      "what": "Sets DisableFileSyncNGSC=1: Windows prevents OneDrive from being used for files and sync.",
+      "why": "OneDrive stops syncing and is no longer offered as a storage location in Explorer and file dialogs.",
+      "caution": "OneDrive will stop syncing and may disappear from Explorer and file dialogs. Cloud files are not deleted."
+    }
+  },
+  {
+    "id": "windows-update-off",
+    "cat": "system",
+    "admin": true,
+    "reboot": false,
+    "risk": true,
+    "ru": {
+      "title": "Служба Windows Update",
+      "summary": "Отключает службу Windows Update (wuauserv) и её автозапуск — временная мера.",
+      "what": "Переводит службу wuauserv в отключённое состояние и останавливает её.",
+      "why": "Останавливает автоматическую проверку обновлений, пока служба отключена.",
+      "caution": "Службу может снова включить WaaSMedicSvc, а фоновые задачи обновления (UsoSvc) не отключаются. Обновления могут вернуться — контролируйте их отдельно. Это рискованный твик, включайте осознанно."
+    },
+    "en": {
+      "title": "Windows Update service",
+      "summary": "Disables the Windows Update service (wuauserv) and its automatic start — a temporary measure.",
+      "what": "Sets wuauserv to disabled and stops the service.",
+      "why": "Stops automatic update checks while the service is disabled.",
+      "caution": "WaaSMedicSvc may enable the service again, and background update tasks (UsoSvc) are not disabled. Updates may return — control them separately. This is a risky tweak — use deliberately."
+    }
+  },
+  {
+    "id": "account-sync-off",
+    "cat": "privacy",
+    "admin": true,
+    "reboot": false,
+    "risk": false,
+    "ru": {
+      "title": "Синхронизация параметров учётной записи",
+      "summary": "Запрещает синхронизацию параметров Windows с учётной записью Microsoft.",
+      "what": "Устанавливает DisableSettingSync=2 и DisableSettingSyncUserOverride=1 в политике SettingSync.",
+      "why": "Параметры не отправляются в облако и не переносятся на другие устройства.",
+      "caution": "Синхронизация тем, паролей и параметров между устройствами перестанет работать."
+    },
+    "en": {
+      "title": "Account settings sync",
+      "summary": "Prevents Windows settings from syncing with a Microsoft account.",
+      "what": "Sets DisableSettingSync=2 and DisableSettingSyncUserOverride=1 in the SettingSync policy.",
+      "why": "Settings are not uploaded to the cloud or moved to other devices.",
+      "caution": "Theme, password and settings sync between devices will stop working."
+    }
   }
 ]);
 
@@ -316,7 +1218,50 @@ var OPT_TIERS = {
   'service-trkwks': 'sit',
   'service-wpnservice': 'sit',
   'service-tabletinput': 'sit',
-  'service-fax': 'sit'
+  'service-fax': 'sit',
+  'app-location': 'sit',
+  'app-contacts': 'sit',
+  'app-appointments': 'sit',
+  'app-email': 'sit',
+  'app-chat': 'sit',
+  'app-phone-calls': 'sit',
+  'app-call-history': 'sit',
+  'app-radios': 'sit',
+  'app-diagnostics': 'sit',
+  'app-documents': 'sit',
+  'app-pictures': 'sit',
+  'app-videos': 'sit',
+  'app-file-system': 'sit',
+  'app-account-info': 'sit',
+  'location-provider-off': 'sit',
+  'ceip-sqm-off': 'sit',
+  'ink-typing-personalization-off': 'sit',
+  'task-view-off': 'sit',
+  'taskbar-chat-off': 'sit',
+  'taskbar-tray-all': 'sit',
+  'cortana-off': 'sit',
+  'lock-screen-off': 'sit',
+  'mobility-center-off': 'sit',
+  'spotlight-off': 'sit',
+  'wallpaper-quality': 'sit',
+  'start-show-frequent-off': 'sit',
+  'toast-notifications-off': 'sit',
+  'start-recommendations-off': 'sit',
+  'taskbar-search-hidden': 'sit',
+  'global-fso-off': 'sit',
+  'hibernation-off': 'sit',
+  'xbox-auth-off': 'sit',
+  'xbox-save-off': 'sit',
+  'xbox-gip-off': 'sit',
+  'xbox-netapi-off': 'sit',
+  'retail-demo-off': 'sit',
+  'alljoyn-router-off': 'sit',
+  'edge-background-mode-off': 'sit',
+  'edge-startup-boost-off': 'sit',
+  'edge-network-prediction-off': 'sit',
+  'onedrive-sync-off': 'sit',
+  'windows-update-off': 'risk',
+  'account-sync-off': 'sit'
 };
 
 /* Опросник «Неопытный» для кнопки «Оптимизировать ПК».

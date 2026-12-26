@@ -530,10 +530,17 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    var prevPref = (S.state && S.state.theme) ? String(S.state.theme) : (root.dataset.themePref || 'auto');
     if (S.state) S.state.theme = p;
     if (persist) {
     try { localStorage.setItem('st.theme', p); localStorage.removeItem('lc.theme'); localStorage.removeItem('pcc.theme'); } catch (e) { }
-      api('/api/settings', { method: 'POST', body: { theme: p } }).catch(function () { });
+      api('/api/settings', { method: 'POST', body: { theme: p } }).catch(function (e) {
+        if (S.state && S.state.theme !== p) return;
+        if (S.state) S.state.theme = prevPref;
+        try { localStorage.setItem('st.theme', prevPref); } catch (err) { }
+        applyTheme(prevPref, false);
+        toast(t('toast.error', { msg: e.message || String(e) }), 'err');
+      });
     }
   }
 
@@ -1474,12 +1481,10 @@
     var sys = String(st.systemDrive || 'C:');
     var sysDrive = drives.find(function (d) { return String(d.drive || '').toUpperCase().indexOf(sys.toUpperCase()) === 0; }) || drives[0];
 
-    var ring = $('#ring-fill');
     var rv = $('#ring-value');
     var rs = $('#ring-sub');
     var note = $('#disk-note');
     var dm = $('#disk-meter-fill');
-    var C = 326.73;
 
     if (sysDrive) {
       var total = Number(sysDrive.total) || 0;
@@ -1487,11 +1492,6 @@
       var used = Math.max(0, total - free);
       var frac = total > 0 ? used / total : 0;
       var pctFree = total > 0 ? Math.round(free / total * 100) : 0;
-      if (ring) {
-        ring.style.strokeDashoffset = String(C * (1 - frac));
-        ring.classList.toggle('is-low', pctFree < 15 && pctFree >= 8);
-        ring.classList.toggle('is-critical', pctFree < 8);
-      }
       if (rv) rv.textContent = pctFree + '%';
       if (rs) rs.textContent = fmtBytes(free);
       if (dm) dm.style.width = (total > 0 ? pctFree : 0) + '%';
@@ -1501,33 +1501,12 @@
           : fmtBytes(used) + ' / ' + fmtBytes(total);
       }
     } else {
-      if (ring) ring.style.strokeDashoffset = String(C);
       if (rv) rv.textContent = '—';
       if (rs) rs.textContent = '';
       if (dm) dm.style.width = '0%';
       if (note) note.textContent = '';
     }
 
-    var host = $('#disk-list');
-    if (host) {
-      if (!drives.length) {
-        host.innerHTML = '';
-      } else {
-        host.innerHTML = drives.map(function (d) {
-          var total = Number(d.total) || 0;
-          var free = Number(d.free) || 0;
-          var used = Math.max(0, total - free);
-          var pct = total > 0 ? Math.round(free / total * 100) : 0;
-          var cls = pct < 8 ? 'is-critical' : (pct < 15 ? 'is-low' : '');
-          var w = total > 0 ? (used / total * 100) : 0;
-          return '<div class="disk-row">' +
-            '<span class="drive">' + esc(String(d.drive || '').replace(/\\$/, '')) + '</span>' +
-            '<span class="bar"><span class="' + cls + '" style="width:' + w.toFixed(1) + '%"></span></span>' +
-            '<span class="disk-text">' + esc(fmtBytes(free)) + '</span>' +
-            '</div>';
-        }).join('');
-      }
-    }
   }
 
   function renderSelection() {
@@ -2565,7 +2544,7 @@
     var rowHtmlById = new Map();
     list.forEach(function (tg) { rowHtmlById.set(tg.id, rowHtml(tg, maxSize)); });
     var rowKeys = list.map(function (tg) { return tg.id; });
-    var viewKey = S.sort + '\u0001' + rowKeys.join('\u0001');
+    var viewKey = LANG + '\u0001' + S.sort + '\u0001' + rowKeys.join('\u0001');
     if (host.__stListKey === viewKey) {
       var currentRows = host.querySelectorAll('.row');
       var rowHtmls = rowKeys.map(function (id) { return rowHtmlById.get(id); });
@@ -3085,10 +3064,11 @@
       accent: !dry,
       actions: actions
     });
+    var itemsHost = $('#clean-result-items');
     if (jsonName) {
       api('/api/report?name=' + encodeURIComponent(jsonName)).then(function (report) {
-        var host = $('#clean-result-items');
-        if (!host) return;
+        if (!itemsHost || !document.body.contains(itemsHost) || $('#clean-result-items') !== itemsHost) return;
+        var host = itemsHost;
         var valueField = dry ? 'before' : 'freed';
         var items = arr(report.items).slice().sort(function (a, b) { return (Number(b[valueField]) || 0) - (Number(a[valueField]) || 0); });
         if (!items.length) { host.innerHTML = '<p class="muted">' + esc(t('result.noItems')) + '</p>'; return; }
@@ -3260,7 +3240,7 @@
   function checkUpdates() {
     var box = $('#update-result');
     if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.checking')) + '</div>'; }
-    return api('/api/update-check').then(function (res) {
+    return api('/api/update-check?fresh=1').then(function (res) {
       S.updateResult = res;
       renderUpdateResult(res);
       return res;
@@ -3293,6 +3273,7 @@
       try { localStorage.removeItem('st.updateSkip'); } catch (e) { }
       if (S.state) S.state.updateSkip = '';
       api('/api/settings', { method: 'POST', body: { updateSkip: '' } }).catch(function () { });
+      S.updateResult = null;
       if (res.desktopUpdate) {
         toast(t('update.installedClose'), 'ok');
         if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.installedClose')) + '</div>'; }
@@ -4279,8 +4260,6 @@
         else toast(t('toast.opened'), 'ok');
       }).catch(function (e) { toast(t('toast.error', { msg: e.message || String(e) }), 'err'); });
     });
-    var qb = $('#quit-btn');
-    if (qb) qb.addEventListener('click', quitApp);
     var qi = $('#btn-quit-inline');
     if (qi) qi.addEventListener('click', quitApp);
     var sb = $('#server-stop-btn');
@@ -4297,11 +4276,7 @@
       var tag = (e.target && e.target.tagName) || '';
       var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (e.key === '/' && !typing && !S.modalOpen && !S.optDetail) { e.preventDefault(); if (search) search.focus(); }
-      if (e.key === 'Escape') {
-        var root = $('#modal-root');
-        if (root && root.innerHTML) { root.innerHTML = ''; }
-      }
-    });
+  });
 
     try {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
