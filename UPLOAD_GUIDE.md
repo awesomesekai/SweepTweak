@@ -1,4 +1,4 @@
-﻿# Что куда загружать — SweepTweak 1.5.0
+﻿# Что куда загружать — SweepTweak 1.5.1
 
 ## 1. В репозиторий (ветка `main`)
 
@@ -24,25 +24,25 @@
 Если загружаешь через git/GitHub Desktop, `.gitignore` уже исключает всё лишнее.
 Если через веб-интерфейс GitHub — выбирай только перечисленные файлы и папки.
 
-## 2. В GitHub Release (`v1.5.0`)
+## 2. В GitHub Release (`v1.5.1`)
 
 1. Открой репозиторий → **Releases** → **Draft a new release**.
-2. Tag: `v1.5.0` (Create new tag on publish). Title: `SweepTweak 1.5.0`.
+2. Tag: `v1.5.1` (Create new tag on publish). Title: `SweepTweak 1.5.1`.
 3. В поле описания вставь текст из `dist/RELEASE_BODY.md`.
 4. В разделе **Attach binaries** загрузи **ровно эти 4 файла** из `dist/github-release/`:
-   - `SweepTweak-v1.5.0-Setup.exe`
-   - `SweepTweak-v1.5.0.zip`
-   - `SweepTweak-v1.5.0-Setup.exe.sha256`
-   - `SweepTweak-v1.5.0.zip.sha256`
+   - `SweepTweak-v1.5.1-Setup.exe`
+   - `SweepTweak-v1.5.1.zip`
+   - `SweepTweak-v1.5.1-Setup.exe.sha256`
+   - `SweepTweak-v1.5.1.zip.sha256`
 5. Опубликуй релиз.
 
 В Release **не загружать**: исходники, `SweepTweak.Desktop.exe` по отдельности,
-распакованную папку `SweepTweak-v1.5.0/`, `tools/installer/*.exe`.
+распакованную папку `SweepTweak-v1.5.1/`, `tools/installer/*.exe`.
 
 ## 3. После публикации
 
 - Открой вкладку **Actions** — CI должен собрать, подписать и прогнать smoke-тесты.
-- Проверь обновление на копии 1.1.1: она должна увидеть 1.5.0, скачать ZIP и
+- Проверь обновление на копии 1.1.1: она должна увидеть 1.5.1, скачать ZIP и
   после перезапуска автоматически открыть окно SweepTweak Desktop.
 
 ## Важно про подпись
