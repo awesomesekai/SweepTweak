@@ -526,10 +526,17 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    var prevPref = (S.state && S.state.theme) ? String(S.state.theme) : (root.dataset.themePref || 'auto');
     if (S.state) S.state.theme = p;
     if (persist) {
     try { localStorage.setItem('st.theme', p); localStorage.removeItem('lc.theme'); localStorage.removeItem('pcc.theme'); } catch (e) { }
-      api('/api/settings', { method: 'POST', body: { theme: p } }).catch(function () { });
+      api('/api/settings', { method: 'POST', body: { theme: p } }).catch(function (e) {
+        if (S.state && S.state.theme !== p) return;
+        if (S.state) S.state.theme = prevPref;
+        try { localStorage.setItem('st.theme', prevPref); } catch (err) { }
+        applyTheme(prevPref, false);
+        toast(t('toast.error', { msg: e.message || String(e) }), 'err');
+      });
     }
   }
 

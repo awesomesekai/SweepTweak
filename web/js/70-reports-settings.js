@@ -73,10 +73,11 @@
       accent: !dry,
       actions: actions
     });
+    var itemsHost = $('#clean-result-items');
     if (jsonName) {
       api('/api/report?name=' + encodeURIComponent(jsonName)).then(function (report) {
-        var host = $('#clean-result-items');
-        if (!host) return;
+        if (!itemsHost || !document.body.contains(itemsHost) || $('#clean-result-items') !== itemsHost) return;
+        var host = itemsHost;
         var valueField = dry ? 'before' : 'freed';
         var items = arr(report.items).slice().sort(function (a, b) { return (Number(b[valueField]) || 0) - (Number(a[valueField]) || 0); });
         if (!items.length) { host.innerHTML = '<p class="muted">' + esc(t('result.noItems')) + '</p>'; return; }
@@ -248,7 +249,7 @@
   function checkUpdates() {
     var box = $('#update-result');
     if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.checking')) + '</div>'; }
-    return api('/api/update-check').then(function (res) {
+    return api('/api/update-check?fresh=1').then(function (res) {
       S.updateResult = res;
       renderUpdateResult(res);
       return res;
@@ -281,6 +282,7 @@
       try { localStorage.removeItem('st.updateSkip'); } catch (e) { }
       if (S.state) S.state.updateSkip = '';
       api('/api/settings', { method: 'POST', body: { updateSkip: '' } }).catch(function () { });
+      S.updateResult = null;
       if (res.desktopUpdate) {
         toast(t('update.installedClose'), 'ok');
         if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.installedClose')) + '</div>'; }

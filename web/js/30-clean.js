@@ -95,12 +95,10 @@
     var sys = String(st.systemDrive || 'C:');
     var sysDrive = drives.find(function (d) { return String(d.drive || '').toUpperCase().indexOf(sys.toUpperCase()) === 0; }) || drives[0];
 
-    var ring = $('#ring-fill');
     var rv = $('#ring-value');
     var rs = $('#ring-sub');
     var note = $('#disk-note');
     var dm = $('#disk-meter-fill');
-    var C = 326.73;
 
     if (sysDrive) {
       var total = Number(sysDrive.total) || 0;
@@ -108,11 +106,6 @@
       var used = Math.max(0, total - free);
       var frac = total > 0 ? used / total : 0;
       var pctFree = total > 0 ? Math.round(free / total * 100) : 0;
-      if (ring) {
-        ring.style.strokeDashoffset = String(C * (1 - frac));
-        ring.classList.toggle('is-low', pctFree < 15 && pctFree >= 8);
-        ring.classList.toggle('is-critical', pctFree < 8);
-      }
       if (rv) rv.textContent = pctFree + '%';
       if (rs) rs.textContent = fmtBytes(free);
       if (dm) dm.style.width = (total > 0 ? pctFree : 0) + '%';
@@ -122,33 +115,12 @@
           : fmtBytes(used) + ' / ' + fmtBytes(total);
       }
     } else {
-      if (ring) ring.style.strokeDashoffset = String(C);
       if (rv) rv.textContent = '—';
       if (rs) rs.textContent = '';
       if (dm) dm.style.width = '0%';
       if (note) note.textContent = '';
     }
 
-    var host = $('#disk-list');
-    if (host) {
-      if (!drives.length) {
-        host.innerHTML = '';
-      } else {
-        host.innerHTML = drives.map(function (d) {
-          var total = Number(d.total) || 0;
-          var free = Number(d.free) || 0;
-          var used = Math.max(0, total - free);
-          var pct = total > 0 ? Math.round(free / total * 100) : 0;
-          var cls = pct < 8 ? 'is-critical' : (pct < 15 ? 'is-low' : '');
-          var w = total > 0 ? (used / total * 100) : 0;
-          return '<div class="disk-row">' +
-            '<span class="drive">' + esc(String(d.drive || '').replace(/\\$/, '')) + '</span>' +
-            '<span class="bar"><span class="' + cls + '" style="width:' + w.toFixed(1) + '%"></span></span>' +
-            '<span class="disk-text">' + esc(fmtBytes(free)) + '</span>' +
-            '</div>';
-        }).join('');
-      }
-    }
   }
 
   function renderSelection() {

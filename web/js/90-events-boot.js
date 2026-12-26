@@ -330,8 +330,6 @@
         else toast(t('toast.opened'), 'ok');
       }).catch(function (e) { toast(t('toast.error', { msg: e.message || String(e) }), 'err'); });
     });
-    var qb = $('#quit-btn');
-    if (qb) qb.addEventListener('click', quitApp);
     var qi = $('#btn-quit-inline');
     if (qi) qi.addEventListener('click', quitApp);
     var sb = $('#server-stop-btn');
@@ -348,11 +346,7 @@
       var tag = (e.target && e.target.tagName) || '';
       var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if (e.key === '/' && !typing && !S.modalOpen && !S.optDetail) { e.preventDefault(); if (search) search.focus(); }
-      if (e.key === 'Escape') {
-        var root = $('#modal-root');
-        if (root && root.innerHTML) { root.innerHTML = ''; }
-      }
-    });
+  });
 
     try {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {

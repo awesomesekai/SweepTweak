@@ -72,7 +72,7 @@
     var rowHtmlById = new Map();
     list.forEach(function (tg) { rowHtmlById.set(tg.id, rowHtml(tg, maxSize)); });
     var rowKeys = list.map(function (tg) { return tg.id; });
-    var viewKey = S.sort + '\u0001' + rowKeys.join('\u0001');
+    var viewKey = LANG + '\u0001' + S.sort + '\u0001' + rowKeys.join('\u0001');
     if (host.__stListKey === viewKey) {
       var currentRows = host.querySelectorAll('.row');
       var rowHtmls = rowKeys.map(function (id) { return rowHtmlById.get(id); });
