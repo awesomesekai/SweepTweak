@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.5.0 — локальный веб-сервер для браузерного интерфейса
+#  SweepTweak v1.5.1 — локальный веб-сервер для браузерного интерфейса
 #  Работает на встроенном .NET (TcpListener), без Python/Node.
 #  Слушает только 127.0.0.1, API защищён одноразовым токеном.
 # ==================================================================
@@ -29,6 +29,8 @@ $script:RuntimePath = Join-Path $script:DataDir 'runtime.json'
 $script:CatalogCache = @{ At = [datetime]::MinValue; Items = @() }
 $script:DriveCache = @{ At = [datetime]::MinValue; List = @() }
 $script:UpdateRepoDefault = 'awesomesekai/SweepTweak'
+$script:ReleaseInfoCache = @{}
+$script:ReleaseInfoCacheSeconds = 600
 $script:PcProfileCache = $null
 
 function Get-Mime([string]$Path) {
@@ -403,9 +405,20 @@ function Get-ReleaseInfo {
     return [pscustomobject]$info
 }
 
+function Get-ReleaseInfoCached {
+    param([string]$Repo)
+    $repoName = if ($Repo) { $Repo } else { Get-UpdateRepo }
+    $key = $repoName + '|' + [string]$script:Version
+    $hit = $script:ReleaseInfoCache[$key]
+    if ($hit -and ((Get-Date) - $hit.At).TotalSeconds -lt $script:ReleaseInfoCacheSeconds) { return $hit.Info }
+    $info = Get-ReleaseInfo $repoName
+    if ($info -and $info.ok) { $script:ReleaseInfoCache[$key] = @{ At = Get-Date; Info = $info } }
+    return $info
+}
+
 function Prepare-DesktopUpdate {
     $repo = Get-UpdateRepo
-    $info = Get-ReleaseInfo $repo
+    $info = Get-ReleaseInfoCached $repo
     if (-not $info.ok) { return @{ ok = $false; error = $(if ($info.error) { $info.error } else { 'update_check_failed' }) } }
     if ($info.noReleases) { return @{ ok = $false; error = 'no_releases' } }
     if (-not $info.hasUpdate) { return @{ ok = $false; error = 'up_to_date'; currentVersion = [string]$script:Version } }
@@ -857,7 +870,7 @@ function Handle-Request($Request) {
         return $false
     }
 
-    if ($method -eq 'GET' -and $path -in @('/app.css', '/redesign.css', '/fx.css', '/app.js', '/optimize-data.js', '/theme.js', '/favicon.svg', '/favicon.ico')) {
+    if ($method -eq 'GET' -and $path -in @('/app.css', '/redesign.css', '/fx.css', '/app.js', '/optimize-data.js', '/theme.js', '/favicon.svg', '/favicon.ico', '/i18n/ru.js', '/i18n/en.js')) {
         $file = Join-Path $script:WebDir $path.TrimStart('/')
         if (-not (Test-Path -LiteralPath $file)) { Write-Text $stream 'not found' 404; return $false }
         Write-Response $stream 200 (Get-Mime $file) ([IO.File]::ReadAllBytes($file))
@@ -1258,7 +1271,7 @@ function Handle-Request($Request) {
     }
 
     if ($method -eq 'GET' -and $path -eq '/api/update-check') {
-        $info = Get-ReleaseInfo (Get-UpdateRepo)
+        $info = Get-ReleaseInfoCached (Get-UpdateRepo)
         Write-Json $stream $info
         return $false
     }
