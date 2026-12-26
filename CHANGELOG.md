@@ -3,7 +3,7 @@
 ## 1.6.0 — 101 твик оптимизации
 
 ### Новое
-- Каталог оптимизации увеличен с 58 до **101 твика**. Добавлены 43 твика по мотивам BoosterX: разрешения приложений Windows (14 ConsentStore-разрешений), геолокация, CEIP/SQM, персонализация ввода, Task View/Chat/трей, Cortana, экран блокировки, Mobility Center, Spotlight, качество обоев, частое/недавнее в «Пуск», toast-уведомления, рекомендации «Пуск», скрытие поиска на панели задач, глобальный FSO, гибернация, службы Xbox (4), Retail Demo, AllJoyn, Edge background/startup/network-prediction, синхронизация OneDrive, Windows Update и синхронизация параметров учётной записи.
+- Каталог оптимизации увеличен с 58 до **101 твика**. Добавлены 43 новых твика: разрешения приложений Windows (14 ConsentStore-разрешений), геолокация, CEIP/SQM, персонализация ввода, Task View/Chat/трей, Cortana, экран блокировки, Mobility Center, Spotlight, качество обоев, частое/недавнее в «Пуск», toast-уведомления, рекомендации «Пуск», скрытие поиска на панели задач, глобальный FSO, гибернация, службы Xbox (4), Retail Demo, AllJoyn, Edge background/startup/network-prediction, синхронизация OneDrive, Windows Update и синхронизация параметров учётной записи.
 - Каждый новый твик имеет RU/EN-описание, категорию, tier, admin/reboot/risk-флаги; все значения — реестровые (DWord/String) или служба с откатом через общий механизм Optimization.ps1.
 - Добавлен валидатор `tests/check-optimization-catalog.mjs`: ≥100 твиков, полнота метаданных, tier-записи, паритет id клиент↔движок. Подключён в smoke.
 - Для `windows-update-off` выставлен tier `risk`.
