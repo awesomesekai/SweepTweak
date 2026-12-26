@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.5.1 — оптимизация Windows
+#  SweepTweak v1.6.0 — оптимизация Windows
 #  Бесплатные твики с локальным бэкапом и откатом.
 #  Все изменения обратимы; исходные значения хранятся в каталоге данных.
 # ==================================================================
@@ -368,6 +368,276 @@ $script:OptimizeDefs = [ordered]@{
             @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\Fax'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
         )
     }
+    'app-location' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-contacts' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\contacts'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-appointments' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appointments'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-email' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\email'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-chat' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\chat'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-phone-calls' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCall'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-call-history' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCallHistory'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-radios' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\radios'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-diagnostics' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appDiagnostics'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-documents' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\documentsLibrary'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-pictures' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\picturesLibrary'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-videos' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\videosLibrary'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-file-system' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\broadFileSystemAccess'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'app-account-info' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userAccountInformation'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'location-provider-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'lfsvc'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\lfsvc'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'; Name = 'Value'; ValueKind = 'String'; Value = 'Deny' }
+        )
+    }
+    'ceip-sqm-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Microsoft\SQMClient\Windows'; Name = 'CEIPEnable'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\SQMClient\Windows'; Name = 'CEIPEnable'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'ink-typing-personalization-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\InputPersonalization'; Name = 'RestrictImplicitTextCollection'; ValueKind = 'DWord'; Value = 1 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\InputPersonalization'; Name = 'RestrictImplicitInkCollection'; ValueKind = 'DWord'; Value = 1 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\InputPersonalization\TrainedDataStore'; Name = 'HarvestContacts'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Personalization\Settings'; Name = 'AcceptedPrivacyPolicy'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'task-view-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'ShowTaskViewButton'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'taskbar-chat-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'TaskbarMn'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'taskbar-tray-all' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer'; Name = 'EnableAutoTray'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'cortana-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Windows\Windows Search'; Name = 'AllowCortana'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'lock-screen-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Windows\Personalization'; Name = 'NoLockScreen'; ValueKind = 'DWord'; Value = 1 }
+        )
+    }
+    'mobility-center-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Policies\MobilityCenter'; Name = 'NoMobilityCenter'; ValueKind = 'DWord'; Value = 1 }
+        )
+    }
+    'spotlight-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Name = 'RotatingLockScreenEnabled'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Name = 'RotatingLockScreenOverlayEnabled'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Name = 'SubscribedContent-338387Enabled'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'wallpaper-quality' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Control Panel\Desktop'; Name = 'JPEGImportQuality'; ValueKind = 'DWord'; Value = 100 }
+        )
+    }
+    'start-show-frequent-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Start'; Name = 'ShowFrequentList'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Start'; Name = 'ShowRecentList'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'toast-notifications-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\PushNotifications'; Name = 'ToastEnabled'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'start-recommendations-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'Start_IrisRecommendations'; ValueKind = 'DWord'; Value = 0 }
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Name = 'Start_AccountNotifications'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'taskbar-search-hidden' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'Software\Microsoft\Windows\CurrentVersion\Search'; Name = 'SearchboxTaskbarMode'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'global-fso-off' = @{
+        Kind = 'registry'; RequiresAdmin = $false
+        Values = @(
+            @{ Hive = 'HKCU'; Key = 'System\GameConfigStore'; Name = 'GameDVR_FSEBehaviorMode'; ValueKind = 'DWord'; Value = 2 }
+            @{ Hive = 'HKCU'; Key = 'System\GameConfigStore'; Name = 'GameDVR_HonorUserFSEBehaviorMode'; ValueKind = 'DWord'; Value = 1 }
+            @{ Hive = 'HKCU'; Key = 'System\GameConfigStore'; Name = 'GameDVR_DXGIHonorFSEWindowsCompatible'; ValueKind = 'DWord'; Value = 1 }
+        )
+    }
+    'hibernation-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Control\Power'; Name = 'HibernateEnabled'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'xbox-auth-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'XblAuthManager'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\XblAuthManager'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'xbox-save-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'XblGameSave'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\XblGameSave'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'xbox-gip-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'XboxGipSvc'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\XboxGipSvc'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'xbox-netapi-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'XboxNetApiSvc'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\XboxNetApiSvc'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'retail-demo-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'RetailDemo'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\RetailDemo'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'alljoyn-router-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'AJRouter'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\AJRouter'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'edge-background-mode-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Edge'; Name = 'BackgroundModeEnabled'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'edge-startup-boost-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Edge'; Name = 'StartupBoostEnabled'; ValueKind = 'DWord'; Value = 0 }
+        )
+    }
+    'edge-network-prediction-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Edge'; Name = 'NetworkPredictionOptions'; ValueKind = 'DWord'; Value = 2 }
+        )
+    }
+    'onedrive-sync-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Windows\OneDrive'; Name = 'DisableFileSyncNGSC'; ValueKind = 'DWord'; Value = 1 }
+        )
+    }
+    'windows-update-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true; ServiceName = 'wuauserv'
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SYSTEM\CurrentControlSet\Services\wuauserv'; Name = 'Start'; ValueKind = 'DWord'; Value = 4 }
+        )
+    }
+    'account-sync-off' = @{
+        Kind = 'registry'; RequiresAdmin = $true
+        Values = @(
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Windows\SettingSync'; Name = 'DisableSettingSync'; ValueKind = 'DWord'; Value = 2 }
+            @{ Hive = 'HKLM'; Key = 'SOFTWARE\Policies\Microsoft\Windows\SettingSync'; Name = 'DisableSettingSyncUserOverride'; ValueKind = 'DWord'; Value = 1 }
+        )
+    }
 }
 
 function Get-OptimizeBackupPath([string]$Id) {
@@ -526,7 +796,15 @@ function Restore-OptimizeRegistryValues($Def, $Backup) {
     }
     if ($Def.ServiceName) {
         if ($null -ne $restoreStart) { Set-OptimizationServiceStart $Def.ServiceName $restoreStart }
-        if ($restoreStart -ne 4) {
+        $hasSavedRunState = $false
+        $wasRunning = $false
+        if ($Backup -is [System.Collections.IDictionary]) {
+            if ($Backup.Contains('serviceWasRunning')) { $hasSavedRunState = $true; $wasRunning = [bool]$Backup['serviceWasRunning'] }
+        } else {
+            $runProp = $Backup.PSObject.Properties['serviceWasRunning']
+            if ($null -ne $runProp) { $hasSavedRunState = $true; $wasRunning = [bool]$runProp.Value }
+        }
+        if ($restoreStart -ne 4 -and (-not $hasSavedRunState -or $wasRunning)) {
             try { Start-Service -Name $Def.ServiceName -ErrorAction SilentlyContinue } catch { }
         }
     }
@@ -561,7 +839,7 @@ function Get-OptimizationState {
     }
 }
 
-function Invoke-OptimizationApply([string]$Id) {
+function Invoke-OptimizationApply([string]$Id, [switch]$NoState) {
     if (-not $script:OptimizeDefs.Contains($Id)) { return @{ ok = $false; error = 'unknown_tweak' } }
     $def = $script:OptimizeDefs[$Id]
     if ($def.RequiresAdmin -and -not (Test-Admin)) { return @{ ok = $false; error = 'admin_required' } }
@@ -572,6 +850,7 @@ function Invoke-OptimizationApply([string]$Id) {
     }
 
     if (Test-OptimizeDefActive $def) {
+        if ($NoState) { return @{ ok = $true; unchanged = $true } }
         return @{ ok = $true; unchanged = $true; state = (Get-OptimizationState) }
     }
 
@@ -604,6 +883,7 @@ function Invoke-OptimizationApply([string]$Id) {
             & $cfg -setactive $target 2>$null | Out-Null
             if ((Get-OptActivePowerGuid) -ne $target) { throw 'powercfg setactive failed' }
             Write-Log ('Твик применён: ' + $Id)
+            if ($NoState) { return @{ ok = $true } }
             return @{ ok = $true; state = (Get-OptimizationState) }
         } catch {
             Write-Log ('Не удалось применить твик ' + $Id + ': ' + $_.Exception.Message) -Level Warn
@@ -620,7 +900,12 @@ function Invoke-OptimizationApply([string]$Id) {
             if ($cur.Exists -and $cur.ValueKind) { $kind = [string]$cur.ValueKind }
             $saved += @{ Hive = [string]$v.Hive; Key = [string]$v.Key; Name = [string]$v.Name; ValueKind = $kind; Exists = [bool]$cur.Exists; Value = $cur.Value }
         }
-        $backup = @{ kind = 'registry'; values = @($saved) }
+        if ($def.ServiceName) {
+            $svcBefore = Get-Service -Name $def.ServiceName -ErrorAction SilentlyContinue
+            $backup = @{ kind = 'registry'; values = @($saved); serviceWasRunning = [bool]($svcBefore -and [string]$svcBefore.Status -eq 'Running') }
+        } else {
+            $backup = @{ kind = 'registry'; values = @($saved) }
+        }
         if (-not (Set-OptimizeBackup $Id $backup)) { return @{ ok = $false; error = 'backup_failed' } }
     }
 
@@ -636,6 +921,7 @@ function Invoke-OptimizationApply([string]$Id) {
             try { Stop-Service -Name $def.ServiceName -Force -ErrorAction SilentlyContinue } catch { }
         }
         Write-Log ('Твик применён: ' + $Id)
+        if ($NoState) { return @{ ok = $true } }
         return @{ ok = $true; state = (Get-OptimizationState) }
     } catch {
         try { Restore-OptimizeRegistryValues $def $backup } catch { }
@@ -674,7 +960,7 @@ function Invoke-OptimizationApplyMany([string[]]$Ids) {
     $failed = @()
     foreach ($id in @($Ids)) {
         if (-not $id) { continue }
-        $result = Invoke-OptimizationApply ([string]$id)
+        $result = Invoke-OptimizationApply ([string]$id) -NoState
         if ($result.ok) {
             $applied += [string]$id
         } else {
