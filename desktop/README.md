@@ -49,6 +49,6 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 ## Ограничения
 
-- Установщик `SweepTweak-v1.5.0-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
+- Установщик `SweepTweak-v1.5.1-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
 - Бэкенд остаётся на PowerShell и поставляется как sidecar.
 - Автообновление применяется при следующем закрытии приложения: заменяет exe, C#-оболочку, `runtime\web` и `runtime\engine`, затем перезапускает приложение.
