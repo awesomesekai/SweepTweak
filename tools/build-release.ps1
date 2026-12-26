@@ -46,6 +46,9 @@ if ($projText -notmatch ('<Version>' + [regex]::Escape($version) + '</Version>')
     throw ('Версия desktop-проекта не совпадает с engine: ' + $version)
 }
 
+Write-Host '  Сборка web-бандла...' -ForegroundColor DarkGray
+& (Join-Path $PSScriptRoot 'build-web.ps1')
+
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 [void](New-Item -ItemType Directory -Force -Path $releaseDir)
 
@@ -78,7 +81,7 @@ foreach ($need in @($runtimeWeb, $runtimeEngine, $exe)) {
 
 # v1.1.1's updater only accepted archives with web\server.ps1 and engine\Engine.ps1
 # below the archive root. Mirror those two directories at top level so the public
-# 1.1.1 release can install this desktop build; the 1.5.0 app itself uses runtime\.
+# 1.1.1 release can install this desktop build; the 1.5.1 app itself uses runtime\.
 foreach ($legacyName in @('web', 'engine')) {
     $legacySource = Join-Path $releaseDir ('runtime\' + $legacyName)
     $legacyDestination = Join-Path $releaseDir $legacyName
