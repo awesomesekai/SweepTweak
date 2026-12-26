@@ -45,13 +45,21 @@ try {
     Check 'Manifest version matches' ($manifestVersion -eq ($version + '.0'))
     $targetsCatalog = Import-PowerShellDataFile -LiteralPath (Join-Path $root 'engine\Targets.psd1')
     Check 'Targets catalog version matches' ([string]$targetsCatalog.Version -eq $version)
+    $issText = [IO.File]::ReadAllText((Join-Path $root 'tools\installer\SweepTweak.iss'))
+    Check 'Installer version matches' ($issText -match ('#define\s+AppVersion\s+"' + [regex]::Escape($version) + '"'))
 
     Check 'LICENSE exists (MIT)' ((Test-Path -LiteralPath (Join-Path $root 'LICENSE')) -and ([IO.File]::ReadAllText((Join-Path $root 'LICENSE')) -match '^MIT License'))
     Check 'CHANGELOG has current version' ([IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md')) -match ('(?m)^##\s+' + [regex]::Escape($version) + '\b'))
+    $readmeText = [IO.File]::ReadAllText((Join-Path $root 'README.md'))
+    $uploadText = [IO.File]::ReadAllText((Join-Path $root 'UPLOAD_GUIDE.md'))
+    Check 'README describes current 101-tweak catalog' ($readmeText -match '101 (обратимый твик|твик оптимизации)' -and $readmeText -notmatch '58 обратимых твиков')
+    Check 'Upload guide lists build-web and catalog validator' ($uploadText.Contains('tools/build-web.ps1') -and $uploadText.Contains('check-optimization-catalog.mjs'))
 
     if (Get-Command node.exe -ErrorAction SilentlyContinue) {
         & node.exe --check (Join-Path $root 'web\app.js') 2>$null
         Check 'node --check web/app.js' ($LASTEXITCODE -eq 0)
+        & node.exe (Join-Path $root 'tests\check-optimization-catalog.mjs') *> $null
+        Check 'Optimization catalog has 100+ tweaks and matches engine' ($LASTEXITCODE -eq 0)
     }
 
     $serverText = [IO.File]::ReadAllText((Join-Path $root 'web\server.ps1'))
@@ -78,6 +86,15 @@ try {
     }
     Check 'Update check uses TTL cache' ($serverText -match 'function Get-ReleaseInfoCached' -and $serverText -match '\$script:ReleaseInfoCacheSeconds = 600' -and $serverText -match 'Get-ReleaseInfoCached \(Get-UpdateRepo\)')
     Check 'Hot lists use keyed in-place rendering' ($appText -match 'function patchKeyedNodes' -and $appText -match 'host\.__stListKey' -and $appText -match 'host\.__stProgramKey' -and $appText -match 'patchKeyedNodes\(listEl\.children')
+    Check 'Keyed list invalidates on language change' ($appText.Contains("var viewKey = LANG + '\u0001' + S.sort"))
+    Check 'Clean result writes only to its own dialog host' ($appText.Contains('itemsHost = $(''#clean-result-items'');') -and $appText.Contains('document.body.contains(itemsHost)'))
+    $optEngineText = [IO.File]::ReadAllText((Join-Path $root 'engine\Optimization.ps1'))
+    Check 'Start menu tweak uses real Start list values' ($optEngineText -match "Name = 'ShowFrequentList'" -and $optEngineText -match "Name = 'ShowRecentList'" -and $optEngineText -notmatch "Name = 'ShowFrequent';" -and $optEngineText -notmatch "Name = 'ShowRecent';")
+    Check 'Inking personalization includes HarvestContacts' ($optEngineText -match "TrainedDataStore'; Name = 'HarvestContacts'")
+    Check 'Optimization apply-many builds state once' ($optEngineText -match '\[switch\]\$NoState' -and $optEngineText -match 'Invoke-OptimizationApply \(\[string\]\$id\) -NoState')
+    Check 'Service revert restores stopped state' ($optEngineText -match 'serviceWasRunning' -and $optEngineText -match 'hasSavedRunState')
+    Check 'Manual update check bypasses TTL cache' ($appText.Contains("api('/api/update-check?fresh=1')") -and $serverText -match '\$freshCheck' -and $serverText -match 'ReleaseInfoErrorCache')
+    Check 'Server returns JSON error for handler exceptions' ($serverText -match 'function Handle-RequestCore' -and $serverText -match "error = 'internal_error'")
     Check 'Gauge min/max labels are removed' ($indexText -notmatch 'net-gauge-scale' -and $appText -notmatch 'net-gauge-scale')
     Check 'Server exposes local antivirus API' ($serverText -match '/api/antivirus' -and $serverText -match "'av-file' \{" -and $serverText -match "'av-folder' \{" -and $serverText -match "'av-url' \{")
     Check 'Local scanner backend exists' ($toolsText -match 'function Invoke-LocalFileScan' -and $toolsText -match 'function Invoke-LocalFolderScan' -and $toolsText -match 'function Invoke-LocalUrlScan' -and $toolsText -match 'function Get-HashLookupInfo')
@@ -148,7 +165,8 @@ try {
     $notesPath = Join-Path $root 'dist\RELEASE_NOTES.md'
     if (Test-Path -LiteralPath $notesPath) {
         $notesText = [IO.File]::ReadAllText($notesPath)
-        Check 'Release notes include current ZIP hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash))
+    Check 'Release notes include current ZIP hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash))
+    Check 'Release notes include current Setup hash' ($notesText -match [regex]::Escape((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash))
     } else {
         Write-Host 'SKIP Release notes hash check: dist\RELEASE_NOTES.md is not in a clean checkout' -ForegroundColor Yellow
     }
