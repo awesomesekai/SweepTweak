@@ -22,7 +22,7 @@ try {
     foreach ($rel in @(
         'web\server.ps1', 'engine\Engine.ps1', 'engine\Tools.ps1', 'engine\Optimization.ps1',
         'engine\Targets.psd1', 'engine\Strings.psd1', 'tools\build-release.ps1',
-        'tools\sign-file.ps1', 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'
+        'tools\sign-file.ps1', 'tools\build-web.ps1', 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'
     )) {
         $bytes = [IO.File]::ReadAllBytes((Join-Path $root $rel))
         Check ('UTF-8 BOM: ' + $rel) ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
@@ -65,6 +65,19 @@ try {
     Check 'Internetometer view is wired' ($indexText -match 'data-view="internet"' -and $indexText -match 'id="net-run"')
     Check 'Internetometer uses Yandex probes' ($toolsText -match 'yandex\.ru/internet/api/v0/get-probes' -and $toolsText -notmatch 'speed\.cloudflare\.com')
     $appText = [IO.File]::ReadAllText((Join-Path $root 'web\app.js'))
+    $ruText = [IO.File]::ReadAllText((Join-Path $root 'web\i18n\ru.js'))
+    $enText = [IO.File]::ReadAllText((Join-Path $root 'web\i18n\en.js'))
+    $jsModules = @(Get-ChildItem -LiteralPath (Join-Path $root 'web\js') -Filter '*.js' -File)
+    Check 'Web app is split into semantic source modules' ($jsModules.Count -ge 10 -and (Test-Path -LiteralPath (Join-Path $root 'web\js\00-core.js')) -and (Test-Path -LiteralPath (Join-Path $root 'web\js\90-events-boot.js')))
+    Check 'Translations live in separate files' ($ruText -match 'window\.ST_I18N\.ru = ' -and $enText -match 'window\.ST_I18N\.en = ' -and $appText -match 'window\.ST_I18N' -and $appText -notmatch "'page\.clean\.title': 'Очистка'")
+    Check 'i18n files load before app.js' ($indexText.IndexOf('i18n/ru.js') -ge 0 -and $indexText.IndexOf('i18n/ru.js') -lt $indexText.IndexOf('app.js') -and $indexText.IndexOf('i18n/en.js') -lt $indexText.IndexOf('app.js'))
+    Check 'Server serves i18n dictionaries' ($serverText -match "'/i18n/ru\.js'" -and $serverText -match "'/i18n/en\.js'")
+    if (Get-Command powershell.exe -ErrorAction SilentlyContinue) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\build-web.ps1') -Check *> $null
+        Check 'web/app.js matches source modules' ($LASTEXITCODE -eq 0)
+    }
+    Check 'Update check uses TTL cache' ($serverText -match 'function Get-ReleaseInfoCached' -and $serverText -match '\$script:ReleaseInfoCacheSeconds = 600' -and $serverText -match 'Get-ReleaseInfoCached \(Get-UpdateRepo\)')
+    Check 'Hot lists use keyed in-place rendering' ($appText -match 'function patchKeyedNodes' -and $appText -match 'host\.__stListKey' -and $appText -match 'host\.__stProgramKey' -and $appText -match 'patchKeyedNodes\(listEl\.children')
     Check 'Gauge min/max labels are removed' ($indexText -notmatch 'net-gauge-scale' -and $appText -notmatch 'net-gauge-scale')
     Check 'Server exposes local antivirus API' ($serverText -match '/api/antivirus' -and $serverText -match "'av-file' \{" -and $serverText -match "'av-folder' \{" -and $serverText -match "'av-url' \{")
     Check 'Local scanner backend exists' ($toolsText -match 'function Invoke-LocalFileScan' -and $toolsText -match 'function Invoke-LocalFolderScan' -and $toolsText -match 'function Invoke-LocalUrlScan' -and $toolsText -match 'function Get-HashLookupInfo')
