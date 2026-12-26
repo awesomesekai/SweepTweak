@@ -1,5 +1,5 @@
 ﻿# ==================================================================
-#  SweepTweak v1.5.0 — инструменты обслуживания (чистый PowerShell)
+#  SweepTweak v1.5.1 — инструменты обслуживания (чистый PowerShell)
 #  Здоровье ПК, топ папок, большие файлы, «хвосты» деинсталляции,
 #  старые драйверы, sfc/DISM, сброс сети, ярлыки.
 # ==================================================================
@@ -1109,7 +1109,7 @@ function Get-HashLookupInfo {
     param([string]$Sha256)
     try {
         $uri = 'https://hashlookup.circl.lu/lookup/sha256/' + $Sha256.ToLowerInvariant()
-        $resp = Invoke-WebRequest -Uri $uri -UseBasicParsing -Headers @{ 'User-Agent' = 'SweepTweak/1.5.0' } -TimeoutSec 10 -ErrorAction Stop
+        $resp = Invoke-WebRequest -Uri $uri -UseBasicParsing -Headers @{ 'User-Agent' = 'SweepTweak/1.5.1' } -TimeoutSec 10 -ErrorAction Stop
         if ($resp.StatusCode -ne 200) { return [pscustomobject]@{ status = 'unknown'; detail = 'hashlookup: HTTP ' + $resp.StatusCode; fileName = '' } }
         $info = $resp.Content | ConvertFrom-Json
         $mal = [string]$info.KnownMalicious
@@ -1397,7 +1397,7 @@ function Invoke-LocalUrlScan {
     $urlscanStatus = 'unknown'; $urlscanDetail = 'urlscan.io недоступен.'
     try {
         $q = [Uri]::EscapeDataString('domain:' + $hostName)
-        $us = Invoke-RestMethod -Uri ('https://urlscan.io/api/v1/search/?q=' + $q + '&size=5') -Headers @{ 'User-Agent' = 'SweepTweak/1.5.0' } -TimeoutSec 10 -ErrorAction Stop
+        $us = Invoke-RestMethod -Uri ('https://urlscan.io/api/v1/search/?q=' + $q + '&size=5') -Headers @{ 'User-Agent' = 'SweepTweak/1.5.1' } -TimeoutSec 10 -ErrorAction Stop
         if (@($us.results).Count -gt 0) {
             $bad = $false
             foreach ($res in @($us.results)) {
