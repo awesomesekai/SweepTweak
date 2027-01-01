@@ -50,13 +50,23 @@ pub fn check_info() -> Value {
     let mut asset_url = String::new();
     let mut asset_name = String::new();
     if let Some(assets) = rel.get("assets").and_then(Value::as_array) {
+        let exact_v = format!("SweepTweak-v{tag}.zip").to_ascii_lowercase();
+        let exact_plain = format!("SweepTweak-{tag}.zip").to_ascii_lowercase();
+        let mut fallback: Option<(String, String)> = None;
         for a in assets {
             let name = a.get("name").and_then(Value::as_str).unwrap_or("");
-            if name.to_ascii_lowercase().ends_with(".zip") && !name.to_ascii_lowercase().ends_with(".sha256") {
-                asset_url = a.get("browser_download_url").and_then(Value::as_str).unwrap_or("").to_string();
+            let lower = name.to_ascii_lowercase();
+            if !lower.ends_with(".zip") || lower.ends_with(".sha256") { continue; }
+            let url = a.get("browser_download_url").and_then(Value::as_str).unwrap_or("").to_string();
+            if lower == exact_v || lower == exact_plain {
+                asset_url = url;
                 asset_name = name.to_string();
                 break;
             }
+            if fallback.is_none() && !lower.contains("legacy") && !lower.contains("upgrade") { fallback = Some((url, name.to_string())); }
+        }
+        if asset_url.is_empty() {
+            if let Some((url, name)) = fallback { asset_url = url; asset_name = name; }
         }
     }
     info["ok"] = json!(true);

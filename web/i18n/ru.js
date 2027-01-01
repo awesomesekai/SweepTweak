@@ -587,7 +587,7 @@ window.ST_I18N.ru = {
   "av.fileTitle": "Файл или архив",
   "av.fileDesc": "EXE, DLL, документы, архивы.",
   "av.folderTitle": "Папка",
-  "av.folderDesc": "Рекурсивно, включая вложенные ZIP.",
+  "av.folderDesc": "Рекурсивно, включая вложенные ZIP. До 1200 файлов; папки больше не проверяются.",
   "av.urlTitle": "Ссылка",
   "av.urlDesc": "OpenPhish, urlscan.io и содержимое до 20 МБ.",
   "av.filePath": "Полный путь к файлу",

@@ -601,7 +601,22 @@ fn arg_value(args: &[String], name: &str) -> Option<String> {
     None
 }
 
+const LEGACY_STUB_MARKER: &str = "SweepTweak legacy update compatibility stub";
+
+fn cleanup_legacy_update_stubs() {
+    let Ok(exe) = std::env::current_exe() else { return; };
+    let Some(engine_dir) = exe.parent() else { return; };
+    if !engine_dir.file_name().map(|n| n.eq_ignore_ascii_case("engine")).unwrap_or(false) { return; }
+    let Some(runtime) = engine_dir.parent() else { return; };
+    for path in [runtime.join("web").join("server.ps1"), runtime.join("engine").join("Engine.ps1")] {
+        if let Ok(text) = fs::read_to_string(&path) {
+            if text.contains(LEGACY_STUB_MARKER) { let _ = fs::remove_file(&path); }
+        }
+    }
+}
+
 fn main() {
+    cleanup_legacy_update_stubs();
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--apply-update") {
         let parent_pid: u32 = arg_value(&args, "--parent-pid").and_then(|x| x.parse().ok()).unwrap_or(0);

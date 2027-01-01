@@ -8,7 +8,7 @@
   <p>
     <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-2f7896?style=flat">
     <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5c6bc0?style=flat">
-    <img alt="Версия 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6d4cff?style=flat">
+    <img alt="Версия 1.7.1" src="https://img.shields.io/badge/version-1.7.1-6d4cff?style=flat">
     <img alt="Интерфейс: WinForms + WebView2" src="https://img.shields.io/badge/interface-WinForms%20%2B%20WebView2-2f7896?style=flat">
     <img alt="Локально" src="https://img.shields.io/badge/dependencies-local-22a06b?style=flat">
   </p>
@@ -25,21 +25,22 @@
 
 ## Установка
 
-1. Скачать `SweepTweak-v1.7.0-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
+1. Скачать `SweepTweak-v1.7.1-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
 2. Запустить установщик. Он поставит SweepTweak в `Program Files\SweepTweak`, создаст ярлыки на рабочем столе и в «Пуске», а также установит недостающие WebView2 Runtime и .NET 8 Desktop Runtime.
 3. Удаление — через «Параметры → Приложения» или ярлык «Удалить SweepTweak» в меню «Пуск». Пользовательские данные в `%LOCALAPPDATA%\SweepTweak` при удалении сохраняются.
 
-Портативный вариант: скачать `SweepTweak-v1.7.0.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
+Портативный вариант: скачать `SweepTweak-v1.7.1.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
 
 Закрытие окна автоматически останавливает локальный сервер. Кнопки «Остановить сервер» внутри интерфейса для desktop-версии скрыты.
 
-## Что нового в 1.7.0
+## Что нового в 1.7.1
 
-- **101 твик оптимизации.** Каталог увеличен с 58 до 101 твика. Добавлены 43 новых твика: разрешения приложений Windows (14 ConsentStore‑разрешений), геолокация, CEIP/SQM, персонализация ввода, Task View/Chat/трей, Cortana, экран блокировки, Mobility Center, Spotlight, качество обоев, элементы «Пуск», toast‑уведомления, рекомендации «Пуск», скрытие поиска на панели задач, глобальный FSO, гибернация, службы Xbox/RetailDemo/AllJoyn, Edge, OneDrive, Windows Update и синхронизация параметров учётной записи.
-- **Валидатор каталога.** `tests/check-optimization-catalog.mjs` проверяет ≥100 твиков, полноту RU/EN‑метаданных, tier‑записи, admin‑флаги и паритет id клиент↔движок.
-- **Архитектура веб‑интерфейса.** `web/app.js` разбит на 11 смысловых модулей в `web/js/`, переводы вынесены в `web/i18n/ru.js` и `web/i18n/en.js`, горячие списки обновляются keyed‑диффом, проверка обновлений кэшируется на 10 минут.
-- **Прежние возможности сохранены полностью.** Интернетометр по логике Яндекса, локальная проверка файлов/архивов/ссылок без API‑ключей, оптимизатор с 23‑вопросным опросником «Неопытный» и режимом «Эксперт», фиксированное окно 1380×860 со скруглёнными углами, темы и матовый graphite, отчёты, журнал, бэкапы и откат твиков.
-- Настройки, история, отчёты и пользовательский профиль `%LOCALAPPDATA%\SweepTweak` полностью сохранены.
+- **Интернетометр:** загрузка — 12 параллельных Range-потоков по 4MB на 50MB-пробах; отдача — 12 потоков по 8MB. Пул TLS-соединений, 4 TTFB-замера на 3 latency-хоста, средний ping и джиттер; живые значения по раундам.
+- **Проверка папок:** проверяются все файлы выбранной папки; папки больше 1200 файлов сразу отклоняются с понятным сообщением — полный диск случайно не сканируется.
+- **Автообновление:** основной Rust-апдейтер принимает новый PS-free layout. Для перехода с 1.6.0 приложен отдельный legacy bridge ZIP; 1.7.1 при первом запуске удаляет его совместимостные файлы.
+- **Rust-ядро:** 101 твик, 65 целей очистки, локальная проверка файлов/ссылок, программы/uninstall, health, оптимизация диска, трей и нативный updater; PowerShell-рантайм в основной сборке не используется.
+- **Исправления:** CMD-окна дочерних процессов скрыты, меню трея в палитре приложения, кастомные выпадающие списки, быстрый boot-экран 2.2с, аккуратный выход из трея.
+- **Плавность:** смена темы — GPU-кроссфейд через View Transitions без transition на всех элементах; в desktop-окне отключён постоянный backdrop-blur; minimize полностью убирает остаточную область WebView2 с рабочего стола.
 
 ## Возможности
 
@@ -87,7 +88,7 @@
 powershell -ExecutionPolicy Bypass -File .\tools\build-release.ps1
 ```
 
-Скрипт собирает Rust-движок (`cargo build --release`), публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine\SweepTweak.Engine.exe` в `dist\SweepTweak-v1.7.0.zip`, собирает `dist\SweepTweak-v1.7.0-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `rust\Cargo.toml` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
+Скрипт собирает Rust-движок (`cargo build --release`), публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine\SweepTweak.Engine.exe` в `dist\SweepTweak-v1.7.1.zip`, собирает `dist\SweepTweak-v1.7.1-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `rust\Cargo.toml` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
 
 Сборка подписывает exe, управляемую DLL, Setup и uninstaller. По умолчанию ищется сертификат Code Signing с `SweepTweak` в Subject в `Cert:\CurrentUser\My` или `Cert:\LocalMachine\My`; можно задать отпечаток в `SWEEPTWEAK_SIGN_THUMBPRINT`. Для публичного релиза нужен доверенный сертификат от центра сертификации; self-signed dev-сертификат проверяет только механику подписи и не убирает предупреждение SmartScreen. Для dev-сборки без подписи: `.\tools\build-release.ps1 -Unsigned`.
 

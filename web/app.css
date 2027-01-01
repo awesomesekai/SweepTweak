@@ -233,10 +233,11 @@ ul, ol { padding: 0; list-style: none; }
 
 .muted { color: var(--text-3); font-size: 13px; }
 
-/* ---------- 2.1 Theme transitions ---------- */
-.theme-transition,
-.theme-transition * {
-  transition: background-color var(--dur-smooth) var(--ease), color var(--dur-smooth) var(--ease), border-color var(--dur-smooth) var(--ease), box-shadow var(--dur-smooth) var(--ease);
+/* ---------- 2.1 Theme transition (GPU snapshot crossfade) ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
 }
 
 /* ---------- 2.2 Fade in animation ---------- */
@@ -4227,3 +4228,12 @@ html.admin-locked body { overflow: hidden; }
 .st-select-option[aria-selected="true"]{color:var(--accent-text);font-weight:600}
 .st-select-option[aria-selected="true"]::after{content:"✓";margin-left:auto;padding-left:12px}
 .st-select-option:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Desktop compositor: avoid costly live backdrop blur (keeps the same palette, only disables continuous blur cost). */
+html.is-desktop *,
+html.is-desktop *::before,
+html.is-desktop *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

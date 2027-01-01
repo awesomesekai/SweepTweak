@@ -417,7 +417,30 @@ internal sealed class MainForm : Window
             WindowState = WindowState.Normal;
             return;
         }
-        UpdateSurfaceClip();
+        if (WindowState == WindowState.Minimized)
+        {
+            // WebView2CompositionControl keeps its composition surface alive on
+            // WPF minimize and it can still intercept desktop mouse input.
+            _webView.Visibility = Visibility.Hidden;
+            return;
+        }
+        if (_windowRevealed)
+        {
+            _webView.Visibility = Visibility.Visible;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                UpdateSurfaceClip();
+                _webView.InvalidateVisual();
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+        else UpdateSurfaceClip();
+    }
+
+    private void MinimizeToTaskbar()
+    {
+        if (WindowState == WindowState.Minimized) return;
+        _webView.Visibility = Visibility.Hidden;
+        WindowState = WindowState.Minimized;
     }
 
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -450,7 +473,7 @@ internal sealed class MainForm : Window
                 switch (action.GetString())
                 {
                     case "drag": BeginNativeWindowDrag(); break;
-                    case "minimize": WindowState = WindowState.Minimized; break;
+                    case "minimize": MinimizeToTaskbar(); break;
                     case "close": Close(); break;
                     case "restartForUpdate": _ = RestartForUpdateAsync(); break;
                 }

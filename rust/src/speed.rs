@@ -127,7 +127,7 @@ pub fn run(app: &Arc<App>, job: &Arc<Mutex<Value>>) -> Result<Value, String> {
     // connections (300-1000 Mbps) are saturated reliably.
     let down_streams = 12usize;
     let down_chunk: usize = 4 * 1024 * 1024;
-    let down_max: usize = 320 * 1024 * 1024;
+    let down_max: usize = 768 * 1024 * 1024;
     let down_target = 8.0f64;
     let mut warm_seen: Vec<String> = Vec::new();
     for du in &down_urls {
@@ -194,9 +194,11 @@ pub fn run(app: &Arc<App>, job: &Arc<Mutex<Value>>) -> Result<Value, String> {
         .filter(|p| p["postUrl"].as_str().map(|u| !u.is_empty()).unwrap_or(false) && p["size"].as_u64().unwrap_or(0) > 20000)
         .filter_map(|p| p["postUrl"].as_str().map(str::to_string)).collect();
     if up_urls.is_empty() { return Err("Яндекс.Интернетометр не вернул upload-пробы.".into()); }
-    let up_streams = 6usize;
+    // Same 12-way concurrency as download: the old 6 upload streams could not
+    // saturate fast uplinks (the same issue the download side had at 600 Mbps).
+    let up_streams = 12usize;
     let up_chunk: usize = 8 * 1024 * 1024;
-    let up_max: usize = 384 * 1024 * 1024;
+    let up_max: usize = 768 * 1024 * 1024;
     let up_target = 8.0f64;
     let up_buffer = Arc::new(vec![0u8; up_chunk]);
     set_live(job, "upload", json!({"ping": ping_obj, "download": live_download, "upload": {}}));

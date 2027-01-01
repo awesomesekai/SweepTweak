@@ -119,6 +119,29 @@ if (Test-Path -LiteralPath $finalDir) { Remove-Item -LiteralPath $finalDir -Recu
 Move-Item -LiteralPath $releaseDir -Destination $finalDir
 try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 
+# Legacy bridge for 1.6.0 only: its PowerShell updater requires these two
+# files to accept a package. They are NOT part of the main ZIP; the 1.7.1
+# engine deletes them on first start after the bridge update.
+$legacyName = $releaseName + '-legacy-from-1.6'
+$legacyZip = Join-Path $distDir ($legacyName + '.zip')
+$legacyWeb = Join-Path $finalDir 'runtime\web\server.ps1'
+$legacyEngine = Join-Path $finalDir 'runtime\engine\Engine.ps1'
+if ((Test-Path -LiteralPath $legacyWeb) -or (Test-Path -LiteralPath $legacyEngine)) {
+    throw 'Legacy bridge would overwrite an existing PowerShell file in the release.'
+}
+if (Test-Path -LiteralPath $legacyZip) { Remove-Item -LiteralPath $legacyZip -Force }
+$stubMarker = 'SweepTweak legacy update compatibility stub'
+[IO.File]::WriteAllText($legacyWeb, "# $stubMarker.`r`n# Safe to delete; SweepTweak 1.7.1 removes this on first launch.`r`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($legacyEngine, "# $stubMarker.`r`n`$script:Version = '$version'`r`n", [Text.UTF8Encoding]::new($false))
+try {
+    Compress-Archive -LiteralPath $finalDir -DestinationPath $legacyZip -CompressionLevel Optimal
+} finally {
+    Remove-Item -LiteralPath $legacyWeb, $legacyEngine -Force -ErrorAction SilentlyContinue
+}
+$legacyHash = (Get-FileHash -LiteralPath $legacyZip -Algorithm SHA256).Hash
+$legacySum = $legacyZip + '.sha256'
+Set-Content -LiteralPath $legacySum -Value ($legacyHash + '  ' + [IO.Path]::GetFileName($legacyZip)) -Encoding ASCII
+
 # Files created inside a low-integrity workspace inherit its Low Mandatory Level.
 # Windows then starts even an admin-manifested exe at Low integrity and blocks
 # HKCU/HKLM tweaks. Raise the delivered app files to the normal Medium level.
@@ -182,5 +205,7 @@ Write-Host ('  SHA-256 (Setup): ' + $setupHash) -ForegroundColor White
 Write-Host ('  Распакованная сборка: ' + $finalDir) -ForegroundColor DarkGray
 Write-Host ('  Контрольная сумма: ' + $sumFile) -ForegroundColor DarkGray
 Write-Host ('  Контрольная сумма установщика: ' + $setupSum) -ForegroundColor DarkGray
+Write-Host ('  Legacy bridge для 1.6.0: ' + $legacyZip) -ForegroundColor DarkGray
+Write-Host ('  SHA-256 (Legacy bridge): ' + $legacyHash) -ForegroundColor DarkGray
 Write-Host '  Не забудьте приложить ZIP к GitHub Release и заполнить Release notes.' -ForegroundColor DarkGray
 Write-Host ''

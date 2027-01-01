@@ -490,30 +490,23 @@
     try { document.documentElement.classList.toggle('fx-paused', !!(S.modalOpen || document.hidden)); } catch (e) { }
   }
 
-  var themeTimer = 0;
-  var themeTransTimer = 0;
-
   function applyTheme(pref, persist) {
     var p = pref || 'auto';
     var dark = p === 'dark' || (p === 'auto' && systemDark());
     var root = document.documentElement;
-
-    clearTimeout(themeTimer);
-    clearTimeout(themeTransTimer);
-    // Анимация плавного перехода темы
-    if (root.dataset.theme && root.dataset.theme !== (dark ? 'dark' : 'light')) {
-      root.classList.add('theme-transition');
-      themeTimer = setTimeout(function () {
-        root.dataset.theme = dark ? 'dark' : 'light';
-        document.documentElement.dataset.themePref = p;
-        themeTransTimer = setTimeout(function () {
-          root.classList.remove('theme-transition');
-        }, 450); // чуть дольше перехода (400мс), чтобы не оборвать его на последних 50мс
-      }, 50);
+    var nextTheme = dark ? 'dark' : 'light';
+    var commitTheme = function () {
+      root.dataset.theme = nextTheme;
+      root.dataset.themePref = p;
+    };
+    var changed = !!root.dataset.theme && root.dataset.theme !== nextTheme;
+    var reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+    if (changed && !reduced && typeof document.startViewTransition === 'function') {
+      try { document.startViewTransition(commitTheme); }
+      catch (e) { commitTheme(); }
     } else {
-      root.classList.remove('theme-transition');
-      root.dataset.theme = dark ? 'dark' : 'light';
-      document.documentElement.dataset.themePref = p;
+      commitTheme();
     }
     
     $$('[data-theme-set]').forEach(function (b) {

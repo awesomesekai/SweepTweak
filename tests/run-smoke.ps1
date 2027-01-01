@@ -104,6 +104,7 @@ try {
     Check 'Titlebar has no section label' ($indexText -notmatch 'app-titlebar-section' -and $appText -notmatch 'app-titlebar-section' -and (Get-Content -LiteralPath (Join-Path $root 'web\redesign.css') -Raw) -notmatch 'app-titlebar__section')
     Check 'Titlebar banner and branding are removed' ($indexText -notmatch 'app-titlebar__brand|app-titlebar__logo|app-titlebar__name|app-titlebar__version' -and (Get-Content -LiteralPath (Join-Path $root 'web\redesign.css') -Raw) -notmatch 'app-titlebar__brand|app-titlebar__logo|app-titlebar__name|app-titlebar__version')
     $mainFormText = [IO.File]::ReadAllText((Join-Path $root 'desktop\SweepTweak.Desktop\MainForm.cs'))
+    $appCssText = [IO.File]::ReadAllText((Join-Path $root 'web\app.css'))
     Check 'Desktop titlebar is wired' ($indexText -match 'id="app-titlebar"' -and $indexText -match 'data-window-action="minimize"' -and $indexText -match 'data-window-action="close"' -and $indexText -notmatch 'data-window-action="maximize"' -and $mainFormText -match 'OnWebMessageReceived')
     Check 'Desktop window is fixed-size and has no maximize/resize paths' ($mainFormText -match 'ResizeMode\s*=\s*ResizeMode\.NoResize' -and $mainFormText -match 'MinWidth\s*=\s*MaxWidth\s*=\s*1380' -and $mainFormText -match 'MinHeight\s*=\s*MaxHeight\s*=\s*860' -and $mainFormText -match 'WebView2CompositionControl' -and $mainFormText -notmatch 'CanResize|ToggleMaximize|toggleMaximize|WM_NCHITTEST|WM_GETMINMAXINFO' -and $appText -notmatch 'toggleMaximize|stSetWindowMaximized|syncTitlebarState')
     Check 'Desktop window drag remains wired' ($mainFormText -match 'BeginNativeWindowDrag' -and $mainFormText -match 'WM_NCLBUTTONDOWN' -and $mainFormText -match 'HTCAPTION' -and $appText -match "titlebarSend\('drag'\)")
@@ -126,6 +127,18 @@ try {
     Check 'Native updater has backup/rollback' ($helperText -match 'backup_root' -and $helperText -match 'rolling back update')
     Check 'Native updater clears pending state' ($helperText -match 'fn remove_pending')
     Check 'Native updater mode is wired' ($mainRustText -match '--apply-update' -and $mainRustText -match 'update_helper::run')
+    $speedRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\speed.rs'))
+    $avRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\av.rs'))
+    $updateRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\update.rs'))
+    Check 'Speedtest uses 12 download and 12 upload streams' ($speedRustText -match 'let down_streams = 12usize;' -and $speedRustText -match 'let up_streams = 12usize;')
+    Check 'AV refuses misleading partial folder scans' ($avRustText -match 'selected\.len\(\) as u64 != total' -and $avRustText -match 'Полная проверка диска отключена')
+    Check 'Updater prefers exact release ZIP over legacy bridge' ($updateRustText -match 'SweepTweak-v\{tag\}\.zip' -and $updateRustText -match 'legacy')
+    Check 'Legacy upgrade stubs are cleaned at startup' ($mainRustText -match 'LEGACY_STUB_MARKER' -and $mainRustText -match 'cleanup_legacy_update_stubs')
+    $mainFormText = [IO.File]::ReadAllText((Join-Path $root 'desktop\SweepTweak.Desktop\MainForm.cs'))
+    Check 'GPU frame pacing flags are not shipped' ($mainFormText -notmatch 'disable-frame-rate-limit|disable-gpu-vsync')
+    Check 'Theme switch uses View Transitions without global transition' ($appText -match 'startViewTransition' -and $appText -notmatch 'theme-transition' -and $cssText -notmatch '\.theme-transition\s*\*')
+    Check 'Desktop backdrop blur is disabled for smoother compositing' ($appCssText -match 'html\.is-desktop[\s\S]{0,200}backdrop-filter: none !important')
+    Check 'Minimize hides the WebView composition surface' ($mainFormText -match 'MinimizeToTaskbar' -and $mainFormText -match '_webView\.Visibility = Visibility\.Hidden')
 
     Check 'Update check is API-free capable (HTML fallback)' ($serverText -match 'function Get-ReleaseInfoFallback' -and $serverText -match 'releases/latest' -and $serverText -match 'expanded_assets' -and $serverText -match 'Prefer public release pages')
     $optDataText = [IO.File]::ReadAllText((Join-Path $root 'web\optimize-data.js'))
@@ -214,6 +227,19 @@ try {
         Check 'ZIP has no dev data profile' (($names -notcontains ($base + 'data-dir.txt')) -and ($names -notcontains ($base + 'desktop.log')))
     } finally {
         $archive.Dispose()
+    }
+    $legacyZip = Join-Path $root ('dist\SweepTweak-v' + $version + '-legacy-from-1.6.zip')
+    Check 'Legacy bridge ZIP exists' (Test-Path -LiteralPath $legacyZip)
+    if (Test-Path -LiteralPath $legacyZip) {
+        $legacySum = $legacyZip + '.sha256'
+        $legacySumOk = (Test-Path -LiteralPath $legacySum) -and (([IO.File]::ReadAllText($legacySum).Trim().Split(' ')[0]) -eq (Get-FileHash -LiteralPath $legacyZip -Algorithm SHA256).Hash)
+        Check 'Legacy bridge SHA-256 matches' $legacySumOk
+        $legacyArchive = [IO.Compression.ZipFile]::OpenRead($legacyZip)
+        try {
+            $legacyNames = @($legacyArchive.Entries | ForEach-Object { $_.FullName })
+            $legacyBase = 'SweepTweak-v' + $version + '\'
+            Check 'Legacy bridge contains 1.6 compatibility stubs' (($legacyNames -contains ($legacyBase + 'runtime\web\server.ps1')) -and ($legacyNames -contains ($legacyBase + 'runtime\engine\Engine.ps1')))
+        } finally { $legacyArchive.Dispose() }
     }
 
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'rollback-smoke.ps1')

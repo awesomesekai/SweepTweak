@@ -587,7 +587,7 @@ window.ST_I18N.en = {
   "av.fileTitle": "File or archive",
   "av.fileDesc": "EXE, DLL, documents, archives.",
   "av.folderTitle": "Folder",
-  "av.folderDesc": "Recursive, including nested ZIPs.",
+  "av.folderDesc": "Recursive, including nested ZIPs. Up to 1200 files; larger folders are refused.",
   "av.urlTitle": "Link",
   "av.urlDesc": "OpenPhish, urlscan.io and content up to 20 MB.",
   "av.filePath": "Full path to the file",

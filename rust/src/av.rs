@@ -28,7 +28,7 @@ const HASH_LOOKUP_FOLDER_MAX: usize = 8;
 const SMALL_PE_BYTES: u64 = 2048;
 const MAX_FOLDER_HASH_BYTES: u64 = 200 * 1024 * 1024;
 const CURL_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-const SWEEPTWEAK_UA: &str = "SweepTweak/1.7.0";
+const SWEEPTWEAK_UA: &str = "SweepTweak/1.7.1";
 
 const PE_EXTS: &[&str] = &[".exe", ".dll", ".scr", ".sys", ".ocx", ".cpl", ".com", ".efi", ".mui", ".ax"];
 const SCRIPT_EXTS: &[&str] = &[".ps1", ".psm1", ".bat", ".cmd", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta"];
@@ -278,8 +278,8 @@ pub fn scan_file(_data_dir: &Path, path: &str) -> Result<Value, String> {
     ))
 }
 
-/// Scan a local folder recursively (up to 1200 files, read-only). Mirrors
-/// `Invoke-LocalFolderScan`.
+/// Scan a local folder recursively (read-only). Folders larger than the safety
+/// limit are refused outright instead of returning a misleading partial scan.
 pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
     let started = Instant::now();
     let trimmed = path.trim();
@@ -290,6 +290,9 @@ pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
     let meta = fs::metadata(&root).map_err(|_| format!("Папка не найдена: {}", root.display()))?;
     if !meta.is_dir() {
         return Err(format!("Папка не найдена: {}", root.display()));
+    }
+    if root.parent().is_none() {
+        return Err("Полная проверка диска отключена. Выберите конкретную папку с файлами, а не корень диска.".to_string());
     }
     let target = root.to_string_lossy().to_string();
     let display_name = root
@@ -303,6 +306,11 @@ pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
     collect_files(&root, &mut total, &mut selected, FOLDER_MAX_FILES);
     if total == 0 {
         return Err("В папке нет файлов для проверки.".to_string());
+    }
+    if selected.len() as u64 != total {
+        return Err(format!(
+            "В папке {total} файлов — больше безопасного лимита {FOLDER_MAX_FILES}. Полная проверка диска отключена; выберите папку с меньшим числом файлов."
+        ));
     }
 
     let mut detections: Vec<Detection> = Vec::new();
