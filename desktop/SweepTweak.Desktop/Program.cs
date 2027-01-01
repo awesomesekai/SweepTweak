@@ -13,7 +13,23 @@ internal static class Program
         using var mutex = new Mutex(true, @"Local\SweepTweak.Desktop", out var createdNew);
         if (!createdNew)
         {
-            MessageBox.Show("SweepTweak уже запущен.", "SweepTweak", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            try
+            {
+                for (var attempt = 0; attempt < 30; attempt++)
+                {
+                    try
+                    {
+                        using var activation = EventWaitHandle.OpenExisting(@"Local\SweepTweak.Desktop.Activate");
+                        activation.Set();
+                        break;
+                    }
+                    catch (WaitHandleCannotBeOpenedException)
+                    {
+                        System.Threading.Thread.Sleep(50);
+                    }
+                }
+            }
+            catch { }
             return;
         }
 

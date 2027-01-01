@@ -566,3 +566,75 @@
       return api('/api/quit', { method: 'POST', body: {} }).then(showStopped).catch(showStopped);
     });
   }
+
+  function renderDiskOpt() {
+    var sel = $('#disk-opt-drive');
+    if (!sel) return;
+    var drives = arr(S.state && S.state.drives);
+    var btn = $('#disk-opt-run');
+    if (!drives.length) {
+      sel.innerHTML = '<option value="">' + esc(t('diskOpt.noDrives')) + '</option>';
+      sel.disabled = true;
+      if (btn) btn.disabled = true;
+      if (sel.__stSync) sel.__stSync();
+      return;
+    }
+    var old = sel.value;
+    var html = drives.map(function (d) {
+      var bits = [String(d.drive || ''), String(d.label || '').trim(), fmtBytes(Number(d.free) || 0)];
+      return '<option value="' + esc(d.drive) + '">' + esc(bits.filter(Boolean).join(' · ')) + '</option>';
+    }).join('');
+    if (sel.__stDiskHtml !== html) { sel.innerHTML = html; sel.__stDiskHtml = html; }
+    var sys = String((S.state && S.state.systemDrive) || 'C:').toUpperCase();
+    if (old && drives.some(function (d) { return String(d.drive).toUpperCase() === old.toUpperCase(); })) sel.value = old;
+    else if (drives.some(function (d) { return String(d.drive).toUpperCase() === sys; })) sel.value = sys;
+    else sel.value = String(drives[0].drive || '');
+    sel.disabled = !!S.diskBusy;
+    if (btn) btn.disabled = !!S.diskBusy;
+    if (sel.__stSync) sel.__stSync();
+  }
+
+  function optimizeSelectedDisk() {
+    if (S.diskBusy) return Promise.resolve();
+    var sel = $('#disk-opt-drive');
+    var drive = String(sel && sel.value || '').toUpperCase();
+    if (!/^[A-Z]:$/.test(drive)) return Promise.resolve();
+    var resultHost = $('#disk-opt-result');
+    return openModal({
+      title: t('diskOpt.confirmTitle', { drive: drive }),
+      body: '<p>' + esc(t('diskOpt.confirmBody')) + '</p>',
+      icon: 'i-disk', accent: true,
+      actions: [
+        { label: t('btn.cancel'), kind: 'quiet', value: false },
+        { label: t('diskOpt.run'), kind: 'primary', value: true }
+      ]
+    }).then(function (r) {
+      if (r !== true) return null;
+      S.diskBusy = true;
+      renderDiskOpt();
+      if (resultHost) resultHost.textContent = '';
+      setStatus(t('diskOpt.working'), true);
+      return runJob('disk-optimize', { drive: drive }).then(function (st) {
+        var res = st && st.result || {};
+        var code = res.exitCode != null ? res.exitCode : '';
+        if (res.ok) {
+          toast(t('diskOpt.done'), 'ok');
+          if (resultHost) {
+            resultHost.innerHTML = '<pre style="white-space:pre-wrap;margin:0">' + esc(t('diskOpt.done') + (res.output ? '\n\n' + t('diskOpt.output') + ':\n' + String(res.output).slice(0, 3000) : '')) + '</pre>';
+          }
+        } else {
+          toast(t('diskOpt.failed', { code: code }), 'err');
+          if (resultHost) resultHost.textContent = t('diskOpt.failed', { code: code });
+        }
+        setStatus(t('status.ready'), false);
+        return st;
+      }).catch(function (e) {
+        toast(t('toast.error', { msg: e.message || String(e) }), 'err');
+        if (resultHost) resultHost.textContent = e.message || String(e);
+        setStatus(t('status.ready'), false);
+      }).then(function () {
+        S.diskBusy = false;
+        renderDiskOpt();
+      });
+    });
+  }

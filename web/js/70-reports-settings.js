@@ -287,6 +287,11 @@
         toast(t('update.installedClose'), 'ok');
         if (box) { box.hidden = false; box.innerHTML = '<div class="update-msg">' + esc(t('update.installedClose')) + '</div>'; }
         setStatus(t('status.ready'), false);
+        try {
+          if (window.chrome && window.chrome.webview) {
+            window.chrome.webview.postMessage({ type: 'titlebar', action: 'restartForUpdate' });
+          }
+        } catch (e) { }
         return res;
       }
       if (res.restarting && res.newUrl) {

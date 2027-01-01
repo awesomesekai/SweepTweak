@@ -305,4 +305,5 @@
     loadPcProfile();
     renderInternet();
     renderAntivirus();
+    renderDiskOpt();
   }

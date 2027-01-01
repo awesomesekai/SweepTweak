@@ -25,10 +25,15 @@ internal sealed class MainForm : Window
     private readonly WebView2CompositionControl _webView = new();
     private readonly Border _surface = new();
     private readonly ServerSession _server = new();
+    private readonly Forms.NotifyIcon _tray = new();
     private bool _initializing;
     private bool _allowClose;
     private bool _closing;
+    private bool _exiting;
+    private bool _trayTipShown;
     private bool _windowRevealed;
+    private EventWaitHandle? _activationEvent;
+    private EventWaitHandle? _exitEvent;
 
     public MainForm()
     {
@@ -64,11 +69,131 @@ internal sealed class MainForm : Window
             }
         }
         catch { }
+        InitializeTray();
+        StartActivationListener();
 
         Loaded += async (_, _) => await InitializeAsync();
         Closing += MainWindow_Closing;
-        Closed += (_, _) => _server.Dispose();
+        Closed += (_, _) =>
+        {
+            try { _tray.Visible = false; _tray.Dispose(); } catch { }
+            _server.Dispose();
+        };
         StateChanged += (_, _) => OnWindowStateChanged();
+    }
+
+    private void InitializeTray()
+    {
+        try
+        {
+            var open = new Forms.ToolStripMenuItem("Открыть SweepTweak");
+            open.Click += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
+            var exit = new Forms.ToolStripMenuItem("Выход");
+            exit.Click += async (_, _) => await ExitApplicationAsync();
+            var menu = new Forms.ContextMenuStrip();
+            menu.RenderMode = Forms.ToolStripRenderMode.Professional;
+            menu.Renderer = new Forms.ToolStripProfessionalRenderer(new TrayColorTable());
+            menu.ShowImageMargin = false;
+            menu.BackColor = System.Drawing.Color.FromArgb(17, 20, 28);
+            menu.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
+            menu.Font = new System.Drawing.Font("Segoe UI", 9.5f);
+            menu.Padding = new Forms.Padding(4);
+            open.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
+            exit.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
+            menu.Items.Add(open);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(exit);
+            _tray.Text = "SweepTweak";
+            _tray.ContextMenuStrip = menu;
+            try
+            {
+                if (Environment.ProcessPath is { } exe)
+                {
+                    using var trayIcon = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                    if (trayIcon != null) _tray.Icon = (System.Drawing.Icon)trayIcon.Clone();
+                }
+            }
+            catch { }
+            if (_tray.Icon == null) _tray.Icon = System.Drawing.SystemIcons.Application;
+            _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
+            _tray.Visible = true;
+        }
+        catch { }
+    }
+
+    private void StartActivationListener()
+    {
+        try
+        {
+            _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SweepTweak.Desktop.Activate");
+            var thread = new Thread(() =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        _activationEvent.WaitOne();
+                        Dispatcher.BeginInvoke(new Action(RestoreFromTray));
+                    }
+                    catch { return; }
+                }
+            }) { IsBackground = true };
+            thread.Start();
+            _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SweepTweak.Desktop.Exit");
+            var exitThread = new Thread(() =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        _exitEvent.WaitOne();
+                        Dispatcher.BeginInvoke(new Action(async () => await ExitApplicationAsync()));
+                    }
+                    catch { return; }
+                }
+            }) { IsBackground = true };
+            exitThread.Start();
+        }
+        catch { }
+    }
+
+    private void RestoreFromTray()
+    {
+        try
+        {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Show();
+            Activate();
+            Topmost = true;
+            Topmost = false;
+        }
+        catch { }
+    }
+
+    private async Task ExitApplicationAsync()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        _closing = true;
+        try { _tray.Visible = false; } catch { }
+        Hide();
+        try { await _server.StopAsync(); } catch { }
+        TryLaunchPendingUpdate();
+        _allowClose = true;
+        Close();
+    }
+
+    private async Task RestartForUpdateAsync()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        _closing = true;
+        try { _tray.Visible = false; } catch { }
+        Hide();
+        try { await _server.StopAsync(); } catch { }
+        TryLaunchPendingUpdate();
+        _allowClose = true;
+        Close();
     }
 
     private async Task InitializeAsync()
@@ -203,16 +328,23 @@ internal sealed class MainForm : Window
         Dispatcher.BeginInvoke(new Action(Close));
     }
 
-    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
         if (_allowClose) return;
         e.Cancel = true;
-        if (_closing) return;
-        _closing = true;
-        try { await _server.StopAsync(); } catch { }
-        TryLaunchPendingUpdate();
-        _allowClose = true;
-        Close();
+        if (_exiting) return;
+        Hide();
+        if (!_trayTipShown)
+        {
+            _trayTipShown = true;
+            try
+            {
+                _tray.ShowBalloonTip(2500, "SweepTweak",
+                    "Приложение свёрнуто в трей. Для полного выхода используйте меню значка SweepTweak.",
+                    Forms.ToolTipIcon.Info);
+            }
+            catch { }
+        }
     }
 
     private void TryLaunchPendingUpdate()
@@ -226,15 +358,20 @@ internal sealed class MainForm : Window
             var package = packageElement.GetString();
             if (string.IsNullOrWhiteSpace(package) || !Directory.Exists(package)) return;
 
-            var helper = Path.Combine(package, "Update-Desktop.ps1");
-            if (!File.Exists(helper)) helper = Path.Combine(AppContext.BaseDirectory, "Update-Desktop.ps1");
-            if (!File.Exists(helper)) return;
-            var powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
-            if (!File.Exists(powershell)) powershell = "powershell.exe";
+            var engine = Path.Combine(AppContext.BaseDirectory, "runtime", "engine", "SweepTweak.Engine.exe");
+            if (!File.Exists(engine)) return;
+            var updaterDir = Path.Combine(_server.DataDir, "updates");
+            Directory.CreateDirectory(updaterDir);
+            foreach (var oldUpdater in Directory.GetFiles(updaterDir, "updater-*.exe"))
+            {
+                try { File.Delete(oldUpdater); } catch { }
+            }
+            var helper = Path.Combine(updaterDir, "updater-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".exe");
+            File.Copy(engine, helper, true);
 
             var startInfo = new ProcessStartInfo
             {
-                FileName = powershell,
+                FileName = helper,
                 WorkingDirectory = AppContext.BaseDirectory,
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -242,13 +379,12 @@ internal sealed class MainForm : Window
             };
             foreach (var arg in new[]
             {
-                "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
-                "-File", helper,
-                "-ParentPid", Environment.ProcessId.ToString(),
-                "-Package", package,
-                "-AppDir", AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-                "-DataDir", _server.DataDir,
-                "-LogPath", Path.Combine(_server.DataDir, "logs", "desktop-update.log")
+                "--apply-update",
+                "--parent-pid", Environment.ProcessId.ToString(),
+                "--package", package,
+                "--app-dir", AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                "--data-dir", _server.DataDir,
+                "--log-path", Path.Combine(_server.DataDir, "logs", "desktop-update.log")
             })
             {
                 startInfo.ArgumentList.Add(arg);
@@ -316,6 +452,7 @@ internal sealed class MainForm : Window
                     case "drag": BeginNativeWindowDrag(); break;
                     case "minimize": WindowState = WindowState.Minimized; break;
                     case "close": Close(); break;
+                    case "restartForUpdate": _ = RestartForUpdateAsync(); break;
                 }
             }
             finally { nested?.Dispose(); }
@@ -371,6 +508,26 @@ internal sealed class MainForm : Window
             await _webView.CoreWebView2.ExecuteScriptAsync("if (window.stAvPicked) window.stAvPicked(" + payload + ");");
         }
         catch { }
+    }
+
+    private sealed class TrayColorTable : Forms.ProfessionalColorTable
+    {
+        private static System.Drawing.Color Surface => System.Drawing.Color.FromArgb(17, 20, 28);
+        private static System.Drawing.Color Hover => System.Drawing.Color.FromArgb(32, 55, 70);
+        private static System.Drawing.Color Edge => System.Drawing.Color.FromArgb(54, 74, 94);
+        public override System.Drawing.Color ToolStripDropDownBackground => Surface;
+        public override System.Drawing.Color MenuBorder => Edge;
+        public override System.Drawing.Color MenuItemBorder => Edge;
+        public override System.Drawing.Color MenuItemSelected => Hover;
+        public override System.Drawing.Color MenuItemSelectedGradientBegin => Hover;
+        public override System.Drawing.Color MenuItemSelectedGradientEnd => Hover;
+        public override System.Drawing.Color MenuItemPressedGradientBegin => Hover;
+        public override System.Drawing.Color MenuItemPressedGradientEnd => Hover;
+        public override System.Drawing.Color ImageMarginGradientBegin => Surface;
+        public override System.Drawing.Color ImageMarginGradientMiddle => Surface;
+        public override System.Drawing.Color ImageMarginGradientEnd => Surface;
+        public override System.Drawing.Color SeparatorDark => Edge;
+        public override System.Drawing.Color SeparatorLight => Surface;
     }
 
 }

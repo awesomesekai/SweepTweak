@@ -4209,3 +4209,21 @@ html.admin-locked body { overflow: hidden; }
   .admin-gate-card { padding: 28px 18px 22px; border-radius: 14px; }
   .admin-gate-card h1 { font-size: 21px; }
 }
+
+
+/* App-styled select (replaces native Windows dropdown) */
+.st-select{position:relative;display:inline-flex;align-items:stretch;min-width:0;flex:1 1 auto}
+.st-select-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
+.st-select-btn{width:100%;min-height:39px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg-card);color:var(--text);font:inherit;font-size:13px;line-height:1.2;text-align:left;cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.st-select-btn:hover{border-color:var(--border-hl);background:var(--bg-elev)}
+.st-select-btn:focus-visible,.st-select.is-open .st-select-btn{outline:none;border-color:var(--border-hl);box-shadow:0 0 0 3px rgba(50,217,255,.16)}
+.st-select-btn:disabled{opacity:.5;cursor:not-allowed}
+.st-select-label{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-select-caret{flex:0 0 auto;width:7px;height:7px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;transform:rotate(45deg);margin-top:-3px;opacity:.65;transition:transform .16s ease,margin .16s ease}
+.st-select.is-open .st-select-caret{transform:rotate(225deg);margin-top:3px}
+.st-select-menu{position:fixed;z-index:2400;box-sizing:border-box;padding:6px;border:1px solid var(--border-hl);border-radius:12px;background:var(--bg-card);color:var(--text);box-shadow:var(--shadow-pop);max-height:min(320px,60vh);overflow:auto;outline:none}
+.st-select-option{display:flex;align-items:center;width:100%;min-height:35px;padding:7px 12px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;line-height:1.3;text-align:left;cursor:pointer}
+.st-select-option:hover,.st-select-option:focus-visible{background:rgba(50,217,255,.12);outline:none}
+.st-select-option[aria-selected="true"]{color:var(--accent-text);font-weight:600}
+.st-select-option[aria-selected="true"]::after{content:"✓";margin-left:auto;padding-left:12px}
+.st-select-option:disabled{opacity:.5;cursor:not-allowed}

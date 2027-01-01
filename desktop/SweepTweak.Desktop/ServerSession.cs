@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace SweepTweak.Desktop;
 
 /// <summary>
-/// Manages the bundled PowerShell SweepTweak server that powers the WebView2 UI.
+/// Manages the bundled native Rust SweepTweak engine that powers the WebView2 UI.
 /// </summary>
 internal sealed class ServerSession : IDisposable
 {
@@ -108,14 +108,14 @@ internal sealed class ServerSession : IDisposable
     }
 
     private string RuntimeFile => Path.Combine(DataDir, "runtime.json");
-    private string ServerScript => Path.Combine(AppContext.BaseDirectory, "runtime", "web", "server.ps1");
+    private string EnginePath => Path.Combine(AppContext.BaseDirectory, "runtime", "engine", "SweepTweak.Engine.exe");
 
     public async Task<string> StartAsync(CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(ServerScript))
-            throw new FileNotFoundException("Не найден встроенный сервер SweepTweak: " + ServerScript);
+        if (!File.Exists(EnginePath))
+            throw new FileNotFoundException("Не найден встроенный движок SweepTweak: " + EnginePath);
         Directory.CreateDirectory(DataDir);
-        Diag($"start dataDir={DataDir} localAppData={Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)} temp={Path.GetTempPath()} sw={Environment.GetEnvironmentVariable("SWEEPTWEAK_DATA_DIR")}; server={ServerScript}; runtime={RuntimeFile}");
+        Diag($"start dataDir={DataDir} localAppData={Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)} temp={Path.GetTempPath()} sw={Environment.GetEnvironmentVariable("SWEEPTWEAK_DATA_DIR")}; engine={EnginePath}; runtime={RuntimeFile}");
         using (var identity = WindowsIdentity.GetCurrent())
         {
             var principal = new WindowsPrincipal(identity);
@@ -127,8 +127,8 @@ internal sealed class ServerSession : IDisposable
         var dataDirArg = DataDir.Replace("\"", "\\\"");
         var process = new ProcessStartInfo
         {
-            FileName = GetPowerShellPath(),
-            Arguments = $"-NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{ServerScript}\" -DataDir \"{dataDirArg}\"",
+            FileName = EnginePath,
+            Arguments = $"--port 0 --data-dir \"{dataDirArg}\"",
             WorkingDirectory = AppContext.BaseDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -139,7 +139,7 @@ internal sealed class ServerSession : IDisposable
         process.Environment["SWEEPTWEAK_DATA_DIR"] = DataDir;
         process.Environment["SWEEPTWEAK_DESKTOP"] = "1";
         Diag("child env SWEEPTWEAK_DATA_DIR=" + process.Environment["SWEEPTWEAK_DATA_DIR"]);
-        _process = Process.Start(process) ?? throw new InvalidOperationException("Не удалось запустить PowerShell для локального сервера.");
+        _process = Process.Start(process) ?? throw new InvalidOperationException("Не удалось запустить Rust-движок SweepTweak.");
         _process.OutputDataReceived += (_, e) => { if (e.Data != null) Diag("server.out: " + e.Data); };
         _process.ErrorDataReceived += (_, e) => { if (e.Data != null) Diag("server.err: " + e.Data); };
         _process.BeginOutputReadLine();
@@ -359,18 +359,11 @@ internal sealed class ServerSession : IDisposable
             process.Refresh();
             if (process.HasExited) return false;
             var name = process.ProcessName;
-            if (!string.Equals(name, "powershell", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(name, "pwsh", StringComparison.OrdinalIgnoreCase)) return false;
+            if (!string.Equals(name, "sweeptweak-engine", StringComparison.OrdinalIgnoreCase)) return false;
             var actual = process.StartTime.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture);
             return string.Equals(actual, info.ProcessStart, StringComparison.Ordinal);
         }
         catch { return false; }
-    }
-
-    private static string GetPowerShellPath()
-    {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
-        return File.Exists(path) ? path : "powershell.exe";
     }
 
     private sealed record RuntimeInfo(int Pid, string Url, string Token, string ProcessStart);

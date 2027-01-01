@@ -10,10 +10,10 @@ param([switch]$Unsigned)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$engineFile = Join-Path $root 'engine\Engine.ps1'
-$engineText = [IO.File]::ReadAllText($engineFile, [Text.Encoding]::UTF8)
-if ($engineText -notmatch '\$script:Version\s*=\s*''([^'']+)''') {
-    throw 'Не найдена версия в engine\Engine.ps1'
+$cargoFile = Join-Path $root 'rust\Cargo.toml'
+$cargoText = [IO.File]::ReadAllText($cargoFile, [Text.Encoding]::UTF8)
+if ($cargoText -notmatch '(?m)^\s*version\s*=\s*"([^"]+)"') {
+    throw 'Не найдена версия в rust\Cargo.toml'
 }
 $version = [string]$Matches[1]
 $releaseName = 'SweepTweak-v' + $version
@@ -56,6 +56,22 @@ Write-Host '  Публикация SweepTweak.Desktop...' -ForegroundColor DarkG
 & dotnet publish $project -c Release -r win-x64 --self-contained false -o $releaseDir --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw ('dotnet publish завершился с ошибкой: ' + $LASTEXITCODE) }
 
+Write-Host '  Сборка Rust-движка...' -ForegroundColor DarkGray
+$cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
+if (-not (Test-Path -LiteralPath $cargo)) {
+    $cargoCommand = Get-Command cargo.exe -ErrorAction SilentlyContinue
+    if ($cargoCommand) { $cargo = $cargoCommand.Source }
+}
+if (-not (Test-Path -LiteralPath $cargo)) { throw 'Не найден cargo.exe для сборки Rust-движка.' }
+$rustManifest = Join-Path $root 'rust\Cargo.toml'
+& $cargo build --release --manifest-path $rustManifest --quiet
+if ($LASTEXITCODE -ne 0) { throw ('cargo build завершился с ошибкой: ' + $LASTEXITCODE) }
+$rustEngineSource = Join-Path $root 'rust\target\release\sweeptweak-engine.exe'
+if (-not (Test-Path -LiteralPath $rustEngineSource)) { throw ('Не собран Rust-движок: ' + $rustEngineSource) }
+$rustEngineDest = Join-Path $releaseDir 'runtime\engine\SweepTweak.Engine.exe'
+[void](New-Item -ItemType Directory -Force -Path (Split-Path -Parent $rustEngineDest))
+Copy-Item -LiteralPath $rustEngineSource -Destination $rustEngineDest -Force
+
 foreach ($item in @('README.md', 'CHANGELOG.md', 'LICENSE', 'SweepTweak.bat')) {
     $src = Join-Path $root $item
     if (-not (Test-Path -LiteralPath $src)) { throw ('Нет обязательного файла/папки: ' + $item) }
@@ -72,22 +88,11 @@ foreach ($name in @('data-dir.txt', 'preview.log', 'desktop.log')) {
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
 }
 
-$runtimeWeb = Join-Path $releaseDir 'runtime\web\server.ps1'
-$runtimeEngine = Join-Path $releaseDir 'runtime\engine\Engine.ps1'
+Set-Content -LiteralPath (Join-Path $releaseDir 'VERSION') -Value $version -Encoding ASCII
+$runtimeRust = Join-Path $releaseDir 'runtime\engine\SweepTweak.Engine.exe'
 $exe = Join-Path $releaseDir 'SweepTweak.Desktop.exe'
-foreach ($need in @($runtimeWeb, $runtimeEngine, $exe)) {
+foreach ($need in @($runtimeRust, $exe)) {
     if (-not (Test-Path -LiteralPath $need)) { throw ('В релизе нет обязательного файла: ' + $need) }
-}
-
-# v1.1.1's updater only accepted archives with web\server.ps1 and engine\Engine.ps1
-# below the archive root. Mirror those two directories at top level so the public
-# 1.1.1 release can install this desktop build; the 1.6.0 app itself uses runtime\.
-foreach ($legacyName in @('web', 'engine')) {
-    $legacySource = Join-Path $releaseDir ('runtime\' + $legacyName)
-    $legacyDestination = Join-Path $releaseDir $legacyName
-    if (Test-Path -LiteralPath $legacySource) {
-        Copy-Item -LiteralPath $legacySource -Destination $legacyDestination -Recurse -Force
-    }
 }
 
 $signing = -not $Unsigned
@@ -95,7 +100,7 @@ $signScript = Join-Path $root 'tools\sign-file.ps1'
 if ($signing) {
     if (-not (Test-Path -LiteralPath $signScript)) { throw ('Нет скрипта подписи: ' + $signScript) }
     Write-Host '  Подпись exe и управляемой DLL...' -ForegroundColor DarkGray
-    foreach ($signFile in @($exe, (Join-Path $releaseDir 'SweepTweak.Desktop.dll'))) {
+    foreach ($signFile in @($exe, (Join-Path $releaseDir 'SweepTweak.Desktop.dll'), $rustEngineDest)) {
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $signScript -File $signFile
         if ($LASTEXITCODE -ne 0) { throw ('Не удалось подписать: ' + $signFile) }
     }

@@ -8,7 +8,7 @@
   <p>
     <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-2f7896?style=flat">
     <img alt="PowerShell 5.1+" src="https://img.shields.io/badge/PowerShell-5.1%2B-5c6bc0?style=flat">
-    <img alt="Версия 1.6.0" src="https://img.shields.io/badge/version-1.6.0-6d4cff?style=flat">
+    <img alt="Версия 1.7.0" src="https://img.shields.io/badge/version-1.7.0-6d4cff?style=flat">
     <img alt="Интерфейс: WinForms + WebView2" src="https://img.shields.io/badge/interface-WinForms%20%2B%20WebView2-2f7896?style=flat">
     <img alt="Локально" src="https://img.shields.io/badge/dependencies-local-22a06b?style=flat">
   </p>
@@ -25,15 +25,15 @@
 
 ## Установка
 
-1. Скачать `SweepTweak-v1.6.0-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
+1. Скачать `SweepTweak-v1.7.0-Setup.exe` из [Releases](https://github.com/awesomesekai/SweepTweak/releases).
 2. Запустить установщик. Он поставит SweepTweak в `Program Files\SweepTweak`, создаст ярлыки на рабочем столе и в «Пуске», а также установит недостающие WebView2 Runtime и .NET 8 Desktop Runtime.
 3. Удаление — через «Параметры → Приложения» или ярлык «Удалить SweepTweak» в меню «Пуск». Пользовательские данные в `%LOCALAPPDATA%\SweepTweak` при удалении сохраняются.
 
-Портативный вариант: скачать `SweepTweak-v1.6.0.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
+Портативный вариант: скачать `SweepTweak-v1.7.0.zip`, распаковать в любую папку и запустить `SweepTweak.Desktop.exe` или `SweepTweak.bat`. В portable-варианте **WebView2 Runtime** и **.NET 8 Desktop Runtime** нужно иметь заранее.
 
 Закрытие окна автоматически останавливает локальный сервер. Кнопки «Остановить сервер» внутри интерфейса для desktop-версии скрыты.
 
-## Что нового в 1.6.0
+## Что нового в 1.7.0
 
 - **101 твик оптимизации.** Каталог увеличен с 58 до 101 твика. Добавлены 43 новых твика: разрешения приложений Windows (14 ConsentStore‑разрешений), геолокация, CEIP/SQM, персонализация ввода, Task View/Chat/трей, Cortana, экран блокировки, Mobility Center, Spotlight, качество обоев, элементы «Пуск», toast‑уведомления, рекомендации «Пуск», скрытие поиска на панели задач, глобальный FSO, гибернация, службы Xbox/RetailDemo/AllJoyn, Edge, OneDrive, Windows Update и синхронизация параметров учётной записи.
 - **Валидатор каталога.** `tests/check-optimization-catalog.mjs` проверяет ≥100 твиков, полноту RU/EN‑метаданных, tier‑записи, admin‑флаги и паритет id клиент↔движок.
@@ -68,17 +68,18 @@
 
 ## Как устроено
 
-- `desktop\SweepTweak.Desktop\` — C#-оболочка WinForms + WebView2. Запускает сервер, управляет его жизненным циклом, требует права администратора.
+- `desktop\SweepTweak.Desktop\` — C#-оболочка WinForms + WebView2: запускает Rust-движок, управляет окном и треем, требует права администратора.
 - `desktop\publish\` — локальная dev-сборка оболочки.
-- `web\` — HTML/CSS/JS-интерфейс и локальный HTTP-сервер `server.ps1`.
-- `engine\` — ядро очистки, целей и оптимизации на PowerShell.
+- `rust\` — нативное ядро: локальный HTTP-сервер, очистка, оптимизация, Интернетометр, антивирус, обновления и updater.
+- `web\` — HTML/CSS/JS-интерфейс.
+- `engine\` и `web\server.ps1` — legacy PowerShell-исходники для старых тестов; в ZIP/Setup не входят.
 - `tools\` — сборка релиза и установщика.
 - `LICENSE` — лицензия MIT.
 - `SweepTweak.bat` — запускает desktop-приложение.
 
 ## Обновления
 
-Приложение проверяет GitHub Releases после первой очистки/сканирования. Установка скачивает и проверяет ZIP релиза, распаковывает его в `updates\` и запоминает как ожидающее обновление. При следующем закрытии окна приложение останавливает сервер, запускает `Update-Desktop.ps1`, заменяет файлы приложения (включая exe и C#-оболочку) и снова запускает новую версию.
+Приложение проверяет GitHub Releases после первой очистки/сканирования. Установка скачивает и проверяет ZIP релиза, распаковывает его в `updates\` и запоминает как ожидающее обновление. После установки приложение само останавливает движок, запускает нативный Rust-updater (`SweepTweak.Engine.exe --apply-update`), закрывается, а updater заменяет файлы, сохраняет резервную копию и запускает новую версию.
 
 ## Сборка релиза
 
@@ -86,7 +87,7 @@
 powershell -ExecutionPolicy Bypass -File .\tools\build-release.ps1
 ```
 
-Скрипт публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine` в `dist\SweepTweak-v1.6.0.zip`, собирает `dist\SweepTweak-v1.6.0-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `engine\Engine.ps1` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
+Скрипт собирает Rust-движок (`cargo build --release`), публикует desktop-проект, упаковывает приложение вместе с `runtime\web` и `runtime\engine\SweepTweak.Engine.exe` в `dist\SweepTweak-v1.7.0.zip`, собирает `dist\SweepTweak-v1.7.0-Setup.exe` через Inno Setup 6 и создаёт `.sha256` для обоих файлов. Версия задаётся в `rust\Cargo.toml` и должна совпадать с `<Version>` в desktop-проекте и тегом Release. Для сборки установщика нужен Inno Setup 6; bootstrap-файлы WebView2 и .NET 8 при отсутствии скачиваются автоматически.
 
 Сборка подписывает exe, управляемую DLL, Setup и uninstaller. По умолчанию ищется сертификат Code Signing с `SweepTweak` в Subject в `Cert:\CurrentUser\My` или `Cert:\LocalMachine\My`; можно задать отпечаток в `SWEEPTWEAK_SIGN_THUMBPRINT`. Для публичного релиза нужен доверенный сертификат от центра сертификации; self-signed dev-сертификат проверяет только механику подписи и не убирает предупреждение SmartScreen. Для dev-сборки без подписи: `.\tools\build-release.ps1 -Unsigned`.
 
@@ -100,7 +101,7 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 - Portable ZIP требует заранее установленные .NET 8 Desktop Runtime и WebView2 Runtime; установщик ставит их сам.
 - Без доверенного Code Signing сертификата Windows SmartScreen может предупреждать о неизвестном издателе.
-- Бэкенд остаётся на PowerShell; оболочка запускает его как встроенный sidecar.
+- В рабочем релизе нет PowerShell-скриптов: движок и updater нативные, на Rust.
 - Для автообновления папка приложения должна быть доступна для записи (portable-раскладка; приложение и так работает от администратора).
 
 ## Лицензия

@@ -2,8 +2,9 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$helper = Join-Path $root 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'
-$tmp = Join-Path $env:TEMP ('sweeptweak-rollback-' + [guid]::NewGuid().ToString('N'))
+$helper = Join-Path $root 'dist\SweepTweak-v1.7.0\runtime\engine\SweepTweak.Engine.exe'
+if (-not (Test-Path -LiteralPath $helper)) { $helper = Join-Path $root 'rust\target\release\sweeptweak-engine.exe' }
+$tmp = Join-Path $root ('tests\.rollback-tmp-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $failed = 0
 
 function Check([string]$Name, [bool]$Condition) {
@@ -16,50 +17,44 @@ function Check([string]$Name, [bool]$Condition) {
 }
 
 try {
+    if (-not (Test-Path -LiteralPath $helper)) { throw 'Native engine not built; run build-release.ps1 first.' }
     $app = Join-Path $tmp 'app'
     $data = Join-Path $tmp 'data'
     $updates = Join-Path $data 'updates'
     $package = Join-Path $updates 'pending-test'
-    $pkgRuntimeWeb = Join-Path $package 'runtime\web'
     $pkgRuntimeEngine = Join-Path $package 'runtime\engine'
     $appRuntimeWeb = Join-Path $app 'runtime\web'
-    New-Item -ItemType Directory -Force -Path $pkgRuntimeWeb, $pkgRuntimeEngine, $appRuntimeWeb, $updates | Out-Null
+    New-Item -ItemType Directory -Force -Path $pkgRuntimeEngine, (Join-Path $package 'runtime\web'), $appRuntimeWeb, $updates | Out-Null
 
-    $oldExe = 'OLD-EXE-CONTENT'
-    $oldServer = 'OLD-SERVER-CONTENT'
-    Set-Content -LiteralPath (Join-Path $app 'SweepTweak.Desktop.exe') -Value $oldExe -Encoding ASCII
-    Set-Content -LiteralPath (Join-Path $appRuntimeWeb 'server.ps1') -Value $oldServer -Encoding ASCII
+    $oldWeb = 'OLD-WEB-CONTENT'
+    Copy-Item -LiteralPath "$env:SystemRoot\System32\where.exe" -Destination (Join-Path $app 'SweepTweak.Desktop.exe')
+    $oldExeHash = (Get-FileHash -LiteralPath (Join-Path $app 'SweepTweak.Desktop.exe') -Algorithm SHA256).Hash
+    Set-Content -LiteralPath (Join-Path $appRuntimeWeb 'app.js') -Value $oldWeb -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $app 'keep.txt') -Value 'KEEP-ME' -Encoding ASCII
 
-    Set-Content -LiteralPath (Join-Path $package 'SweepTweak.Desktop.exe') -Value 'NEW-EXE-CONTENT' -Encoding ASCII
+    Copy-Item -LiteralPath "$env:SystemRoot\System32\whoami.exe" -Destination (Join-Path $package 'SweepTweak.Desktop.exe')
     Set-Content -LiteralPath (Join-Path $package 'A-newfile.txt') -Value 'NEW-FILE' -Encoding ASCII
-    Set-Content -LiteralPath (Join-Path $pkgRuntimeWeb 'server.ps1') -Value 'NEW-SERVER-CONTENT' -Encoding ASCII
-    Set-Content -LiteralPath (Join-Path $pkgRuntimeEngine 'Engine.ps1') -Value 'NEW-ENGINE-CONTENT' -Encoding ASCII
+    Set-Content -LiteralPath (Join-Path $package 'runtime\web\app.js') -Value 'NEW-WEB-CONTENT' -Encoding ASCII
+    Set-Content -LiteralPath (Join-Path $pkgRuntimeEngine 'SweepTweak.Engine.exe') -Value 'NEW-ENGINE-CONTENT' -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $updates 'pending.json') -Value '{"package":"test","version":"0.0.0"}' -Encoding ASCII
-    [IO.File]::WriteAllText((Join-Path $package 'Update-Desktop.ps1'), [IO.File]::ReadAllText($helper), [Text.UTF8Encoding]::new($true))
 
-    $helperText = [IO.File]::ReadAllText($helper)
-    $filesMarker = '$files = @(Get-ChildItem -LiteralPath $source -Recurse -File -Force)'
-    $injected = $helperText.Replace($filesMarker, $filesMarker + '; Write-UpdateLog ("QA files=" + $files.Count)')
-    $insert = '$copied++; if ($copied -ge $files.Count) { throw ''QA injected copy failure'' }'
-    $injected = $injected.Replace('$copied++', $insert)
-    if ($injected -eq $helperText -or -not $injected.Contains('QA injected copy failure')) { throw 'Could not inject test failure into helper copy' }
-    $testHelper = Join-Path $tmp 'Update-Desktop.test.ps1'
-    [IO.File]::WriteAllText($testHelper, $injected, [Text.UTF8Encoding]::new($true))
+    # A destination that is a directory makes fs::copy fail after some files were copied,
+    # exercising the rollback path of the native updater.
+    New-Item -ItemType Directory -Force -Path (Join-Path $app 'blocked.txt') | Out-Null
+    Set-Content -LiteralPath (Join-Path $package 'blocked.txt') -Value 'BLOCK' -Encoding ASCII
+
     $logPath = Join-Path $data 'logs\rollback.log'
-
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $testHelper -ParentPid 999999 -Package $package -AppDir $app -DataDir $data -LogPath $logPath
-    $exitCode = $LASTEXITCODE
-    Check 'helper exits non-zero after injected failure' ($exitCode -ne 0)
+    $proc = Start-Process -FilePath $helper -ArgumentList @('--apply-update', '--parent-pid', '0', '--package', $package, '--app-dir', $app, '--data-dir', $data, '--log-path', $logPath) -PassThru -Wait -WindowStyle Hidden
+    $exitCode = $proc.ExitCode
+    Check 'helper exits non-zero after copy failure' ($exitCode -ne 0)
 
     $log = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Raw -Encoding UTF8 } else { '' }
     if ($log) { Write-Host ('HELPER LOG: ' + (($log -split '\r?\n' | Where-Object { $_.Trim() }) -join ' | ')) }
     Check 'log says rolling back' ($log -match 'rolling back update')
     Check 'rollback finished without errors' ($log -match 'rollback finished; restored=\d+; rollbackErrors=0')
-    Check 'old exe restored' ((Get-Content -LiteralPath (Join-Path $app 'SweepTweak.Desktop.exe') -Raw).Trim() -eq $oldExe)
-    Check 'old server restored' ((Get-Content -LiteralPath (Join-Path $appRuntimeWeb 'server.ps1') -Raw).Trim() -eq $oldServer)
+    Check 'old exe restored' ((Get-FileHash -LiteralPath (Join-Path $app 'SweepTweak.Desktop.exe') -Algorithm SHA256).Hash -eq $oldExeHash)
+    Check 'old web file restored' ((Get-Content -LiteralPath (Join-Path $appRuntimeWeb 'app.js') -Raw).Trim() -eq $oldWeb)
     Check 'new file removed' (-not (Test-Path -LiteralPath (Join-Path $app 'A-newfile.txt')))
-    Check 'not-yet-copied engine absent' (-not (Test-Path -LiteralPath (Join-Path $app 'runtime\engine\Engine.ps1')))
     Check 'unrelated file untouched' ((Get-Content -LiteralPath (Join-Path $app 'keep.txt') -Raw).Trim() -eq 'KEEP-ME')
     Check 'pending manifest removed' (-not (Test-Path -LiteralPath (Join-Path $updates 'pending.json')))
     Check 'pending package removed' (-not (Test-Path -LiteralPath $package))
@@ -67,12 +62,8 @@ try {
     $backup = Get-ChildItem -LiteralPath (Join-Path $data 'backup') -Directory -Filter 'update-desktop-*' -ErrorAction SilentlyContinue | Select-Object -First 1
     Check 'backup directory created' ($null -ne $backup)
     if ($backup) {
-        $backupFiles = @(Get-ChildItem -LiteralPath $backup.FullName -Recurse -File -ErrorAction SilentlyContinue)
-        $backupExe = @($backupFiles | Where-Object { $_.Name -eq 'SweepTweak.Desktop.exe' } | Select-Object -First 1)
-        if ($backupExe.Count -eq 0) {
-            Write-Host ('Backup files: ' + (($backupFiles | ForEach-Object { $_.FullName.Substring($backup.FullName.Length).TrimStart('\') }) -join ', ')) -ForegroundColor Yellow
-        }
-        Check 'backup has old exe' ($backupExe.Count -gt 0 -and ((Get-Content -LiteralPath $backupExe[0].FullName -Raw).Trim() -eq $oldExe))
+        $backupExe = Join-Path $backup.FullName 'SweepTweak.Desktop.exe'
+        Check 'backup has old exe' ((Test-Path -LiteralPath $backupExe) -and ((Get-FileHash -LiteralPath $backupExe -Algorithm SHA256).Hash -eq $oldExeHash))
     }
 }
 finally {

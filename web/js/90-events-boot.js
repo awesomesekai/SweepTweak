@@ -334,6 +334,8 @@
     if (qi) qi.addEventListener('click', quitApp);
     var sb = $('#server-stop-btn');
     if (sb) sb.addEventListener('click', quitApp);
+    var diskRun = $('#disk-opt-run');
+    if (diskRun) diskRun.addEventListener('click', optimizeSelectedDisk);
     var stoppedClose = $('#stopped-close');
     if (stoppedClose) stoppedClose.addEventListener('click', function () {
       try { window.close(); } catch (e) { }
@@ -357,7 +359,7 @@
 
   /* ---------------- boot ---------------- */
   var bootStartedAt = 0;
-  var BOOT_MIN_MS = 7000;
+  var BOOT_MIN_MS = 2200;
   var bootStatusTimer = 0;
 
   function startBootStatusRotator() {

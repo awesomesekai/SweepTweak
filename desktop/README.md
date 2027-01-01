@@ -13,10 +13,10 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 ## Что делает оболочка
 
-- Запускает `runtime\web\server.ps1 -DataDir <каталог данных>`.
+- Запускает `runtime\engine\SweepTweak.Engine.exe --data-dir <каталог данных>`.
 - Ждёт появления `runtime.json` и открывает полученный URL в WebView2.
 - При закрытии окна останавливает сервер через `/api/quit` и проверяет завершение процесса.
-- Скрывает элементы «Остановить сервер» внутри браузерного интерфейса — в desktop-режиме окно закрывается крестиком.
+- Скрывает элементы «Остановить сервер» внутри браузерного интерфейса; крестик сворачивает окно в системный трей, полный выход — через меню значка.
 - Внешние ссылки открывает в браузере по умолчанию.
 - Не показывает окно во время запуска: движок и WebView2 стартуют скрыто, затем окно показывается в финальном размере, а штатный boot splash держится минимум 7 секунд.
 - Не позволяет запустить второй экземпляр.
@@ -39,7 +39,7 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 - `SweepTweak.Desktop/` — исходники C#-оболочки.
 - `publish/` — локальная dev-сборка с `runtime\web`, `runtime\engine` и `runtime\CHANGELOG.md`.
-- `SweepTweak.Desktop/Update-Desktop.ps1` — helper, который применяет скачанное обновление после закрытия приложения и перезапускает новую версию.
+- Нативный updater — режим `SweepTweak.Engine.exe --apply-update`: применяет скачанное обновление после выхода приложения и перезапускает новую версию.
 
 ## Требования
 
@@ -49,6 +49,6 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 ## Ограничения
 
-- Установщик `SweepTweak-v1.6.0-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
-- Бэкенд остаётся на PowerShell и поставляется как sidecar.
-- Автообновление применяется при следующем закрытии приложения: заменяет exe, C#-оболочку, `runtime\web` и `runtime\engine`, затем перезапускает приложение.
+- Установщик `SweepTweak-v1.7.0-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
+- Бэкенд — нативный Rust-движок; PowerShell-исходники в релиз не входят.
+- После установки обновления приложение само закрывается, updater заменяет exe, C#-оболочку и `runtime\...` и запускает новую версию.

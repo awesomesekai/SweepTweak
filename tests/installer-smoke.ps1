@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$version = ([regex]::Match([IO.File]::ReadAllText((Join-Path $root 'engine\Engine.ps1')), '\$script:Version\s*=\s*''([^'']+)''')).Groups[1].Value
+$version = ([regex]::Match([IO.File]::ReadAllText((Join-Path $root 'rust\Cargo.toml')), '(?m)^\s*version\s*=\s*"([^"]+)"')).Groups[1].Value
 $setup = Join-Path $root ('dist\SweepTweak-v' + $version + '-Setup.exe')
 $tmp = Join-Path $env:TEMP ('sweeptweak-installer-' + [guid]::NewGuid().ToString('N'))
 $appDir = Join-Path $tmp 'SweepTweak'
@@ -38,8 +38,8 @@ try {
     ) -PassThru
     Check 'Installer exits 0' ((Wait-Exit $install) -eq 0)
     Check 'Installed exe exists' (Test-Path -LiteralPath (Join-Path $appDir 'SweepTweak.Desktop.exe'))
-    Check 'Installed runtime exists' (Test-Path -LiteralPath (Join-Path $appDir 'runtime\web\server.ps1'))
-    Check 'Installed engine exists' (Test-Path -LiteralPath (Join-Path $appDir 'runtime\engine\Engine.ps1'))
+    Check 'Installed Rust engine exists' (Test-Path -LiteralPath (Join-Path $appDir 'runtime\engine\SweepTweak.Engine.exe'))
+    Check 'No PowerShell runtime installed' (-not (Test-Path -LiteralPath (Join-Path $appDir 'runtime\web\server.ps1')) -and -not (Test-Path -LiteralPath (Join-Path $appDir 'runtime\engine\Engine.ps1')) -and -not (Test-Path -LiteralPath (Join-Path $appDir 'Update-Desktop.ps1')))
     Check 'Uninstaller exists' (Test-Path -LiteralPath (Join-Path $appDir 'unins000.exe'))
 
     $uninstaller = Join-Path $appDir 'unins000.exe'

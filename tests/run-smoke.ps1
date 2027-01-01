@@ -15,14 +15,14 @@ function Check([string]$Name, [bool]$Condition) {
 
 Push-Location $root
 try {
-    $engineText = [IO.File]::ReadAllText((Join-Path $root 'engine\Engine.ps1'))
-    if ($engineText -notmatch '\$script:Version\s*=\s*''([^'']+)''') { throw 'Version not found in engine\Engine.ps1' }
+    $cargoText = [IO.File]::ReadAllText((Join-Path $root 'rust\Cargo.toml'))
+    if ($cargoText -notmatch '(?m)^\s*version\s*=\s*"([^"]+)"') { throw 'Version not found in rust\Cargo.toml' }
     $version = [string]$Matches[1]
 
     foreach ($rel in @(
         'web\server.ps1', 'engine\Engine.ps1', 'engine\Tools.ps1', 'engine\Optimization.ps1',
         'engine\Targets.psd1', 'engine\Strings.psd1', 'tools\build-release.ps1',
-        'tools\sign-file.ps1', 'tools\build-web.ps1', 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'
+        'tools\sign-file.ps1', 'tools\build-web.ps1'
     )) {
         $bytes = [IO.File]::ReadAllBytes((Join-Path $root $rel))
         Check ('UTF-8 BOM: ' + $rel) ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
@@ -121,9 +121,11 @@ try {
     Check 'Graphite Optimization surfaces use matte colors' ($cssText -match 'html\[data-theme="dark"\]\[data-style="graphite"\] \.opt-side' -and $cssText -match 'html\[data-theme="light"\]\[data-style="graphite"\] \.opt-item' -and $cssText -match '--ok: #78b39e')
     Check 'Graphite covers remaining accent details' ($cssText.Contains('--g-text-2: var(--text-2);') -and $cssText.Contains('--g-text-3: var(--text-3);') -and $cssText.Contains('html[data-style="graphite"] .btn-primary') -and $cssText.Contains('html[data-style="graphite"] .segmented button.is-active') -and $cssText.Contains('html[data-style="graphite"] .switch-row input:checked + .switch') -and $cssText.Contains('html[data-style="graphite"] .row-meter > span') -and $cssText.Contains('html[data-style="graphite"] .compose > span'))
     Check 'Scanner trusts its own SweepTweak files' ($toolsText -match 'function Get-SweepTweakSelfRoots' -and $toolsText -match 'function Test-SweepTweakSelfPath' -and $toolsText -match 'Собственный файл SweepTweak' -and $toolsText -match 'Test-SweepTweakSelfPath -Path \$file\.FullName')
-    $helperText = [IO.File]::ReadAllText((Join-Path $root 'desktop\SweepTweak.Desktop\Update-Desktop.ps1'))
-    Check 'Updater has backup/rollback' ($helperText -match 'backupRoot' -and $helperText -match 'rollback finished')
-    Check 'Updater clears pending state' ($helperText -match 'Remove-PendingFiles')
+    $helperText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\update_helper.rs'))
+    $mainRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\main.rs'))
+    Check 'Native updater has backup/rollback' ($helperText -match 'backup_root' -and $helperText -match 'rolling back update')
+    Check 'Native updater clears pending state' ($helperText -match 'fn remove_pending')
+    Check 'Native updater mode is wired' ($mainRustText -match '--apply-update' -and $mainRustText -match 'update_helper::run')
 
     Check 'Update check is API-free capable (HTML fallback)' ($serverText -match 'function Get-ReleaseInfoFallback' -and $serverText -match 'releases/latest' -and $serverText -match 'expanded_assets' -and $serverText -match 'Prefer public release pages')
     $optDataText = [IO.File]::ReadAllText((Join-Path $root 'web\optimize-data.js'))
@@ -170,7 +172,7 @@ try {
     } else {
         Write-Host 'SKIP Release notes hash check: dist\RELEASE_NOTES.md is not in a clean checkout' -ForegroundColor Yellow
     }
-    foreach ($signedArtifact in @($setup, (Join-Path $root ('dist\SweepTweak-v' + $version + '\SweepTweak.Desktop.exe')))) {
+    foreach ($signedArtifact in @($setup, (Join-Path $root ('dist\SweepTweak-v' + $version + '\SweepTweak.Desktop.exe')), (Join-Path $root ('dist\SweepTweak-v' + $version + '\runtime\engine\SweepTweak.Engine.exe')))) {
         $sig = Get-AuthenticodeSignature -LiteralPath $signedArtifact
         Check ('Signed: ' + (Split-Path -Leaf $signedArtifact)) ($sig.SignatureType -eq 'Authenticode' -and $null -ne $sig.SignerCertificate)
     }
@@ -182,22 +184,21 @@ try {
         $base = 'SweepTweak-v' + $version + '\'
         foreach ($rel in @(
             'SweepTweak.Desktop.exe',
-            'runtime\web\server.ps1',
             'runtime\web\redesign.css',
             'runtime\web\app.js',
-            'runtime\engine\Engine.ps1',
-            'Update-Desktop.ps1',
-            'web\server.ps1',
-            'engine\Engine.ps1'
+            'runtime\web\index.html',
+            'runtime\engine\SweepTweak.Engine.exe',
+            'CHANGELOG.md',
+            'README.md'
         )) {
             Check ('ZIP contains ' + $rel) ($names -contains ($base + $rel))
         }
+        $psEntries = @($names | Where-Object { $_ -match '\.(ps1|psd1|psm1)$' })
+        Check 'ZIP contains no PowerShell runtime' ($psEntries.Count -eq 0)
         foreach ($pair in @(
-            @('runtime\web\server.ps1', 'web\server.ps1'),
             @('runtime\web\app.js', 'web\app.js'),
             @('runtime\web\redesign.css', 'web\redesign.css'),
-            @('runtime\web\index.html', 'web\index.html'),
-            @('runtime\engine\Engine.ps1', 'engine\Engine.ps1')
+            @('runtime\web\index.html', 'web\index.html')
         )) {
             $entry = $archive.GetEntry($base + $pair[0])
             $entryHash = ''

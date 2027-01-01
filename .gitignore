@@ -31,3 +31,11 @@ desktop/**/obj/
 desktop/preview-data/webview2/
 desktop/publish/desktop.log
 desktop/**/data/
+
+# Rust build output and local test profiles
+rust/target/
+rust-test-profile/
+rust-app-test-profile/
+tests/.rollback-tmp-*/
+tests/rollback-debug/
+updater-test/

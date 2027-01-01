@@ -1,4 +1,4 @@
-# Что куда загружать — SweepTweak 1.6.0
+# Что куда загружать — SweepTweak 1.7.0
 
 ## 1. В репозиторий (ветка `main`)
 
@@ -7,10 +7,10 @@
 - `.github/workflows/ci.yml`
 - `desktop/SweepTweak.Desktop/` — исходники C# (без `bin/`, `obj/`)
 - `desktop/README.md`, `desktop/SweepTweak-Desktop.bat`
-- `engine/` — `Engine.ps1`, `Optimization.ps1`, `Strings.psd1`, `Targets.psd1`, `Tools.ps1`
+- `rust/` — исходники Rust-ядра (`Cargo.toml`, `Cargo.lock`, `src/`)
 - `tests/` — `run-smoke.ps1`, `rollback-smoke.ps1`, `installer-smoke.ps1`, `check-optimization-catalog.mjs`
 - `tools/build-release.ps1`, `tools/build-web.ps1`, `tools/sign-file.ps1`, `tools/installer/SweepTweak.iss`
-- `web/` — все файлы интерфейса и `server.ps1`
+- `web/` — все файлы интерфейса
 - `.gitignore`, `CHANGELOG.md`, `LICENSE`, `README.md`, `SweepTweak.bat`, `UPLOAD_GUIDE.md`
 
 **Не загружать в репозиторий:**
@@ -24,25 +24,25 @@
 Если загружаешь через git/GitHub Desktop, `.gitignore` уже исключает всё лишнее.
 Если через веб-интерфейс GitHub — выбирай только перечисленные файлы и папки.
 
-## 2. В GitHub Release (`v1.6.0`)
+## 2. В GitHub Release (`v1.7.0`)
 
 1. Открой репозиторий → **Releases** → **Draft a new release**.
-2. Tag: `v1.6.0` (Create new tag on publish). Title: `SweepTweak 1.6.0`.
+2. Tag: `v1.7.0` (Create new tag on publish). Title: `SweepTweak 1.7.0`.
 3. В поле описания вставь текст из `dist/RELEASE_BODY.md`.
 4. В разделе **Attach binaries** загрузи **ровно эти 4 файла** из `dist/github-release/`:
-   - `SweepTweak-v1.6.0-Setup.exe`
-   - `SweepTweak-v1.6.0.zip`
-   - `SweepTweak-v1.6.0-Setup.exe.sha256`
-   - `SweepTweak-v1.6.0.zip.sha256`
+   - `SweepTweak-v1.7.0-Setup.exe`
+   - `SweepTweak-v1.7.0.zip`
+   - `SweepTweak-v1.7.0-Setup.exe.sha256`
+   - `SweepTweak-v1.7.0.zip.sha256`
 5. Опубликуй релиз.
 
 В Release **не загружать**: исходники, `SweepTweak.Desktop.exe` по отдельности,
-распакованную папку `SweepTweak-v1.6.0/`, `tools/installer/*.exe`.
+распакованную папку `SweepTweak-v1.7.0/`, `tools/installer/*.exe`.
 
 ## 3. После публикации
 
 - Открой вкладку **Actions** — CI должен собрать, подписать и прогнать smoke-тесты.
-- Проверь обновление на копии 1.1.1: она должна увидеть 1.6.0, скачать ZIP и
+- Проверь обновление на копии 1.1.1: она должна увидеть 1.7.0, скачать ZIP и
   после перезапуска автоматически открыть окно SweepTweak Desktop.
 
 ## Важно про подпись

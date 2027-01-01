@@ -1,0 +1,17 @@
+[package]
+name = "sweeptweak-engine"
+version = "1.7.0"
+edition = "2021"
+description = "SweepTweak local native engine"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+winreg = "0.55"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_Security", "Win32_System_Console", "Win32_Globalization"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rand = "0.8"
+ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
+native-tls = "0.2"
