@@ -131,6 +131,8 @@ try {
     $avRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\av.rs'))
     $updateRustText = [IO.File]::ReadAllText((Join-Path $root 'rust\src\update.rs'))
     Check 'Speedtest uses 12 download and 12 upload streams' ($speedRustText -match 'let down_streams = 12usize;' -and $speedRustText -match 'let up_streams = 12usize;')
+    Check 'Speedtest download is continuous streaming with window median' ($speedRustText -match 'down_deadline' -and $speedRustText -match 'trimmed_median' -and $speedRustText -match 'VecDeque' -and $speedRustText -notmatch 'down_chunk')
+    Check 'Speedtest upload uses adaptive chunk sizes' ($speedRustText -match 'let up_min_chunk: usize = 64 \* 1024;' -and $speedRustText -match 'let up_max_chunk: usize = 8 \* 1024 \* 1024;' -and $speedRustText -match 'req_secs < 0\.35')
     Check 'AV refuses misleading partial folder scans' ($avRustText -match 'selected\.len\(\) as u64 != total' -and $avRustText -match 'Полная проверка диска отключена')
     Check 'Updater prefers exact release ZIP over legacy bridge' ($updateRustText -match 'SweepTweak-v\{tag\}\.zip' -and $updateRustText -match 'legacy')
     Check 'Legacy upgrade stubs are cleaned at startup' ($mainRustText -match 'LEGACY_STUB_MARKER' -and $mainRustText -match 'cleanup_legacy_update_stubs')

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$helper = Join-Path $root 'dist\SweepTweak-v1.7.1\runtime\engine\SweepTweak.Engine.exe'
+$helper = Join-Path $root 'dist\SweepTweak-v1.7.2\runtime\engine\SweepTweak.Engine.exe'
 if (-not (Test-Path -LiteralPath $helper)) { $helper = Join-Path $root 'rust\target\release\sweeptweak-engine.exe' }
 $tmp = Join-Path $root ('tests\.rollback-tmp-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $failed = 0

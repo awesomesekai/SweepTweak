@@ -1,6 +1,8 @@
 use crate::App;
 use serde_json::{json, Value};
+use std::collections::VecDeque;
 use std::io::Read;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -40,12 +42,21 @@ fn get_bytes(agent: &ureq::Agent, url: &str, extra: &[(&str, &str)], max: Option
     Ok(out)
 }
 
-fn median_of_tail(samples: &[f64], skip_first: bool, max_tail: usize) -> Option<f64> {
-    if samples.is_empty() { return None; }
-    let mut usable: Vec<f64> = if skip_first && samples.len() > 1 { samples[1..].to_vec() } else { samples.to_vec() };
-    if usable.len() > max_tail { usable = usable[usable.len() - max_tail..].to_vec(); }
-    usable.sort_by(|a, b| a.total_cmp(b));
-    Some(usable[usable.len() / 2])
+fn median_f64(v: &[f64]) -> Option<f64> {
+    if v.is_empty() { return None; }
+    let mut s = v.to_vec();
+    s.sort_by(|a, b| a.total_cmp(b));
+    Some(s[s.len() / 2])
+}
+
+/// Yandex's getResultSpeed(): trim 10 values on each side when there are
+/// enough samples (26+), otherwise trim symmetrically while keeping 6.
+fn trimmed_median(samples: &[f64]) -> Option<f64> {
+    let len = samples.len();
+    if len == 0 { return None; }
+    let trim = if len >= 26 { 10usize } else if len > 6 { ((len as f64 - 6.0) / 2.0).round() as usize } else { 0 };
+    let trim = trim.min(len / 2);
+    median_f64(&samples[trim..len - trim])
 }
 
 fn latency_stat(vals: &[f64]) -> Value {
@@ -115,137 +126,180 @@ pub fn run(app: &Arc<App>, job: &Arc<Mutex<Value>>) -> Result<Value, String> {
     let mut http = ping_obj.clone();
     if let Some(o) = http.as_object_mut() { o.remove("source"); }
 
-    // Download: 6 parallel workers take 4MB ranges from the 50MB probes for up to 8 seconds.
+    // ---- Download: 12 continuous Yandex 50MB streams (no Range) for up to 8s.
+    // Speed is the median of 3-second sliding-window samples, trimmed like
+    // Yandex getResultSpeed(), instead of an average of per-round timings.
     let all_down_urls: Vec<String> = probes["download"]["probes"].as_array().into_iter().flatten()
         .filter_map(|p| p["url"].as_str().filter(|u| !u.is_empty()).map(str::to_string)).collect();
     let big_down_urls: Vec<String> = all_down_urls.iter().filter(|u| u.contains("50mb")).cloned().collect();
-    // The old build rotated over 50mb and 100kb probes, so only 3 of its 6
-    // workers actually downloaded a large file. Keep all 12 streams on 50mb.
     let down_urls: Vec<String> = if big_down_urls.is_empty() { all_down_urls } else { big_down_urls };
     if down_urls.is_empty() { return Err("Яндекс.Интернетометр не вернул download-пробы.".into()); }
-    // More download streams than the old PowerShell build (6) so fast
-    // connections (300-1000 Mbps) are saturated reliably.
     let down_streams = 12usize;
-    let down_chunk: usize = 4 * 1024 * 1024;
-    let down_max: usize = 768 * 1024 * 1024;
+    let down_max: u64 = 768 * 1024 * 1024;
     let down_target = 8.0f64;
-    let mut warm_seen: Vec<String> = Vec::new();
-    for du in &down_urls {
-        if warm_seen.contains(du) { continue; }
-        warm_seen.push(du.clone());
-        let warm_range = if du.contains("100kb") { None } else { Some(("Range", "bytes=0-0")) };
-        let extra: Vec<(&str, &str)> = warm_range.into_iter().chain(std::iter::once(("User-Agent", UA))).collect();
-        let _ = get_bytes(&agent, du, &extra, Some(1024 * 1024));
-    }
+    let down_start = Instant::now();
+    let down_deadline = down_start + Duration::from_secs_f64(down_target);
+    let down_total_arc = Arc::new(AtomicU64::new(0));
+    let mut down_window: Vec<f64> = Vec::new();
+    let mut down_errors: Vec<String> = Vec::new();
+    let down_agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout_read(Duration::from_secs(5))
+        .timeout_write(Duration::from_secs(10))
+        .timeout(Duration::from_secs(12))
+        .tls_connector(Arc::clone(&connector))
+        .build();
     set_live(job, "download", json!({"ping": ping_obj, "download": {}}));
-    let down_sw = Instant::now();
-    let mut down_total = 0usize;
-    let mut down_count = 0usize;
-    let mut down_samples: Vec<f64> = Vec::new();
-    let mut down_start = 0usize;
-    while down_sw.elapsed().as_secs_f64() < down_target && (down_total + down_streams * down_chunk) <= down_max && down_count < 80 {
-        let round_sw = Instant::now();
-        let start_value = down_start;
-        let results: Vec<Result<usize, String>> = thread::scope(|scope| {
-            let mut handles = Vec::new();
-            let agent_ref = &agent;
-            for s in 0..down_streams {
-                let url = down_urls[s % down_urls.len()].as_str();
-                let stream_start = (start_value + s * down_chunk) % (50 * 1024 * 1024);
-                let range = format!("bytes={}-{}", stream_start, stream_start + down_chunk - 1);
-                handles.push(scope.spawn(move || -> Result<usize, String> {
-                    let mut req = agent_ref.get(url).set("User-Agent", UA).set("Referer", REFERER);
-                    if !range.is_empty() { req = req.set("Range", &range); }
-                    let resp = req.call().map_err(|e| format!("Не удалось измерить загрузку: {e}"))?;
-                    if resp.status() != 206 { return Err(format!("Яндекс CDN не принял Range-запрос (HTTP {})", resp.status())); }
-                    let mut bytes = Vec::with_capacity(down_chunk);
-                    resp.into_reader().take(down_chunk as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("Не удалось измерить загрузку: {e}"))?;
-                    if bytes.len() > down_chunk { return Err("Яндекс CDN вернул больше запрошенного Range-блока.".into()); }
-                    if bytes.is_empty() { return Err("Яндекс CDN вернул пустой ответ загрузки.".into()); }
-                    Ok(bytes.len())
+    thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for s in 0..down_streams {
+            let url = down_urls[s % down_urls.len()].clone();
+            let total = Arc::clone(&down_total_arc);
+            let agent_ref = &down_agent;
+            handles.push(scope.spawn(move || -> Result<u64, String> {
+                let mut own = 0u64;
+                while Instant::now() < down_deadline && total.load(Ordering::Relaxed) < down_max {
+                    let resp = agent_ref.get(&url).set("User-Agent", UA).set("Referer", REFERER).call()
+                        .map_err(|e| format!("Не удалось измерить загрузку: {e}"))?;
+                    let status = resp.status();
+                    if status != 200 && status != 206 { return Err(format!("Неожиданный HTTP {status} при загрузке.")); }
+                    let mut reader = resp.into_reader();
+                    let mut buf = [0u8; 65536];
+                    loop {
+                        if Instant::now() >= down_deadline || total.load(Ordering::Relaxed) >= down_max { break; }
+                        let n = reader.read(&mut buf).map_err(|e| format!("Не удалось измерить загрузку: {e}"))?;
+                        if n == 0 { break; }
+                        total.fetch_add(n as u64, Ordering::Relaxed);
+                        own += n as u64;
+                        if total.load(Ordering::Relaxed) >= down_max { break; }
+                    }
+                }
+                Ok(own)
+            }));
+        }
+        let mut hist: VecDeque<(Instant, u64)> = VecDeque::new();
+        hist.push_back((down_start, 0));
+        let mut last_live = Instant::now() - Duration::from_secs(1);
+        loop {
+            if !handles.iter().any(|h| !h.is_finished()) { break; }
+            thread::sleep(Duration::from_millis(150));
+            let now = Instant::now();
+            let tot = down_total_arc.load(Ordering::Relaxed);
+            hist.push_back((now, tot));
+            while hist.len() > 2 && now.duration_since(hist[1].0).as_secs_f64() >= 3.0 { hist.pop_front(); }
+            let (base_t, base_b) = hist.front().copied().unwrap_or((down_start, 0));
+            let wt = now.duration_since(base_t).as_secs_f64();
+            let current = if wt > 0.0 { (tot.saturating_sub(base_b)) as f64 * 8.0 / wt / 1_000_000.0 } else { 0.0 };
+            let elapsed = now.duration_since(down_start).as_secs_f64();
+            if elapsed >= 1.0 { down_window.push(current); }
+            if now.duration_since(last_live) >= Duration::from_millis(250) {
+                last_live = now;
+                set_live(job, "download", json!({
+                    "ping": ping_obj,
+                    "download": {"mbps": r2(current), "bytes": tot, "seconds": r2(elapsed), "streams": down_streams}
                 }));
             }
-            handles.into_iter().map(|h| h.join().unwrap_or_else(|_| Err("download worker failed".into()))).collect()
-        });
-        let mut got = 0usize;
-        for r in results { got += r?; }
-        let round_elapsed = round_sw.elapsed().as_secs_f64();
-        if round_elapsed <= 0.0 { return Err("Не удалось определить время загрузки.".into()); }
-        down_total += got;
-        down_count += 1;
-        down_samples.push(got as f64 * 8.0 / round_elapsed / 1_000_000.0);
-        down_start += down_streams * down_chunk;
-        if down_start + down_chunk > 50 * 1024 * 1024 { down_start = 0; }
-        let elapsed = down_sw.elapsed().as_secs_f64();
-        let live_mbps = r2(down_total as f64 * 8.0 / elapsed / 1_000_000.0);
-        set_live(job, "download", json!({
-            "ping": ping_obj,
-            "download": {"mbps": live_mbps, "bytes": down_total, "seconds": r2(elapsed)}
-        }));
-    }
-    let down_sec = down_sw.elapsed().as_secs_f64();
-    if down_total == 0 || down_sec <= 0.0 { return Err("Не удалось измерить загрузку через Яндекс CDN.".into()); }
-    let down_mbps = r2(median_of_tail(&down_samples, true, 6).unwrap_or(down_total as f64 * 8.0 / down_sec / 1_000_000.0));
-    let down_sec = r2(down_sec);
-    let live_download = json!({"mbps": down_mbps, "bytes": down_total, "seconds": down_sec, "samples": down_count, "streams": down_streams});
+        }
+        for h in handles {
+            match h.join() {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => down_errors.push(e),
+                Err(_) => down_errors.push("download worker failed".into()),
+            }
+        }
+    });
+    let elapsed = down_start.elapsed().as_secs_f64();
+    let down_total = down_total_arc.load(Ordering::Relaxed);
+    if down_total == 0 { return Err(down_errors.into_iter().next().unwrap_or("Не удалось измерить загрузку через Яндекс CDN.".into())); }
+    let down_mbps = r2(trimmed_median(&down_window).unwrap_or(down_total as f64 * 8.0 / elapsed / 1_000_000.0));
+    let down_sec = r2(elapsed);
+    let down_count = down_window.len();
+    let down_object = json!({"mbps": down_mbps, "bytes": down_total, "seconds": down_sec, "samples": down_count, "streams": down_streams});
 
-    // Upload: same Yandex upload endpoints, 6 parallel streams of 8MB for up to 8 seconds.
+    // ---- Upload: 12 persistent streams, adaptive chunk (64KB -> 8MB) so each
+    // request stays responsive; 3s sliding-window median after trimming.
     let up_urls: Vec<String> = probes["upload"]["probes"].as_array().into_iter().flatten()
         .filter(|p| p["postUrl"].as_str().map(|u| !u.is_empty()).unwrap_or(false) && p["size"].as_u64().unwrap_or(0) > 20000)
         .filter_map(|p| p["postUrl"].as_str().map(str::to_string)).collect();
     if up_urls.is_empty() { return Err("Яндекс.Интернетометр не вернул upload-пробы.".into()); }
-    // Same 12-way concurrency as download: the old 6 upload streams could not
-    // saturate fast uplinks (the same issue the download side had at 600 Mbps).
     let up_streams = 12usize;
-    let up_chunk: usize = 8 * 1024 * 1024;
-    let up_max: usize = 768 * 1024 * 1024;
+    let up_min_chunk: usize = 64 * 1024;
+    let up_max_chunk: usize = 8 * 1024 * 1024;
+    let up_max: u64 = 768 * 1024 * 1024;
     let up_target = 8.0f64;
-    let up_buffer = Arc::new(vec![0u8; up_chunk]);
-    set_live(job, "upload", json!({"ping": ping_obj, "download": live_download, "upload": {}}));
-    let up_sw = Instant::now();
-    let mut up_total = 0usize;
-    let mut up_count = 0usize;
-    let mut up_samples: Vec<f64> = Vec::new();
-    while up_sw.elapsed().as_secs_f64() < up_target && (up_total + up_streams * up_chunk) <= up_max && up_count < 80 {
-        let round_sw = Instant::now();
-        let results: Vec<Result<usize, String>> = thread::scope(|scope| {
-            let mut handles = Vec::new();
+    let up_buffer = Arc::new(vec![0u8; up_max_chunk]);
+    let up_total_arc = Arc::new(AtomicU64::new(0));
+    let up_start = Instant::now();
+    let up_deadline = up_start + Duration::from_secs_f64(up_target);
+    let mut up_window: Vec<f64> = Vec::new();
+    let mut up_errors: Vec<String> = Vec::new();
+    set_live(job, "upload", json!({"ping": ping_obj, "download": down_object, "upload": {}}));
+    thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for s in 0..up_streams {
+            let url = up_urls[s % up_urls.len()].clone();
+            let total = Arc::clone(&up_total_arc);
+            let buf = Arc::clone(&up_buffer);
             let agent_ref = &agent;
-            for s in 0..up_streams {
-                let url = up_urls[s % up_urls.len()].as_str();
-                let buf = Arc::clone(&up_buffer);
-                handles.push(scope.spawn(move || -> Result<usize, String> {
-                    let resp = agent_ref.post(url).set("User-Agent", UA).set("Content-Type", "application/octet-stream")
-                        .send_bytes(&buf).map_err(|e| format!("Не удалось измерить отдачу: {e}"))?;
+            handles.push(scope.spawn(move || -> Result<u64, String> {
+                let mut own = 0u64;
+                let mut chunk = up_min_chunk;
+                while Instant::now() < up_deadline && total.load(Ordering::Relaxed) < up_max {
+                    let req_start = Instant::now();
+                    let resp = agent_ref.post(&url).set("User-Agent", UA).set("Content-Type", "application/octet-stream")
+                        .send_bytes(&buf[..chunk]).map_err(|e| format!("Не удалось измерить отдачу: {e}"))?;
                     let _ = read_all(resp);
-                    Ok(buf.len())
+                    total.fetch_add(chunk as u64, Ordering::Relaxed);
+                    own += chunk as u64;
+                    let req_secs = req_start.elapsed().as_secs_f64();
+                    if req_secs < 0.35 { chunk = (chunk * 2).min(up_max_chunk); }
+                    else if req_secs > 1.2 { chunk = (chunk / 2).max(up_min_chunk); }
+                }
+                Ok(own)
+            }));
+        }
+        let mut hist: VecDeque<(Instant, u64)> = VecDeque::new();
+        hist.push_back((up_start, 0));
+        let mut last_live = Instant::now() - Duration::from_secs(1);
+        loop {
+            if !handles.iter().any(|h| !h.is_finished()) { break; }
+            thread::sleep(Duration::from_millis(150));
+            let now = Instant::now();
+            let tot = up_total_arc.load(Ordering::Relaxed);
+            hist.push_back((now, tot));
+            while hist.len() > 2 && now.duration_since(hist[1].0).as_secs_f64() >= 3.0 { hist.pop_front(); }
+            let (base_t, base_b) = hist.front().copied().unwrap_or((up_start, 0));
+            let wt = now.duration_since(base_t).as_secs_f64();
+            let current = if wt > 0.0 { (tot.saturating_sub(base_b)) as f64 * 8.0 / wt / 1_000_000.0 } else { 0.0 };
+            let elapsed = now.duration_since(up_start).as_secs_f64();
+            if elapsed >= 1.0 { up_window.push(current); }
+            if now.duration_since(last_live) >= Duration::from_millis(250) {
+                last_live = now;
+                set_live(job, "upload", json!({
+                    "ping": ping_obj, "download": down_object,
+                    "upload": {"mbps": r2(current), "bytes": tot, "seconds": r2(elapsed), "streams": up_streams}
                 }));
             }
-            handles.into_iter().map(|h| h.join().unwrap_or_else(|_| Err("upload worker failed".into()))).collect()
-        });
-        let mut got = 0usize;
-        for r in results { got += r?; }
-        let round_elapsed = round_sw.elapsed().as_secs_f64();
-        if round_elapsed <= 0.0 { return Err("Не удалось определить время отдачи.".into()); }
-        up_total += got;
-        up_count += 1;
-        up_samples.push(got as f64 * 8.0 / round_elapsed / 1_000_000.0);
-        let elapsed = up_sw.elapsed().as_secs_f64();
-        let live_mbps = r2(up_total as f64 * 8.0 / elapsed / 1_000_000.0);
-        set_live(job, "upload", json!({
-            "ping": ping_obj, "download": live_download,
-            "upload": {"mbps": live_mbps, "bytes": up_total, "seconds": r2(elapsed)}
-        }));
-    }
-    let up_sec = up_sw.elapsed().as_secs_f64();
-    if up_total == 0 || up_sec <= 0.0 { return Err("Не удалось измерить отдачу через Яндекс CDN.".into()); }
-    let up_mbps = r2(median_of_tail(&up_samples, true, 4).unwrap_or(up_total as f64 * 8.0 / up_sec / 1_000_000.0));
-    let up_sec = r2(up_sec);
+        }
+        for h in handles {
+            match h.join() {
+                Ok(Ok(_)) => {}
+                Ok(Err(e)) => up_errors.push(e),
+                Err(_) => up_errors.push("upload worker failed".into()),
+            }
+        }
+    });
+    let up_elapsed = up_start.elapsed().as_secs_f64();
+    let up_total = up_total_arc.load(Ordering::Relaxed);
+    if up_total == 0 { return Err(up_errors.into_iter().next().unwrap_or("Не удалось измерить отдачу через Яндекс CDN.".into())); }
+    let up_mbps = r2(trimmed_median(&up_window).unwrap_or(up_total as f64 * 8.0 / up_elapsed / 1_000_000.0));
+    let up_sec = r2(up_elapsed);
+    let up_count = up_window.len();
     let upload = json!({"mbps": up_mbps, "bytes": up_total, "seconds": up_sec, "samples": up_count, "streams": up_streams});
-    set_live(job, "info", json!({"ping": ping_obj, "download": live_download, "upload": upload}));
+    set_live(job, "info", json!({"ping": ping_obj, "download": down_object, "upload": upload}));
 
     let mut connection = json!({"ip":"","provider":"","city":"","region":"","country":"","colo":host_of(&best_url),"protocol":"HTTPS","server":"Yandex CDN"});
-    let info_agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout_read(Duration::from_secs(8)).tls_connector(connector).build();
+    let info_agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(8)).timeout_read(Duration::from_secs(8)).timeout(Duration::from_secs(10)).tls_connector(connector).build();
     if let Ok(bytes) = get_bytes(&info_agent, "https://ipinfo.io/json", &[("User-Agent", UA)], Some(1024 * 1024)) {
         if let Ok(v) = serde_json::from_slice::<Value>(&bytes) {
             for (dst, src) in [("ip","ip"), ("provider","org"), ("city","city"), ("region","region"), ("country","country")] {
@@ -256,7 +310,7 @@ pub fn run(app: &Arc<App>, job: &Arc<Mutex<Value>>) -> Result<Value, String> {
 
     let result = json!({
         "ok": true, "at": chrono::Utc::now().to_rfc3339(), "durationMs": started.elapsed().as_millis() as u64,
-        "ping": ping_obj, "http": http, "download": live_download, "upload": upload, "connection": connection,
+        "ping": ping_obj, "http": http, "download": down_object, "upload": upload, "connection": connection,
     });
     let _ = std::fs::write(app.data_dir.join("speedtest.json"), serde_json::to_string(&result).unwrap_or_default());
     Ok(result)

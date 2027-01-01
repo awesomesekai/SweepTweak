@@ -49,6 +49,6 @@ dotnet publish .\desktop\SweepTweak.Desktop\SweepTweak.Desktop.csproj -c Release
 
 ## Ограничения
 
-- Установщик `SweepTweak-v1.7.1-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
+- Установщик `SweepTweak-v1.7.2-Setup.exe` есть (исходник — `tools\installer\SweepTweak.iss`), но подпись — самоподписанный dev-сертификат: Windows покажет предупреждение о неизвестном издателе. Portable-папка/ZIP также доступны.
 - Бэкенд — нативный Rust-движок; PowerShell-исходники в релиз не входят.
 - После установки обновления приложение само закрывается, updater заменяет exe, C#-оболочку и `runtime\...` и запускает новую версию.
