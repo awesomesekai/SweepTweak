@@ -8,8 +8,7 @@
 //! Files are never executed and are opened read-only. The only external
 //! processes are `curl.exe` (fixed feeds/reputation endpoints and the
 //! user-supplied URL after validation) and `tar.exe -tf` (ZIP listing).
-//! No new crate dependencies are used.
-
+use rayon::prelude::*;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -28,7 +27,7 @@ const HASH_LOOKUP_FOLDER_MAX: usize = 8;
 const SMALL_PE_BYTES: u64 = 2048;
 const MAX_FOLDER_HASH_BYTES: u64 = 200 * 1024 * 1024;
 const CURL_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
-const SWEEPTWEAK_UA: &str = "SweepTweak/1.7.2";
+const SWEEPTWEAK_UA: &str = "SweepTweak/1.7.3";
 
 const PE_EXTS: &[&str] = &[".exe", ".dll", ".scr", ".sys", ".ocx", ".cpl", ".com", ".efi", ".mui", ".ax"];
 const SCRIPT_EXTS: &[&str] = &[".ps1", ".psm1", ".bat", ".cmd", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta"];
@@ -313,16 +312,9 @@ pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
         ));
     }
 
-    let mut detections: Vec<Detection> = Vec::new();
-    let mut errors: u64 = 0;
-    let mut own_files: u64 = 0;
-    // (path, number of content/archive findings)
-    let mut candidates: Vec<(PathBuf, usize)> = Vec::new();
-
-    for p in &selected {
+    let outcomes: Vec<(u64, u64, Vec<Detection>, Option<(PathBuf, usize)>)> = selected.par_iter().map(|p| {
         if is_own_exe(p) {
-            own_files += 1;
-            continue;
+            return (1, 0, Vec::new(), None);
         }
         let name = match p.file_name() {
             Some(n) => n.to_string_lossy().to_string(),
@@ -331,17 +323,11 @@ pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
         let ext = extension_lower(p);
         let size = match fs::metadata(p) {
             Ok(m) if m.is_file() => m.len(),
-            _ => {
-                errors += 1;
-                continue;
-            }
+            _ => return (0, 1, Vec::new(), None),
         };
         let bytes = match read_prefix(p, FOLDER_CONTENT_BYTES) {
             Ok(b) => b,
-            Err(_) => {
-                errors += 1;
-                continue;
-            }
+            Err(_) => return (0, 1, Vec::new(), None),
         };
         let mut findings = content_findings(&bytes, &name, &ext, size);
         if ext == ".zip" && size <= MAX_FOLDER_HASH_BYTES {
@@ -352,16 +338,27 @@ pub fn scan_folder(_data_dir: &Path, path: &str) -> Result<Value, String> {
                 }
             }
         }
+        let mut out: Vec<Detection> = Vec::new();
         for f in &findings {
-            detections.push(det(
+            out.push(det(
                 "SweepTweak Heuristics",
                 f.severity,
                 format!("{} — {}", f.name, name),
             ));
         }
-        if !findings.is_empty() || is_hash_candidate_ext(&ext) {
-            candidates.push((p.clone(), findings.len()));
-        }
+        let candidate = if !findings.is_empty() || is_hash_candidate_ext(&ext) { Some((p.clone(), findings.len())) } else { None };
+        (0, 0, out, candidate)
+    }).collect();
+    let mut detections: Vec<Detection> = Vec::new();
+    let mut errors: u64 = 0;
+    let mut own_files: u64 = 0;
+    // (path, number of content/archive findings)
+    let mut candidates: Vec<(PathBuf, usize)> = Vec::new();
+    for (own, err, dets, candidate) in outcomes {
+        own_files += own;
+        errors += err;
+        detections.extend(dets);
+        if let Some(c) = candidate { candidates.push(c); }
     }
 
     // Files with local findings are looked up first; stable sort keeps the

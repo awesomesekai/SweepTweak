@@ -120,7 +120,7 @@ Move-Item -LiteralPath $releaseDir -Destination $finalDir
 try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 
 # Legacy bridge for 1.6.0 only: its PowerShell updater requires these two
-# files to accept a package. They are NOT part of the main ZIP; the 1.7.2
+# files to accept a package. They are NOT part of the main ZIP; the 1.7.3
 # engine deletes them on first start after the bridge update.
 $legacyName = $releaseName + '-legacy-from-1.6'
 $legacyZip = Join-Path $distDir ($legacyName + '.zip')
@@ -131,7 +131,7 @@ if ((Test-Path -LiteralPath $legacyWeb) -or (Test-Path -LiteralPath $legacyEngin
 }
 if (Test-Path -LiteralPath $legacyZip) { Remove-Item -LiteralPath $legacyZip -Force }
 $stubMarker = 'SweepTweak legacy update compatibility stub'
-[IO.File]::WriteAllText($legacyWeb, "# $stubMarker.`r`n# Safe to delete; SweepTweak 1.7.2 removes this on first launch.`r`n", [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($legacyWeb, "# $stubMarker.`r`n# Safe to delete; SweepTweak 1.7.3 removes this on first launch.`r`n", [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText($legacyEngine, "# $stubMarker.`r`n`$script:Version = '$version'`r`n", [Text.UTF8Encoding]::new($false))
 try {
     Compress-Archive -LiteralPath $finalDir -DestinationPath $legacyZip -CompressionLevel Optimal

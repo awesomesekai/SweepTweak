@@ -2,6 +2,7 @@ use crate::jobs::path_size;
 use crate::state;
 use crate::util;
 use chrono::TimeZone;
+use rayon::prelude::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -88,13 +89,13 @@ pub fn top_folders(top: usize) -> Vec<Value> {
     }
     for d in state::drive_list() { roots.push(PathBuf::from(format!("{}\\", d.drive))); }
     roots.sort(); roots.dedup();
-    let mut rows: Vec<(String, i64)> = Vec::new();
-    for root in roots {
-        for dir in dirs_in(&root) {
-            let sz = path_size(&dir);
-            if sz > 0 { rows.push((dir.to_string_lossy().to_string(), sz)); }
-        }
-    }
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for root in &roots { dirs.extend(dirs_in(root)); }
+    dirs.sort(); dirs.dedup();
+    let mut rows: Vec<(String, i64)> = dirs.par_iter().filter_map(|dir| {
+        let sz = path_size(dir);
+        if sz > 0 { Some((dir.to_string_lossy().to_string(), sz)) } else { None }
+    }).collect();
     rows.sort_by(|a, b| b.1.cmp(&a.1));
     rows.truncate(top);
     rows.into_iter().map(|(p, b)| json!({ "Path": p, "Bytes": b, "Text": util::format_bytes(b as f64) })).collect()
@@ -116,8 +117,25 @@ pub fn big_files(data_dir: &Path, min_gb: f64) -> Vec<Value> {
     let mut roots: Vec<PathBuf> = Vec::new();
     if let Ok(v) = std::env::var("USERPROFILE") { roots.push(PathBuf::from(v)); }
     if let Ok(v) = std::env::var("ProgramData") { roots.push(PathBuf::from(v)); }
+    let mut tasks: Vec<PathBuf> = Vec::new();
     let mut found: Vec<(String, u64)> = Vec::new();
-    for root in roots { walk_big(&root, min, &mut found); }
+    for root in &roots {
+        let Ok(entries) = fs::read_dir(root) else { continue; };
+        for e in entries.flatten() {
+            let p = e.path();
+            let Ok(m) = fs::symlink_metadata(&p) else { continue; };
+            if is_reparse(&p) { continue; }
+            if m.is_dir() { tasks.push(p); }
+            else if m.len() >= min { found.push((p.to_string_lossy().to_string(), m.len())); }
+        }
+    }
+    tasks.sort(); tasks.dedup();
+    let chunks: Vec<Vec<(String, u64)>> = tasks.par_iter().map(|dir| {
+        let mut local = Vec::new();
+        walk_big(dir, min, &mut local);
+        local
+    }).collect();
+    for chunk in chunks { found.extend(chunk); }
     found.sort_by(|a, b| b.1.cmp(&a.1));
     found.truncate(60);
     let paths: Vec<String> = found.iter().map(|x| x.0.clone()).collect();

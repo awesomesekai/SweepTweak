@@ -3410,7 +3410,7 @@
         '<span class="bar-val">' + esc(fmtBytes(b)) + '</span></div>' +
         '<span class="bar-track"><span class="bar-fill" style="width:' + w + '%"></span></span>' +
         '<span class="bar-sub" title="' + esc(name) + '">' + esc(name) + '</span>' +
-        '</div>';
+      '</div>';
     }).join('') + '</div>';
   }
 
@@ -3432,9 +3432,26 @@
         '<span class="fi-size">' + esc(fmtBytes(b)) + '</span>' +
         '<button class="fi-btn" data-del="' + esc(p) + '" data-bytes="' + b + '" title="' + esc(t('big.delete')) + '">' +
         '<svg class="icon"><use href="#i-trash"/></svg></button>' +
-        '</div>';
+      '</div>';
     }).join('');
   }
+
+  // Wheel over a tools card header/controls should scroll that card's result list.
+  // Inside the list native scrolling is kept; at its end the page chains naturally.
+  document.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || e.shiftKey || e.altKey) return;
+    var card = e.target && e.target.closest ? e.target.closest('.tools-card') : null;
+    if (!card) return;
+    var host = card.querySelector('.tools-result');
+    if (!host || host.contains(e.target)) return;
+    if (host.scrollHeight <= host.clientHeight + 1) return;
+    var delta = e.deltaY;
+    if (e.deltaMode === 1) delta *= 16;
+    else if (e.deltaMode === 2) delta *= host.clientHeight;
+    var before = host.scrollTop;
+    host.scrollTop += delta;
+    if (host.scrollTop !== before) e.preventDefault();
+  }, { passive: false });
 
   function appendMaintLine(text, kind) {
     var host = $('#maint-log');

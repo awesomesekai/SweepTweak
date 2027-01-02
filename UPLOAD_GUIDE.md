@@ -1,4 +1,4 @@
-# Что куда загружать — SweepTweak 1.7.2
+# Что куда загружать — SweepTweak 1.7.3
 
 ## 1. В репозиторий (ветка `main`)
 
@@ -24,27 +24,27 @@
 Если загружаешь через git/GitHub Desktop, `.gitignore` уже исключает всё лишнее.
 Если через веб-интерфейс GitHub — выбирай только перечисленные файлы и папки.
 
-## 2. В GitHub Release (`v1.7.2`)
+## 2. В GitHub Release (`v1.7.3`)
 
 1. Открой репозиторий → **Releases** → **Draft a new release**.
-2. Tag: `v1.7.2` (Create new tag on publish). Title: `SweepTweak 1.7.2`.
+2. Tag: `v1.7.3` (Create new tag on publish). Title: `SweepTweak 1.7.3`.
 3. В поле описания вставь текст из `dist/RELEASE_BODY.md`.
 4. В разделе **Attach binaries** загрузи эти файлы из `dist/`:
-   - `SweepTweak-v1.7.2-Setup.exe`
-   - `SweepTweak-v1.7.2.zip`
-   - `SweepTweak-v1.7.2-Setup.exe.sha256`
-   - `SweepTweak-v1.7.2.zip.sha256`
-   - `SweepTweak-v1.7.2-legacy-from-1.6.zip` — только для авто-обновления с 1.6.0 (совместимостные PS-заглушки; новый движок удаляет их при первом запуске)
-   - `SweepTweak-v1.7.2-legacy-from-1.6.zip.sha256`
+   - `SweepTweak-v1.7.3-Setup.exe`
+   - `SweepTweak-v1.7.3.zip`
+   - `SweepTweak-v1.7.3-Setup.exe.sha256`
+   - `SweepTweak-v1.7.3.zip.sha256`
+   - `SweepTweak-v1.7.3-legacy-from-1.6.zip` — только для авто-обновления с 1.6.0 (совместимостные PS-заглушки; новый движок удаляет их при первом запуске)
+   - `SweepTweak-v1.7.3-legacy-from-1.6.zip.sha256`
 5. Опубликуй релиз.
 
 В Release **не загружать**: исходники, `SweepTweak.Desktop.exe` по отдельности,
-распакованную папку `SweepTweak-v1.7.2/`, `tools/installer/*.exe`.
+распакованную папку `SweepTweak-v1.7.3/`, `tools/installer/*.exe`.
 
 ## 3. После публикации
 
 - Открой вкладку **Actions** — CI должен собрать, подписать и прогнать smoke-тесты.
-- Проверь обновление на копии 1.1.1: она должна увидеть 1.7.2, скачать ZIP и
+- Проверь обновление на копии 1.1.1: она должна увидеть 1.7.3, скачать ZIP и
   после перезапуска автоматически открыть окно SweepTweak Desktop.
 
 ## Важно про подпись

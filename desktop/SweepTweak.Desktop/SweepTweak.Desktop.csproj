@@ -11,10 +11,10 @@
     <RootNamespace>SweepTweak.Desktop</RootNamespace>
     <ApplicationIcon>..\..\web\favicon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.7.2</Version>
-    <FileVersion>1.7.2.0</FileVersion>
-    <AssemblyVersion>1.7.2.0</AssemblyVersion>
-    <InformationalVersion>1.7.2-desktop</InformationalVersion>
+    <Version>1.7.3</Version>
+    <FileVersion>1.7.3.0</FileVersion>
+    <AssemblyVersion>1.7.3.0</AssemblyVersion>
+    <InformationalVersion>1.7.3-desktop</InformationalVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>

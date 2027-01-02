@@ -2,10 +2,12 @@ use crate::data::{self, Target};
 use crate::state;
 use crate::util;
 use crate::App;
+use rayon::prelude::*;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -253,24 +255,32 @@ fn remove_tree_contents(path: &Path) -> i64 {
 }
 
 fn scan_targets(job: Option<&Arc<Mutex<Value>>>, targets: &[&'static Target]) -> (Vec<Value>, HashMap<String, i64>) {
-    let mut rows = Vec::new();
-    let mut sizes = HashMap::new();
     let mut claimed: HashSet<String> = HashSet::new();
     let total = targets.len();
-    for (idx, t) in targets.iter().enumerate() {
+    let work: Vec<(&'static Target, Vec<PathBuf>)> = targets.iter().map(|t| {
         let paths: Vec<PathBuf> = resolve_target(t).into_iter()
             .filter(|p| claimed.insert(p.to_string_lossy().to_lowercase())).collect();
+        (*t, paths)
+    }).collect();
+    let done = AtomicUsize::new(0);
+    let computed: Vec<(i64, i64)> = work.par_iter().map(|(t, paths)| {
         let mut bytes = 0i64;
         let mut found = 0i64;
-        for p in &paths {
+        for p in paths {
             let sz = path_size(p);
             if sz > 0 { bytes += sz; found += 1; }
             if t.kind == "action" && fs::symlink_metadata(p).is_ok() { found += 1; }
         }
         if t.kind == "action" { found = found.max(1); }
+        let completed = done.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Some(j) = job { update(j, |s| { s["done"] = json!(completed); s["total"] = json!(total); s["current"] = json!(data::target_name(t, "ru")); s["phase"] = json!("scan"); }); }
+        (bytes, found)
+    }).collect();
+    let mut rows = Vec::with_capacity(total);
+    let mut sizes = HashMap::new();
+    for ((t, _), (bytes, found)) in work.iter().zip(computed.into_iter()) {
         rows.push(json!({ "id": t.id, "bytes": bytes, "found": found }));
         sizes.insert(t.id.clone(), bytes);
-        if let Some(j) = job { update(j, |s| { s["done"] = json!(idx + 1); s["total"] = json!(total); s["current"] = json!(data::target_name(t, "ru")); s["phase"] = json!("scan"); }); }
     }
     (rows, sizes)
 }
@@ -315,12 +325,11 @@ fn job_clean(app: &Arc<App>, job: &Arc<Mutex<Value>>, payload: &Value) -> Result
     let targets = selected_targets(payload);
     let lang = language(app);
     let started_at = util::now_local().to_rfc3339_opts(chrono::SecondsFormat::Secs, false);
-    let mut plan = Vec::new();
-    for t in &targets {
+    let plan: Vec<(&'static Target, Vec<PathBuf>, i64)> = targets.par_iter().map(|t| {
         let paths = resolve_target(t);
-        let before: i64 = paths.iter().map(|p| path_size(p)).sum();
-        plan.push((t, paths, before));
-    }
+        let before: i64 = paths.par_iter().map(|p| path_size(p)).sum();
+        (*t, paths, before)
+    }).collect();
     let total = plan.len();
     update(job, |s| { s["phase"] = json!("clean"); s["total"] = json!(total); s["done"] = json!(0); s["items"] = json!([]); });
     let mut rows: Vec<Value> = Vec::new();
@@ -339,7 +348,7 @@ fn job_clean(app: &Arc<App>, job: &Arc<Mutex<Value>>, payload: &Value) -> Result
             }
             if t.id == "winupdate_dl" { let _ = crate::util::cmd("sc.exe").args(["start", "wuauserv"]).output(); }
         }
-        let after: i64 = if dry { before } else { paths.iter().map(|p| path_size(p)).sum() };
+        let after: i64 = if dry { before } else { paths.par_iter().map(|p| path_size(p)).sum() };
         let freed = (before - after).max(0);
         let status = if dry { "dry" }
             else if before <= 0 && t.kind != "action" { "empty" }

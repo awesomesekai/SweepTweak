@@ -300,35 +300,54 @@
       </section>
 
       <section class="view" data-view="tools" hidden>
-        <div class="grid-2">
-          <section class="card">
+        <div class="tools-board">
+          <div class="tools-col">
+          <section class="card tools-card tools-card--health">
             <header class="card-head">
               <span class="card-icon"><svg class="icon"><use href="#i-gauge"/></svg></span>
               <div class="card-title"><h2 data-i18n="tool.health">Здоровье ПК</h2><p data-i18n="tool.healthDesc">Место, память, диски, защита</p></div>
               <button class="btn btn-quiet btn-sm" data-run="health" data-i18n="btn.run">Запустить</button>
             </header>
-            <div class="card-body" id="health-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+            <div class="card-body tools-result tools-result--health" id="health-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
           </section>
 
-          <section class="card">
-            <header class="card-head">
-              <span class="card-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
-              <div class="card-title"><h2 data-i18n="tool.top">Топ папок</h2><p data-i18n="tool.topDesc">Самые тяжёлые папки</p></div>
-              <button class="btn btn-quiet btn-sm" data-run="topfolders" data-i18n="btn.run">Запустить</button>
-            </header>
-            <div class="card-body" id="top-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
-          </section>
-
-          <section class="card">
+          <section class="card tools-card tools-card--big">
             <header class="card-head">
               <span class="card-icon"><svg class="icon"><use href="#i-file"/></svg></span>
               <div class="card-title"><h2 data-i18n="tool.big">Крупные файлы</h2><p data-i18n="tool.bigDesc">Больше 1 ГБ вне системных папок</p></div>
               <button class="btn btn-quiet btn-sm" data-run="bigfiles" data-i18n="btn.run">Запустить</button>
             </header>
-            <div class="card-body" id="big-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+            <div class="card-body tools-result tools-result--files" id="big-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
           </section>
 
-          <section class="card">
+          <section class="card tools-card tools-card--disk">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-disk"/></svg></span>
+              <div class="card-title"><h2 data-i18n="diskOpt.title">Оптимизация диска</h2><p data-i18n="diskOpt.desc">Дефрагментация HDD или TRIM для SSD</p></div>
+            </header>
+            <div class="card-body">
+              <label class="muted" for="disk-opt-drive" data-i18n="diskOpt.choose">Выберите диск</label>
+              <div class="maint-grid" style="margin-top:8px;align-items:center">
+                <select id="disk-opt-drive" class="select" style="flex:1 1 220px" aria-label="Disk" data-i18n-aria-label="diskOpt.choose"></select>
+                <button type="button" class="btn btn-quiet" id="disk-opt-run" data-i18n="diskOpt.run">Оптимизировать</button>
+              </div>
+              <p class="muted" data-i18n="diskOpt.hint" style="font-size:11.5px;line-height:1.4;max-width:680px;opacity:.7;margin:7px 0 2px">Windows сама выберет правильный тип оптимизации для выбранного диска. Процесс может занять длительное время.</p>
+              <div class="maint-log" id="disk-opt-result" aria-live="polite"></div>
+            </div>
+          </section>
+          </div>
+
+          <div class="tools-col">
+          <section class="card tools-card tools-card--top">
+            <header class="card-head">
+              <span class="card-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+              <div class="card-title"><h2 data-i18n="tool.top">Топ папок</h2><p data-i18n="tool.topDesc">Самые тяжёлые папки</p></div>
+              <button class="btn btn-quiet btn-sm" data-run="topfolders" data-i18n="btn.run">Запустить</button>
+            </header>
+            <div class="card-body tools-result" id="top-body"><p class="muted" data-i18n="tool.idle">Запустите, чтобы получить данные.</p></div>
+          </section>
+
+          <section class="card tools-card tools-card--maint">
             <header class="card-head">
               <span class="card-icon"><svg class="icon"><use href="#i-sliders"/></svg></span>
               <div class="card-title"><h2 data-i18n="tool.maint">Обслуживание</h2><p data-i18n="tool.maintDesc">DNS, журналы, сеть, sfc, драйверы</p></div>
@@ -346,22 +365,7 @@
               <div class="maint-log" id="maint-log" aria-live="polite"></div>
             </div>
           </section>
-
-          <section class="card">
-            <header class="card-head">
-              <span class="card-icon"><svg class="icon"><use href="#i-disk"/></svg></span>
-              <div class="card-title"><h2 data-i18n="diskOpt.title">Оптимизация диска</h2><p data-i18n="diskOpt.desc">Дефрагментация HDD или TRIM для SSD</p></div>
-            </header>
-            <div class="card-body">
-              <label class="muted" for="disk-opt-drive" data-i18n="diskOpt.choose">Выберите диск</label>
-              <div class="maint-grid" style="margin-top:8px;align-items:center">
-                <select id="disk-opt-drive" class="select" style="flex:1 1 220px" aria-label="Disk" data-i18n-aria-label="diskOpt.choose"></select>
-                <button type="button" class="btn btn-quiet" id="disk-opt-run" data-i18n="diskOpt.run">Оптимизировать</button>
-              </div>
-              <p class="muted" data-i18n="diskOpt.hint" style="font-size:11.5px;line-height:1.4;max-width:680px;opacity:.7;margin:7px 0 2px">Windows сама выберет правильный тип оптимизации для выбранного диска. Процесс может занять длительное время.</p>
-              <div class="maint-log" id="disk-opt-result" aria-live="polite"></div>
-            </div>
-          </section>
+          </div>
         </div>
       </section>
 

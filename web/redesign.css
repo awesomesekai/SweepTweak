@@ -1997,3 +1997,32 @@ html[data-style="graphite"] .row-meter > span { filter: saturate(.45) brightness
   .opt-mode-card, .quiz-stage { animation: none; }
   .opt-mode-card, .opt-mode-aura, .opt-mode-go .icon, .quiz-seg { transition: none; }
 }
+
+
+/* ---------- 15.1 Graphite: matte navigation + selects ---------- */
+html[data-style="graphite"] .app-header .nav-item:hover { background: rgba(142,157,177,.09); border-color: var(--g-line); }
+html[data-style="graphite"] .app-header .nav-item.is-active { border-color: rgba(152,176,194,.30); background: linear-gradient(90deg, rgba(142,157,177,.20) 0%, rgba(141,179,196,.07) 58%, rgba(141,179,196,.02) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 10px 24px -22px rgba(0,0,0,.72); }
+html[data-style="graphite"] .app-header .nav-item.is-active:hover { border-color: rgba(166,188,204,.42); background: linear-gradient(90deg, rgba(142,157,177,.24) 0%, rgba(141,179,196,.08) 100%); }
+html[data-theme="light"][data-style="graphite"] .app-header .nav-item.is-active { border-color: rgba(82,106,130,.30); background: linear-gradient(90deg, rgba(82,106,130,.14), rgba(59,114,137,.05)); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 8px 20px -20px rgba(25,38,52,.25); }
+html[data-theme="light"][data-style="graphite"] .app-header .nav-item.is-active:hover { border-color: rgba(82,106,130,.40); background: linear-gradient(90deg, rgba(82,106,130,.18), rgba(59,114,137,.07)); }
+html[data-style="graphite"] .st-select-btn:focus-visible, html[data-style="graphite"] .st-select.is-open .st-select-btn { border-color: var(--border-hl); box-shadow: 0 0 0 3px rgba(141,179,196,.16); }
+html[data-style="graphite"] .st-select-option:hover, html[data-style="graphite"] .st-select-option:focus-visible { background: rgba(141,179,196,.12); }
+
+
+/* ---------- 16. Tools board: independent columns + bounded results ---------- */
+.tools-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; align-items: start; }
+.tools-col { display: flex; flex-direction: column; gap: 17px; min-width: 0; }
+.tools-card { display: flex; flex-direction: column; min-width: 0; height: auto; align-self: stretch; overflow: hidden; }
+.tools-card > .card-head { flex: 0 0 auto; }
+.tools-card > .card-body { flex: 0 0 auto; min-width: 0; }
+.tools-result { max-height: min(362px, 43vh); overflow-y: auto; scrollbar-gutter: stable; padding-right: 6px; min-height: 104px; }
+.tools-result--health { max-height: min(330px, 40vh); }
+.tools-result .bar-list { gap: 14px; }
+.tools-card--maint .maint-log { max-height: 220px; }
+@media (max-width: 1080px) { .tools-board { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* ---------- 15.2 Graphite: neutral cleanup filter toolbar ---------- */
+html[data-style="graphite"] { --g-text: var(--text); }
+html[data-style="graphite"] .toolbar.card { background: rgba(12, 16, 22, .62); border-color: var(--g-line); box-shadow: var(--g-shadow-panel); }
+html[data-theme="light"][data-style="graphite"] .toolbar.card { background: rgba(255, 255, 255, .74); }

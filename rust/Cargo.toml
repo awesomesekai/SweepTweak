@@ -1,6 +1,6 @@
 [package]
 name = "sweeptweak-engine"
-version = "1.7.2"
+version = "1.7.3"
 edition = "2021"
 description = "SweepTweak local native engine"
 license = "MIT"
@@ -15,3 +15,4 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 rand = "0.8"
 ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
+rayon = "1.10"

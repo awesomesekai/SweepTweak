@@ -26,6 +26,7 @@ internal sealed class MainForm : Window
     private readonly Border _surface = new();
     private readonly ServerSession _server = new();
     private readonly Forms.NotifyIcon _tray = new();
+    private Forms.ContextMenuStrip? _trayMenu;
     private bool _initializing;
     private bool _allowClose;
     private bool _closing;
@@ -86,23 +87,29 @@ internal sealed class MainForm : Window
     {
         try
         {
-            var open = new Forms.ToolStripMenuItem("Открыть SweepTweak");
+            var textColor = System.Drawing.Color.FromArgb(231, 238, 248);
+            var open = new Forms.ToolStripMenuItem("Открыть SweepTweak")
+            {
+                Padding = new Forms.Padding(8, 4, 18, 4), ForeColor = textColor
+            };
             open.Click += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
-            var exit = new Forms.ToolStripMenuItem("Выход");
+            var exit = new Forms.ToolStripMenuItem("Выход")
+            {
+                Padding = new Forms.Padding(8, 4, 18, 4), ForeColor = textColor
+            };
             exit.Click += async (_, _) => await ExitApplicationAsync();
             var menu = new Forms.ContextMenuStrip();
-            menu.RenderMode = Forms.ToolStripRenderMode.Professional;
             menu.Renderer = new Forms.ToolStripProfessionalRenderer(new TrayColorTable());
             menu.ShowImageMargin = false;
             menu.BackColor = System.Drawing.Color.FromArgb(17, 20, 28);
-            menu.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
-            menu.Font = new System.Drawing.Font("Segoe UI", 9.5f);
-            menu.Padding = new Forms.Padding(4);
-            open.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
-            exit.ForeColor = System.Drawing.Color.FromArgb(231, 238, 248);
+            menu.ForeColor = textColor;
+            menu.Font = new System.Drawing.Font("Segoe UI", 9.75f);
+            menu.Padding = new Forms.Padding(4, 5, 4, 5);
+            menu.MinimumSize = new System.Drawing.Size(210, 0);
             menu.Items.Add(open);
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(exit);
+            _trayMenu = menu;
             _tray.Text = "SweepTweak";
             _tray.ContextMenuStrip = menu;
             try
@@ -115,10 +122,16 @@ internal sealed class MainForm : Window
             }
             catch { }
             if (_tray.Icon == null) _tray.Icon = System.Drawing.SystemIcons.Application;
+            _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) ShowTrayMenu(); };
             _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
             _tray.Visible = true;
         }
         catch { }
+    }
+
+    private void ShowTrayMenu()
+    {
+        try { _trayMenu?.Show(Forms.Cursor.Position); } catch { }
     }
 
     private void StartActivationListener()
@@ -161,6 +174,7 @@ internal sealed class MainForm : Window
     {
         try
         {
+            try { _trayMenu?.Hide(); } catch { }
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Show();
             Activate();
@@ -536,8 +550,8 @@ internal sealed class MainForm : Window
     private sealed class TrayColorTable : Forms.ProfessionalColorTable
     {
         private static System.Drawing.Color Surface => System.Drawing.Color.FromArgb(17, 20, 28);
-        private static System.Drawing.Color Hover => System.Drawing.Color.FromArgb(32, 55, 70);
-        private static System.Drawing.Color Edge => System.Drawing.Color.FromArgb(54, 74, 94);
+        private static System.Drawing.Color Hover => System.Drawing.Color.FromArgb(35, 48, 63);
+        private static System.Drawing.Color Edge => System.Drawing.Color.FromArgb(60, 82, 105);
         public override System.Drawing.Color ToolStripDropDownBackground => Surface;
         public override System.Drawing.Color MenuBorder => Edge;
         public override System.Drawing.Color MenuItemBorder => Edge;
